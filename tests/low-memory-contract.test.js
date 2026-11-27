@@ -12,6 +12,7 @@ assert.doesNotMatch(media, /new Image\s*\(/, 'catalog cards must not decode a du
 assert.match(media, /var maxActive = 2;/, 'fallback poster requests must be concurrency-limited');
 assert.match(media, /return values\.slice\(0, 2\);/, 'fallback poster aliases must be bounded');
 assert.match(media, /loading', lowMemory \? 'lazy' : 'eager'/, 'low-memory devices keep lazy posters; TVs decode them eagerly');
+assert.match(media, /attr\('decoding', 'async'\)/, 'poster decoding must stay outside the remote-input path');
 assert.match(media, /apply\(card && \(card\.poster \|\| card\.img\)/, 'catalog cards must force the plugin poster over Lampa\'s copy');
 assert.match(api, /var pendingRequests = \{\};/, 'identical in-flight API requests must be deduplicated');
 assert.match(card, /queries\.slice\(0, 2\)/, 'native Lampa matching must use a bounded title set');

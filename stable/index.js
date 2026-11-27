@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.57.1',
-        build: {hash: '0de98f95b8', date: '2026-11-19', type: 'production'},
+        version: '0.58.0',
+        build: {hash: '37b3da8013', date: '2026-11-27', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1174,6 +1174,25 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.creator_catalog_description = 'Аніме режисера «{name}»';
     messages.uk.original_name = 'Оригінальне ім’я';
 
+    messages.ru.sync_queue = 'Очередь синхронизации';
+    messages.ru.sync_queue_empty = 'Все изменения отправлены';
+    messages.ru.sync_queue_pending = 'Ожидают отправки: {count}';
+    messages.ru.sync_queue_working = 'Отправляем сохранённые изменения…';
+    messages.ru.sync_queue_done = 'Синхронизация завершена';
+    messages.ru.sync_queue_remaining = 'Часть изменений пока остаётся в очереди';
+    messages.en.sync_queue = 'Synchronization queue';
+    messages.en.sync_queue_empty = 'All changes have been sent';
+    messages.en.sync_queue_pending = 'Waiting to be sent: {count}';
+    messages.en.sync_queue_working = 'Sending saved changes…';
+    messages.en.sync_queue_done = 'Synchronization completed';
+    messages.en.sync_queue_remaining = 'Some changes are still waiting to be sent';
+    messages.uk.sync_queue = 'Черга синхронізації';
+    messages.uk.sync_queue_empty = 'Усі зміни надіслано';
+    messages.uk.sync_queue_pending = 'Очікують надсилання: {count}';
+    messages.uk.sync_queue_working = 'Надсилаємо збережені зміни…';
+    messages.uk.sync_queue_done = 'Синхронізацію завершено';
+    messages.uk.sync_queue_remaining = 'Частина змін поки залишається в черзі';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';
@@ -1589,6 +1608,23 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return Boolean(error && error.name !== 'AbortError' && !Number(error.status));
     }
 
+    function mutationDiagnostics() {
+        var items = readMutationQueue();
+        var oldestAt = 0;
+        var maxAttemptCount = 0;
+        items.forEach(function (item) {
+            var createdAt = Number(item && item.createdAt || 0);
+            var attempts = Number(item && item.attemptCount || 0);
+            if (createdAt && (!oldestAt || createdAt < oldestAt)) oldestAt = createdAt;
+            if (attempts > maxAttemptCount) maxAttemptCount = attempts;
+        });
+        return {
+            pending: items.length,
+            oldestAt: oldestAt,
+            maxAttemptCount: maxAttemptCount
+        };
+    }
+
     // All episodes of a title from Tenrai's Jikan-compatible API, every page
     // merged into one list. Thumbnails and filler/recap marks both come from
     // it, so one cached request serves both.
@@ -1942,6 +1978,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         request: request,
         flushMutations: flushMutations,
         pendingMutations: function () { return readMutationQueue().length; },
+        mutationDiagnostics: mutationDiagnostics,
         fromCache: fromCache,
         search: function (query, params) {
             params = params || {};
@@ -5526,7 +5563,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // size and then stretch them. Fullscreen creates a fresh <img> without
         // those hints, which is why the same file looks sharp there.
         var lowMemory = isLowMemoryDevice();
-        image.attr('loading', lowMemory ? 'lazy' : 'eager').attr('decoding', lowMemory ? 'async' : 'sync');
+        // Keep TV cards in the DOM and fetch their posters eagerly so Navigator
+        // always sees stable geometry. Decoding can still happen off the input
+        // path; low-memory devices additionally defer the network request.
+        image.attr('loading', lowMemory ? 'lazy' : 'eager').attr('decoding', 'async');
     }
 
     function applyPoster(image, box, poster) {
@@ -5802,6 +5842,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         if (!collection || !collection.length || !live(collection[0])) collection = element ? $(element).closest('.scroll, ' + SCOPED_ROOT) : null;
         var controller = snapshot.controller && snapshot.controller !== 'select' && snapshot.controller !== 'input' ? snapshot.controller : 'content';
         if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
+        if (collection && collection.length && collection[0] && typeof collection[0].scrollTop === 'number' && typeof snapshot.scrollTop === 'number') {
+            collection[0].scrollTop = snapshot.scrollTop;
+        }
         if (collection && collection.length && Lampa.Controller && Lampa.Controller.collectionSet) Lampa.Controller.collectionSet(collection);
         if (element && Lampa.Controller && Lampa.Controller.collectionFocus) {
             // After Select, Navigator can still point at hidden selectbox nodes.
@@ -5820,7 +5863,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var scope = scopeRoot.attr('data-yani-navigation-scope') || '';
         var collection = element ? $(element).closest('.scroll, ' + SCOPED_ROOT) : null;
         var state = scope && scopeStates[scope];
-        return {scope: scope, controller: 'content', element: element || null, collection: collection && collection.length ? collection : null, key: state && state.key || elementKey(element, scopeRoot.length ? scopeRoot : collection)};
+        var scrollTop = collection && collection.length && collection[0] && typeof collection[0].scrollTop === 'number' ? collection[0].scrollTop : 0;
+        return {scope: scope, controller: 'content', element: element || null, collection: collection && collection.length ? collection : null, key: state && state.key || elementKey(element, scopeRoot.length ? scopeRoot : collection), scrollTop: scrollTop};
     }
 
     function attachComponent(component, options) {
@@ -11528,6 +11572,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     quality: item.quality || null
                 };
             }).filter(function (item) { return item.url; }) : [];
+            playlist = externalPlaylistWindow(playlist, url);
             var payload = {
                 title: cleanPlaybackTitle(title || 'YummyAnime'),
                 url: url,
@@ -11661,10 +11706,15 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             externalRestoreState.controller = origin.controller;
             externalRestoreState.element = origin.element;
             externalRestoreState.collection = origin.collection;
-            // Some Android launchers show their chooser without emitting blur or
-            // Cordova pause. A delayed check prevents the underlying detail page
-            // from remaining attached to a stale Select controller in that case.
-            setTimeout(restoreExternalFocus, 1500);
+            // Lifecycle events are the reliable return signal on current Lampa
+            // builds. Keep one conservative fallback for older Android WebViews
+            // that never emit blur, pause or visibilitychange.
+            setTimeout(function () {
+                if (!externalRestoreState.pending || externalRestoreState.departed) return;
+                if (Date.now() - externalRestoreState.openedAt < 4000) return;
+                externalRestoreState.departed = true;
+                restoreExternalFocus();
+            }, 4100);
         }
 
         function cancelExternalRestore() {
@@ -11708,6 +11758,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         function restoreExternalFocus() {
             if (!externalRestoreState.pending) return;
+            if (!externalRestoreState.departed) return;
             if (!webViewReadyForFocus()) {
                 waitForWebViewFocus();
                 return;
@@ -11744,6 +11795,22 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 cancelExternalRestore();
                 restorePlaybackInteraction(snapshot, {timeout: 2400, interval: 120});
             }, delay);
+        }
+
+        function externalPlaylistWindow(playlist, currentUrl) {
+            var limit = 41;
+            if (!playlist || playlist.length <= limit) return playlist || [];
+            var current = -1;
+            for (var i = 0; i < playlist.length; i++) {
+                if (playlist[i] && playlist[i].url === currentUrl) {
+                    current = i;
+                    break;
+                }
+            }
+            if (current < 0) current = 0;
+            var start = Math.max(0, current - 20);
+            if (start + limit > playlist.length) start = Math.max(0, playlist.length - limit);
+            return playlist.slice(start, start + limit);
         }
 
         function webViewReadyForFocus() {
@@ -20608,6 +20675,24 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     syncButton.on('hover:enter click.yaniSync', syncPlaybackHistoryManually);
                     content.append(syncButton);
                 }
+                var queueButton = $('<div class="yani-account__notification-button selector"></div>');
+                var queueStatus = $('<span></span>');
+                queueButton.append($('<strong></strong>').text(t('sync_queue')));
+                queueButton.append(queueStatus);
+                function updateQueueStatus() {
+                    var diagnostics = LampaYaniApi.mutationDiagnostics ? LampaYaniApi.mutationDiagnostics() : {pending: LampaYaniApi.pendingMutations()};
+                    queueStatus.text(diagnostics.pending ? t('sync_queue_pending').replace('{count}', diagnostics.pending) : t('sync_queue_empty'));
+                }
+                updateQueueStatus();
+                bindAccountFocus(queueButton);
+                queueButton.on('hover:enter click.yaniMutationQueue', function () {
+                    queueStatus.text(t('sync_queue_working'));
+                    LampaYaniApi.flushMutations().then(function () {
+                        updateQueueStatus();
+                        Lampa.Noty.show(LampaYaniApi.pendingMutations() ? t('sync_queue_remaining') : t('sync_queue_done'));
+                    });
+                });
+                content.append(queueButton);
                 var reviewsButton = $('<div class="yani-account__notification-button selector"></div>');
                 reviewsButton.append($('<strong></strong>').text(t('my_reviews')));
                 reviewsButton.append($('<span></span>').text(t('my_reviews_description')));

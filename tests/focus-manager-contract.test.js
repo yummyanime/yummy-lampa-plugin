@@ -17,6 +17,10 @@ assert.match(navigation, /function remember\(value\)[\s\S]{0,700}state\.scrollTo
 assert.match(navigation, /function restore\(preferred, updateScroll\)[\s\S]{0,1200}collectionFocus/);
 assert.match(navigation, /function captureSnapshot\(\)/);
 assert.match(navigation, /function restoreSnapshot\(snapshot\)/);
+assert.match(navigation, /typeof snapshot\.scrollTop === 'number'[\s\S]{0,180}collection\[0\]\.scrollTop = snapshot\.scrollTop/,
+    'snapshot restore must put the original vertical position back before focusing the card');
+assert.match(navigation, /function captureSnapshot\(\)[\s\S]{0,1400}scrollTop: scrollTop/,
+    'transient navigation snapshots must retain the vertical position');
 assert.match(navigation, /function attachComponent\(component, options\)/);
 assert.match(navigation, /while \(scopeOrder\.length > MAX_SCOPES\)/);
 assert.match(navigation, /function noteNavigationActivity\(delay\)/);

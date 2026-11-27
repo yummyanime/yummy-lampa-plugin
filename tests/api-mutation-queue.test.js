@@ -64,6 +64,10 @@ vm.runInNewContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
     assert.strictEqual(api.pendingMutations(), 2, 'progress updates for one video must be coalesced');
     await api.removeVideoWatches([1001, 1002, 1001]);
     assert.strictEqual(api.pendingMutations(), 3, 'episode reset must be queued while offline');
+    const diagnostics = api.mutationDiagnostics();
+    assert.strictEqual(diagnostics.pending, 3);
+    assert.ok(diagnostics.oldestAt > 0, 'queue diagnostics must expose the age without exposing request bodies');
+    assert.strictEqual(diagnostics.maxAttemptCount, 0);
     const queuedReset = JSON.parse(values.yani_pending_mutations_v1).filter(function (item) {
         return String(item.key || '').indexOf('progress-remove:') === 0;
     })[0];

@@ -137,6 +137,24 @@
                     syncButton.on('hover:enter click.yaniSync', syncPlaybackHistoryManually);
                     content.append(syncButton);
                 }
+                var queueButton = $('<div class="yani-account__notification-button selector"></div>');
+                var queueStatus = $('<span></span>');
+                queueButton.append($('<strong></strong>').text(t('sync_queue')));
+                queueButton.append(queueStatus);
+                function updateQueueStatus() {
+                    var diagnostics = LampaYaniApi.mutationDiagnostics ? LampaYaniApi.mutationDiagnostics() : {pending: LampaYaniApi.pendingMutations()};
+                    queueStatus.text(diagnostics.pending ? t('sync_queue_pending').replace('{count}', diagnostics.pending) : t('sync_queue_empty'));
+                }
+                updateQueueStatus();
+                bindAccountFocus(queueButton);
+                queueButton.on('hover:enter click.yaniMutationQueue', function () {
+                    queueStatus.text(t('sync_queue_working'));
+                    LampaYaniApi.flushMutations().then(function () {
+                        updateQueueStatus();
+                        Lampa.Noty.show(LampaYaniApi.pendingMutations() ? t('sync_queue_remaining') : t('sync_queue_done'));
+                    });
+                });
+                content.append(queueButton);
                 var reviewsButton = $('<div class="yani-account__notification-button selector"></div>');
                 reviewsButton.append($('<strong></strong>').text(t('my_reviews')));
                 reviewsButton.append($('<span></span>').text(t('my_reviews_description')));

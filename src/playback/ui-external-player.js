@@ -40,6 +40,7 @@
                     quality: item.quality || null
                 };
             }).filter(function (item) { return item.url; }) : [];
+            playlist = externalPlaylistWindow(playlist, url);
             var payload = {
                 title: cleanPlaybackTitle(title || 'YummyAnime'),
                 url: url,
@@ -173,10 +174,15 @@
             externalRestoreState.controller = origin.controller;
             externalRestoreState.element = origin.element;
             externalRestoreState.collection = origin.collection;
-            // Some Android launchers show their chooser without emitting blur or
-            // Cordova pause. A delayed check prevents the underlying detail page
-            // from remaining attached to a stale Select controller in that case.
-            setTimeout(restoreExternalFocus, 1500);
+            // Lifecycle events are the reliable return signal on current Lampa
+            // builds. Keep one conservative fallback for older Android WebViews
+            // that never emit blur, pause or visibilitychange.
+            setTimeout(function () {
+                if (!externalRestoreState.pending || externalRestoreState.departed) return;
+                if (Date.now() - externalRestoreState.openedAt < 4000) return;
+                externalRestoreState.departed = true;
+                restoreExternalFocus();
+            }, 4100);
         }
 
         function cancelExternalRestore() {
@@ -220,6 +226,7 @@
 
         function restoreExternalFocus() {
             if (!externalRestoreState.pending) return;
+            if (!externalRestoreState.departed) return;
             if (!webViewReadyForFocus()) {
                 waitForWebViewFocus();
                 return;
@@ -256,6 +263,22 @@
                 cancelExternalRestore();
                 restorePlaybackInteraction(snapshot, {timeout: 2400, interval: 120});
             }, delay);
+        }
+
+        function externalPlaylistWindow(playlist, currentUrl) {
+            var limit = 41;
+            if (!playlist || playlist.length <= limit) return playlist || [];
+            var current = -1;
+            for (var i = 0; i < playlist.length; i++) {
+                if (playlist[i] && playlist[i].url === currentUrl) {
+                    current = i;
+                    break;
+                }
+            }
+            if (current < 0) current = 0;
+            var start = Math.max(0, current - 20);
+            if (start + limit > playlist.length) start = Math.max(0, playlist.length - limit);
+            return playlist.slice(start, start + limit);
         }
 
         function webViewReadyForFocus() {

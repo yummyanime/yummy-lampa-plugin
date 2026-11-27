@@ -232,6 +232,9 @@
         if (!collection || !collection.length || !live(collection[0])) collection = element ? $(element).closest('.scroll, ' + SCOPED_ROOT) : null;
         var controller = snapshot.controller && snapshot.controller !== 'select' && snapshot.controller !== 'input' ? snapshot.controller : 'content';
         if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
+        if (collection && collection.length && collection[0] && typeof collection[0].scrollTop === 'number' && typeof snapshot.scrollTop === 'number') {
+            collection[0].scrollTop = snapshot.scrollTop;
+        }
         if (collection && collection.length && Lampa.Controller && Lampa.Controller.collectionSet) Lampa.Controller.collectionSet(collection);
         if (element && Lampa.Controller && Lampa.Controller.collectionFocus) {
             // After Select, Navigator can still point at hidden selectbox nodes.
@@ -250,7 +253,8 @@
         var scope = scopeRoot.attr('data-yani-navigation-scope') || '';
         var collection = element ? $(element).closest('.scroll, ' + SCOPED_ROOT) : null;
         var state = scope && scopeStates[scope];
-        return {scope: scope, controller: 'content', element: element || null, collection: collection && collection.length ? collection : null, key: state && state.key || elementKey(element, scopeRoot.length ? scopeRoot : collection)};
+        var scrollTop = collection && collection.length && collection[0] && typeof collection[0].scrollTop === 'number' ? collection[0].scrollTop : 0;
+        return {scope: scope, controller: 'content', element: element || null, collection: collection && collection.length ? collection : null, key: state && state.key || elementKey(element, scopeRoot.length ? scopeRoot : collection), scrollTop: scrollTop};
     }
 
     function attachComponent(component, options) {

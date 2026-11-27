@@ -52,8 +52,12 @@ assert.match(watcher, /state\.playerDestroyHandler = function \(event\)[\s\S]{0,
         bridge + ' must preserve focus before launching an external player');
 });
 assert.match(externalPlayer, /externalRestoreState\.departed/);
-assert.match(externalPlayer, /setTimeout\(restoreExternalFocus, 1500\)/);
-assert.match(externalPlayer, /if \(!externalRestoreState\.departed && elapsed < 1200\)[\s\S]{0,150}setTimeout\(restoreExternalFocus, 1200 - elapsed\)/);
+assert.match(externalPlayer, /function restoreExternalFocus\(\)[\s\S]{0,140}if \(!externalRestoreState\.departed\) return/,
+    'focus must only be restored after a real lifecycle return, except for the bounded legacy fallback');
+assert.match(externalPlayer, /externalRestoreState\.departed = true;\s*restoreExternalFocus\(\);[\s\S]{0,50}\}, 4100\)/,
+    'older WebViews retain one delayed fallback');
+assert.match(externalPlayer, /function externalPlaylistWindow[\s\S]{0,900}playlist\.slice\(start, start \+ limit\)/,
+    'external-player payloads must contain a bounded playlist window');
 assert.match(playbackLaunch, /Lampa\.Player\.callback\(function \(\) \{[\s\S]{0,120}flushPlaybackProgress\(true, context\)/);
 assert.match(playbackLaunch, /playbackReturnState\.session !== session/,
     'a callback from the closing episode must not restore focus over the next player');

@@ -45,6 +45,23 @@
         return Boolean(error && error.name !== 'AbortError' && !Number(error.status));
     }
 
+    function mutationDiagnostics() {
+        var items = readMutationQueue();
+        var oldestAt = 0;
+        var maxAttemptCount = 0;
+        items.forEach(function (item) {
+            var createdAt = Number(item && item.createdAt || 0);
+            var attempts = Number(item && item.attemptCount || 0);
+            if (createdAt && (!oldestAt || createdAt < oldestAt)) oldestAt = createdAt;
+            if (attempts > maxAttemptCount) maxAttemptCount = attempts;
+        });
+        return {
+            pending: items.length,
+            oldestAt: oldestAt,
+            maxAttemptCount: maxAttemptCount
+        };
+    }
+
     // All episodes of a title from Tenrai's Jikan-compatible API, every page
     // merged into one list. Thumbnails and filler/recap marks both come from
     // it, so one cached request serves both.
@@ -398,6 +415,7 @@
         request: request,
         flushMutations: flushMutations,
         pendingMutations: function () { return readMutationQueue().length; },
+        mutationDiagnostics: mutationDiagnostics,
         fromCache: fromCache,
         search: function (query, params) {
             params = params || {};

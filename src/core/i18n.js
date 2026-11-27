@@ -1137,6 +1137,25 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.creator_catalog_description = 'Аніме режисера «{name}»';
     messages.uk.original_name = 'Оригінальне ім’я';
 
+    messages.ru.sync_queue = 'Очередь синхронизации';
+    messages.ru.sync_queue_empty = 'Все изменения отправлены';
+    messages.ru.sync_queue_pending = 'Ожидают отправки: {count}';
+    messages.ru.sync_queue_working = 'Отправляем сохранённые изменения…';
+    messages.ru.sync_queue_done = 'Синхронизация завершена';
+    messages.ru.sync_queue_remaining = 'Часть изменений пока остаётся в очереди';
+    messages.en.sync_queue = 'Synchronization queue';
+    messages.en.sync_queue_empty = 'All changes have been sent';
+    messages.en.sync_queue_pending = 'Waiting to be sent: {count}';
+    messages.en.sync_queue_working = 'Sending saved changes…';
+    messages.en.sync_queue_done = 'Synchronization completed';
+    messages.en.sync_queue_remaining = 'Some changes are still waiting to be sent';
+    messages.uk.sync_queue = 'Черга синхронізації';
+    messages.uk.sync_queue_empty = 'Усі зміни надіслано';
+    messages.uk.sync_queue_pending = 'Очікують надсилання: {count}';
+    messages.uk.sync_queue_working = 'Надсилаємо збережені зміни…';
+    messages.uk.sync_queue_done = 'Синхронізацію завершено';
+    messages.uk.sync_queue_remaining = 'Частина змін поки залишається в черзі';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

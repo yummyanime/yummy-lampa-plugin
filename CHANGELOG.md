@@ -9,6 +9,22 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-11-27
+
+### Added
+
+- A compact synchronization queue status and manual retry action to the account page
+
+### Changed
+
+- External players to receive a bounded episode window instead of an oversized playlist
+- Poster decoding to stay outside remote-control navigation while preserving stable card geometry
+
+### Fixed
+
+- Return from external players to follow Lampa lifecycle events and restore the saved vertical position
+- Production API compatibility by retaining only endpoints present in both production and test schemas
+
 ## [0.57.1] - 2026-11-19
 
 ### Changed

@@ -273,7 +273,10 @@
         // size and then stretch them. Fullscreen creates a fresh <img> without
         // those hints, which is why the same file looks sharp there.
         var lowMemory = isLowMemoryDevice();
-        image.attr('loading', lowMemory ? 'lazy' : 'eager').attr('decoding', lowMemory ? 'async' : 'sync');
+        // Keep TV cards in the DOM and fetch their posters eagerly so Navigator
+        // always sees stable geometry. Decoding can still happen off the input
+        // path; low-memory devices additionally defer the network request.
+        image.attr('loading', lowMemory ? 'lazy' : 'eager').attr('decoding', 'async');
     }
 
     function applyPoster(image, box, poster) {
