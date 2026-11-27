@@ -279,6 +279,13 @@
         image.attr('loading', lowMemory ? 'lazy' : 'eager').attr('decoding', 'async');
     }
 
+    function prepareLazyRender(render) {
+        if (!render || !render.length || !window.CSS || typeof window.CSS.supports !== 'function') return;
+        if (!window.CSS.supports('content-visibility', 'auto')) return;
+        if (!render.find('.card__view').length) return;
+        render.addClass('yani-card--lazy-render');
+    }
+
     function applyPoster(image, box, poster) {
         if (!poster) return;
         if (image && image.length) image.attr('src', poster);
@@ -291,6 +298,7 @@
         var box = render.find('.card__img').first();
         var apply = function (poster) { applyPoster(image, box, poster); };
         var alternative = function () { find(card).then(apply); };
+        prepareLazyRender(render);
         prepareImage(image);
         // Always write the plugin URL over Lampa's copy. Some builds keep a
         // resized/cached bitmap that stays soft even after the real file loads.

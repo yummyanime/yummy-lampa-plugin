@@ -9,6 +9,21 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.58.1] - 2026-11-27
+
+### Added
+
+- Synchronization queue status and retry action to the account page
+
+### Changed
+
+- Off-screen card posters now skip layout and paint on supported WebViews while their cards remain measurable for TV focus navigation
+- Poster decoding to reduce work during remote-control navigation
+
+### Fixed
+
+- External player return, long playlist handoff and saved catalog position without changing directional focus navigation
+
 ## [0.58.0] - 2026-11-27
 
 ### Added

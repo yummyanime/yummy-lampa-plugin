@@ -13,6 +13,12 @@ assert.match(media, /var maxActive = 2;/, 'fallback poster requests must be conc
 assert.match(media, /return values\.slice\(0, 2\);/, 'fallback poster aliases must be bounded');
 assert.match(media, /loading', lowMemory \? 'lazy' : 'eager'/, 'low-memory devices keep lazy posters; TVs decode them eagerly');
 assert.match(media, /attr\('decoding', 'async'\)/, 'poster decoding must stay outside the remote-input path');
+assert.match(media, /CSS\.supports\('content-visibility', 'auto'\)/, 'lazy card rendering must be feature-detected for older TV WebViews');
+assert.match(media, /render\.addClass\('yani-card--lazy-render'\)/, 'supported clients must mark cards for native off-screen rendering');
+assert.match(css, /\.yani-card--lazy-render \.card__view\s*\{[\s\S]{0,180}content-visibility:\s*auto/,
+    'off-screen poster subtrees must skip rendering without removing cards from Navigator');
+assert.match(css, /\.yani-card--lazy-render\.focus \.card__view[\s\S]{0,180}content-visibility:\s*visible/,
+    'a focused card must render immediately');
 assert.match(media, /apply\(card && \(card\.poster \|\| card\.img\)/, 'catalog cards must force the plugin poster over Lampa\'s copy');
 assert.match(api, /var pendingRequests = \{\};/, 'identical in-flight API requests must be deduplicated');
 assert.match(card, /queries\.slice\(0, 2\)/, 'native Lampa matching must use a bounded title set');

@@ -90,6 +90,20 @@
     -ms-interpolation-mode: bicubic;
 }
 
+@supports (content-visibility: auto) {
+    /* The card itself remains measurable for Lampa Navigator. Only the poster
+       subtree skips layout and paint while it is outside the viewport. */
+    .yani-card--lazy-render .card__view {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 19em;
+    }
+
+    .yani-card--lazy-render.focus .card__view,
+    .yani-card--lazy-render:focus-within .card__view {
+        content-visibility: visible;
+    }
+}
+
 .yani-card-rails .category-full,
 .yani-card-rails .items-cards,
 .yani-card-rails .items-cards.yani-card-grid,
