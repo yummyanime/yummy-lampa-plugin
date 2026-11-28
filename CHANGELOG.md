@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.5] - 2026-11-29
+
+### Fixed
+
+- Aksor episodes loaded forever in Lampa's internal player: the Aksor server now gives its video only to its own player; with the self-hosted resolver 1.3.0 they play through it, without it the external player is needed and the viewer is told
+
 ## [0.59.4] - 2026-11-28
 
 ### Added

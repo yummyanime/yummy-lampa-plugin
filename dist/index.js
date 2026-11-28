@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.59.4',
-        build: {hash: 'b32e528491', date: '2026-11-28', type: 'test'},
+        version: '0.59.5',
+        build: {hash: 'b9dd741f45', date: '2026-11-29', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -2577,6 +2577,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    var AKSOR_REFERER = 'https://player.aksor.tv/';
     var CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36';
     var QUALITY_ORDER = [240, 360, 480, 720, 1080];
     var HLS_QUALITY_MANIFEST_PATTERN = /\/(\d+)\.mp4:hls:manifest\.m3u8(?=$|[?#])/i;
@@ -3136,8 +3137,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     function resolveAksor(iframeUrl) {
         var fullUrl = normalizeUrl(iframeUrl);
-        var hit = cached(fullUrl);
-        if (hit) return Promise.resolve(hit);
         var hash = '';
         try {
             var parts = new URL(fullUrl).pathname.split('/').filter(Boolean);
@@ -3145,6 +3144,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             hash = videoIndex >= 0 ? parts[videoIndex + 1] : parts[parts.length - 1];
         } catch (ignore) {}
         if (!hash) return Promise.reject(new Error('Aksor video hash not found'));
+        var resolverBase = window.LampaYaniResolver && LampaYaniResolver.baseUrl ? LampaYaniResolver.baseUrl() : '';
+        var proxyBase = resolverBase && /^[a-f0-9]{16,64}$/i.test(hash) ? resolverBase + '/aksor/' + hash.toLowerCase() + '/' : '';
+        // Links through the resolver and direct ones are kept apart, so a
+        // resolver set up later is used at once.
+        var cacheKey = proxyBase ? fullUrl + '#resolver' : fullUrl;
+        var hit = cached(cacheKey);
+        if (hit) return Promise.resolve(hit);
 
         var headers = {
             Referer: fullUrl,
@@ -3163,12 +3169,25 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 ['4K', 'q4k']
             ].forEach(function (item) {
                 var streamUrl = String(raw[item[1]] || '').trim().replace(/ /g, '%20');
-                if (streamUrl && streamUrl.toLowerCase() !== 'null') qualities[item[0]] = streamUrl;
+                if (!streamUrl || streamUrl.toLowerCase() === 'null') return;
+                // The self-hosted resolver fetches the same files with the
+                // Referer, under paths that keep the manifest's relative
+                // segment links working.
+                qualities[item[0]] = proxyBase ? proxyBase + item[1] + '/manifest.mpd' : streamUrl;
             });
             var labels = Object.keys(qualities);
             if (!labels.length) throw new Error('Aksor stream links not found');
             var label = labels[labels.length - 1];
-            return cacheResult(fullUrl, {url: qualities[label], quality: label, qualities: qualities, source: 'aksor', direct: true});
+            var result = {url: qualities[label], quality: label, qualities: qualities, source: 'aksor', direct: true};
+            if (!proxyBase) {
+                // The CDN answers the DASH manifest and its segments only with
+                // the player page as Referer; anything else gets a scrambled
+                // body. An external player sends it; the internal one cannot
+                // and loads forever, so the viewer is told.
+                result.headers = {Referer: AKSOR_REFERER, 'User-Agent': CHROME_UA};
+                result.headersRequired = true;
+            }
+            return cacheResult(cacheKey, result);
         });
     }
 

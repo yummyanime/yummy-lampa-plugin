@@ -125,7 +125,7 @@ const site = (id) => SITES.find((item) => item.id === id);
     const index = fs.readFileSync('server/index.js', 'utf8');
     assert.match(index, /require\('\.\/sources'\)/);
     assert.match(index, /path\.indexOf\('\/sources\/'\) === 0 && sourceRoutes\(/);
-    assert.match(fs.readFileSync('server/deploy/Dockerfile', 'utf8'), /COPY index\.js alloha-session\.js wrapper\.js sources\.js \.\//,
+    assert.match(fs.readFileSync('server/deploy/Dockerfile', 'utf8'), /COPY index\.js alloha-session\.js wrapper\.js sources\.js[^\n]* \.\//,
         'the image must contain sources.js');
     const routes = fs.readFileSync('server/sources.js', 'utf8');
     assert.match(routes, /verifiedTarget\(query\.get\('u'\), query\.get\('s'\)\)/, 'proxied links must be signed');

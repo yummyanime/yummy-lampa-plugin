@@ -48,7 +48,7 @@ global.fetch = async function (url) {
             }
         };
     }
-    if (String(url).indexOf('player.aksor.tv/api/video/test-hash') >= 0) {
+    if (String(url).indexOf('player.aksor.tv/api/video/test-hash') >= 0 || String(url).indexOf('player.aksor.tv/api/video/be348c0423c77acd06f24bcbee51c5fc') >= 0) {
         return {
             ok: true,
             text: async function () {
@@ -199,6 +199,9 @@ Promise.all([
     assert.strictEqual(result.source, 'aksor');
     assert.strictEqual(result.quality, '1080p');
     assert.strictEqual(result.url, 'https://cdn.example/video/1080.mpd');
+    // The Aksor CDN refuses the DASH files without the player as Referer.
+    assert.strictEqual(result.headers.Referer, 'https://player.aksor.tv/');
+    assert.strictEqual(result.headersRequired, true);
     var sibnet = results[1];
     assert.strictEqual(sibnet.source, 'sibnet');
     assert.strictEqual(sibnet.url, 'https://video.sibnet.ru/v/test-token/1502426.mp4');
@@ -261,6 +264,14 @@ Promise.all([
     }, function (error) {
         delete global.AndroidJS;
         assert.strictEqual(error.message, 'VK video unavailable');
+        // With the self-hosted resolver the DASH files come through it.
+        global.LampaYaniResolver = {baseUrl: function () { return 'http://192.168.1.5:8790'; }};
+        return LampaYaniStreamResolver.resolve('https://player.aksor.tv/video/be348c0423c77acd06f24bcbee51c5fc');
+    }).then(function (proxied) {
+        delete global.LampaYaniResolver;
+        assert.strictEqual(proxied.url, 'http://192.168.1.5:8790/aksor/be348c0423c77acd06f24bcbee51c5fc/q1080/manifest.mpd');
+        assert.strictEqual(proxied.qualities['720p'], 'http://192.168.1.5:8790/aksor/be348c0423c77acd06f24bcbee51c5fc/q720/manifest.mpd');
+        assert.ok(!proxied.headersRequired, 'the resolver sends the Referer itself');
         console.log('stream-resolver tests passed');
     });
 }).catch(function (error) {
