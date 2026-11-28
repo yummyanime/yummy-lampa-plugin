@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-11-28
+
+### Added
+
+- AnimeVost as one more dubbing: episodes come straight from AnimeVost as MP4 in 720p and 480p when they have a release with the same name and year; it can be hidden under Show sources
+
 ## [0.58.3] - 2026-11-28
 
 ### Fixed

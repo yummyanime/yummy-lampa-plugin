@@ -93,9 +93,20 @@
     var aniLiberty = LampaYaniAniLiberty.create({
         enabled: function () { return isPlaybackSourceEnabled('aniliberty'); }
     });
+    var animeVost = LampaYaniAnimeVost.create({
+        enabled: function () { return isPlaybackSourceEnabled('animevost'); }
+    });
+
+    // Sources outside the YummyAnime API, each adding its episodes to the
+    // payload in turn. A source that fails returns the payload unchanged.
+    function withExtraVideos(card, payload) {
+        return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
+            return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
+        });
+    }
 
     var playbackMenu = LampaYaniPlaybackMenu.create({
-        withExtraVideos: function (card, payload) { return aniLiberty.withVideos(card, payload); },
+        withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
         t: t,
         showYummySelect: function (params, snapshot) { return showYummySelect(params, snapshot); },
         currentControllerName: function () { return currentControllerName(); },
@@ -1569,8 +1580,8 @@
             : false;
     }
 
-    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty'];
-    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty'};
+    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost'];
+    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost'};
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {

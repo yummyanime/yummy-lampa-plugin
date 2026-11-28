@@ -393,6 +393,41 @@
             .then(function (payload) { return Array.isArray(payload) ? payload : payload && payload.data || []; });
     }
 
+    // AnimeVost public API. It takes form-encoded POST bodies (no CORS
+    // preflight) and answers with CORS headers, so the browser and TV builds
+    // can read it directly. Episodes are plain MP4 files in two qualities.
+    var ANIMEVOST_API = 'https://api.animevost.org/v1';
+    var ANIMEVOST_TIMEOUT = 8000;
+
+    function animevostRequest(path, form) {
+        var body = Object.keys(form).map(function (key) {
+            return encodeURIComponent(key) + '=' + encodeURIComponent(form[key]);
+        }).join('&');
+        return fetchWithRetry(ANIMEVOST_API + path, {
+            method: 'POST',
+            headers: {Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'},
+            body: body
+        }, false, ANIMEVOST_TIMEOUT).then(function (response) {
+            if (!response.ok) throw new Error('AnimeVost API: ' + response.status);
+            return response.json();
+        });
+    }
+
+    function animevostSearch(name) {
+        var value = String(name || '').trim();
+        if (!value) return Promise.resolve([]);
+        return animevostRequest('/search', {name: value}).then(function (payload) {
+            return payload && Array.isArray(payload.data) ? payload.data : [];
+        });
+    }
+
+    function animevostPlaylist(id) {
+        if (!(Number(id) > 0)) return Promise.reject(new Error('AnimeVost release is missing'));
+        return animevostRequest('/playlist', {id: String(id)}).then(function (payload) {
+            return Array.isArray(payload) ? payload : [];
+        });
+    }
+
     function malTitles(malId) {
         if (!malId) return Promise.resolve([]);
         var key = String(malId);
@@ -569,6 +604,8 @@
         malTitles: malTitles,
         anilibertyRelease: anilibertyRelease,
         anilibertySearch: anilibertySearch,
+        animevostSearch: animevostSearch,
+        animevostPlaylist: animevostPlaylist,
         detail: function (id) {
             return request('/anime/' + encodeURIComponent(id), {auth: true});
         },

@@ -115,6 +115,7 @@
     messages.ru.watch_history = 'История просмотра';
     messages.ru.title_watched = 'Просмотрено';
     messages.ru.aniliberty_source_description = 'Озвучка AniLibria напрямую с AniLiberty, если у тайтла есть их релиз. Качество до 1080p и отметки опенинга. Прогресс этих серий хранится только на этом устройстве: у них нет видео в YummyAnime';
+    messages.ru.animevost_source_description = 'Озвучка AnimeVost напрямую с AnimeVost, если у тайтла есть их релиз того же года. MP4 в 720p и 480p. Прогресс этих серий хранится на этом устройстве.';
     messages.ru.history_remove_title = 'Убрать «{title}» из истории просмотра?';
     messages.ru.history_remove = 'Убрать';
     messages.ru.history_remove_hint = 'Тайтл вернётся в историю, когда вы снова начнёте его смотреть';
@@ -247,6 +248,7 @@
     messages.en.watch_history = 'Watch history';
     messages.en.title_watched = 'Watched';
     messages.en.aniliberty_source_description = 'AniLibria dubbing straight from AniLiberty when the title has their release. Up to 1080p with opening marks. Progress of these episodes stays on this device only: they have no YummyAnime video';
+    messages.en.animevost_source_description = 'AnimeVost dubbing straight from AnimeVost when they have a release of the title from the same year. MP4 in 720p and 480p. Progress of these episodes stays on this device.';
     messages.en.history_remove_title = 'Remove "{title}" from the watch history?';
     messages.en.history_remove = 'Remove';
     messages.en.history_remove_hint = 'The title comes back once you watch it again';
@@ -881,6 +883,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.watch_history = 'Історія перегляду';
     messages.uk.title_watched = 'Переглянуто';
     messages.uk.aniliberty_source_description = 'Озвучення AniLibria напряму з AniLiberty, якщо в тайтла є їхній реліз. Якість до 1080p і позначки опенінгу. Прогрес цих серій зберігається лише на цьому пристрої: вони не мають відео в YummyAnime';
+    messages.uk.animevost_source_description = 'Озвучення AnimeVost напряму з AnimeVost, якщо в них є реліз тайтла того ж року. MP4 у 720p і 480p. Прогрес цих серій зберігається на цьому пристрої.';
     messages.uk.history_remove_title = 'Прибрати «{title}» з історії перегляду?';
     messages.uk.history_remove = 'Прибрати';
     messages.uk.history_remove_hint = 'Тайтл повернеться в історію, коли ви знову почнете його дивитися';

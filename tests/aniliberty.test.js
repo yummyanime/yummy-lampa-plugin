@@ -84,9 +84,10 @@ assert.ok(!AniLiberty.sameIds({yani_remote_ids: {}}, release));
     console.warn = origWarn;
 
     const ui = fs.readFileSync('src/ui.js', 'utf8');
-    assert.match(ui, /'aniliberty'\];/);
+    assert.match(ui, /'aniliberty'[,\]]/);
     assert.match(ui, /enabled: function \(\) \{ return isPlaybackSourceEnabled\('aniliberty'\); \}/);
-    assert.match(ui, /withExtraVideos: function \(card, payload\) \{ return aniLiberty\.withVideos\(card, payload\); \}/);
+    assert.match(ui, /return aniLiberty\.withVideos\(card, payload\)/);
+    assert.match(ui, /withExtraVideos: function \(card, payload\) \{ return withExtraVideos\(card, payload\); \}/);
     assert.match(ui, /video\.yani_source_qualities \|\| null;/);
     assert.match(fs.readFileSync('src/playback/ui-playback-menu.js', 'utf8'), /return withExtraVideos\(card, payload\)\.catch\(function \(\) \{ return payload; \}\);/);
     assert.match(fs.readFileSync('build.js', 'utf8'), /src\/playback\/aniliberty\.js/);
