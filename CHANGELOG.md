@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.3] - 2026-11-28
+
+### Fixed
+
+- Choosing YummyAnime in the Watch menu of a Lampa card crashed on TVs (Cannot read properties of undefined, reading onBack); it now opens the YummyAnime title page
+
 ## [0.59.2] - 2026-11-28
 
 ### Added

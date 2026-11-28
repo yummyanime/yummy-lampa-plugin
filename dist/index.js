@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.59.2',
-        build: {hash: '8c6bc3058a', date: '2026-11-28', type: 'test'},
+        version: '0.59.3',
+        build: {hash: '8eb9f76f9d', date: '2026-11-28', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -499,7 +499,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.ru.usage_policy_responsibility = 'Пользователь самостоятельно отвечает за соблюдение законодательства своей страны и правил сторонних сервисов.';
     messages.ru.usage_policy_accept = 'Закрыть';
     messages.ru.lampa_card_watch = 'YummyAnime в «Смотреть»';
-    messages.ru.lampa_card_watch_description = 'Добавлять YummyAnime в меню «Смотреть» обычной карточки аниме рядом с другими источниками: выбор озвучки и серии без перехода в каталог';
+    messages.ru.lampa_card_watch_description = 'Добавлять YummyAnime в меню «Смотреть» обычной карточки аниме рядом с другими источниками: открывает страницу тайтла в YummyAnime';
     messages.ru.skip_trust = 'Автопропуск по меткам';
     messages.ru.skip_trust_all = 'По всем меткам';
     messages.ru.skip_trust_own = 'Только по меткам YummyAnime';
@@ -655,7 +655,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.usage_policy_responsibility = 'Users are responsible for complying with the laws of their country and the rules of third-party services.';
     messages.en.usage_policy_accept = 'Close';
     messages.en.lampa_card_watch = 'YummyAnime in “Watch”';
-    messages.en.lampa_card_watch_description = 'Add YummyAnime to the “Watch” menu of a regular anime card next to the other sources: pick a dubbing and episode without opening the catalogue';
+    messages.en.lampa_card_watch_description = 'Add YummyAnime to the “Watch” menu of a regular anime card next to the other sources: opens the YummyAnime title page';
     messages.en.skip_trust = 'Automatic skip by marks';
     messages.en.skip_trust_all = 'By all marks';
     messages.en.skip_trust_own = 'Only by YummyAnime marks';
@@ -1141,7 +1141,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.usage_policy_responsibility = 'Користувач самостійно відповідає за дотримання законодавства своєї країни та правил сторонніх сервісів.';
     messages.uk.usage_policy_accept = 'Закрити';
     messages.uk.lampa_card_watch = 'YummyAnime у «Дивитися»';
-    messages.uk.lampa_card_watch_description = 'Додавати YummyAnime до меню «Дивитися» звичайної картки аніме поруч з іншими джерелами: вибір озвучення та серії без переходу до каталогу';
+    messages.uk.lampa_card_watch_description = 'Додавати YummyAnime до меню «Дивитися» звичайної картки аніме поруч з іншими джерелами: відкриває сторінку тайтлу в YummyAnime';
     messages.uk.skip_trust = 'Автопропуск за позначками';
     messages.uk.skip_trust_all = 'За всіма позначками';
     messages.uk.skip_trust_own = 'Лише за позначками YummyAnime';
@@ -13554,8 +13554,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var getYummyId = deps.getYummyId || function () { return null; };
         var hasYummyCardData = deps.hasYummyCardData || function () { return false; };
         var openYummyDetail = deps.openYummyDetail || function () {};
-        // Opens the dubbing and episode picker of a YummyAnime title.
-        var openVideos = deps.openVideos || null;
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
 
@@ -14380,32 +14378,26 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
          * YummyAnime in the native "Watch" menu, next to BWA, Online Mod or
          * torrents. Lampa builds that menu from the hidden
          * `.buttons--container` of the card, so the entry goes there; choosing
-         * it opens the dubbing and episode picker straight away instead of the
-         * YummyAnime title page. Equal candidates are asked about first.
+         * it opens the YummyAnime title page, where the dubbing and the episode
+         * are picked. Equal candidates are asked about first.
+         *
+         * Lampa closes its own menu before it triggers the entry. Calling
+         * Lampa.Select.close() again crashed on TVs ("reading 'onBack'" of a
+         * menu that is already gone), and opening a new window in the same turn
+         * races that close, so the title page opens on the next turn.
          */
         function addYummyWatchSource(render, owner, anime, matches) {
-            if (!openVideos || !lampaCardIntegrationEnabled('watch')) return;
+            if (!lampaCardIntegrationEnabled('watch')) return;
             var container = $('.buttons--container', render).first();
             if (!container.length || $('.view--yummyanime-watch', render).length) return;
             var button = $('<div class="full-start__button selector view--yummyanime-watch"><svg><use xlink:href="#sprite-play"></use></svg><span>YummyAnime</span></div>');
             button.on('hover:enter', function () {
                 // The menu outlives its card when the viewer has moved on.
                 if (Lampa.Activity && Lampa.Activity.active && owner && Lampa.Activity.active() !== owner) return;
-                if (Lampa.Select && Lampa.Select.close) Lampa.Select.close();
-                if (matches && matches.length > 1) {
-                    if (!Lampa.Select || !Lampa.Select.show) return openVideos(matches[0], true);
-                    Lampa.Select.show({
-                        title: 'YummyAnime',
-                        items: matches.map(function (candidate) {
-                            var type = candidate.yani_type && typeof candidate.yani_type === 'object' ? candidate.yani_type.name : '';
-                            return {title: candidate.title, subtitle: [candidate.release_date, type].filter(Boolean).join(' · '), card: candidate};
-                        }),
-                        onSelect: function (item) { openVideos(item.card, true); },
-                        onBack: function () { if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle('full_start'); }
-                    });
-                    return;
-                }
-                openVideos(anime, true);
+                setTimeout(function () {
+                    if (matches && matches.length > 1) chooseYummyMatch(matches);
+                    else openYummyDetail(anime, false);
+                }, 0);
             });
             container.append(button);
         }
@@ -23207,7 +23199,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         getYummyId: function (card) { return getYummyId(card); },
         hasYummyCardData: function (value) { return hasYummyCardData(value); },
         openYummyDetail: function (card, notifyFallback) { return openYummyDetail(card, notifyFallback); },
-        openVideos: function (card, resume) { return openVideos(card, resume); },
         toCard: function (item) { return toCard(item); },
         formatRating: formatRating
     });

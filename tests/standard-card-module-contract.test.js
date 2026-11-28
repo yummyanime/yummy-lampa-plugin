@@ -263,14 +263,18 @@ api.findYummyMatches({name: 'Jujutsu Kaisen', first_air_date: '2020-10-03', id: 
     });
 }).then(function () {
     // YummyAnime in the native "Watch" menu: Lampa builds that menu from the
-    // hidden buttons container, and the entry opens the dubbing picker.
+    // hidden buttons container, and the entry opens the YummyAnime title page.
     assert.match(source, /function addYummyWatchSource\(render, owner, anime, matches\)/);
     assert.match(source, /\$\('\.buttons--container', render\)\.first\(\)/);
     assert.match(source, /view--yummyanime-watch/);
-    assert.match(source, /openVideos\(anime, true\);/);
+    assert.match(source, /if \(matches && matches\.length > 1\) chooseYummyMatch\(matches\);\s*else openYummyDetail\(anime, false\);/);
     assert.match(source, /Lampa\.Activity\.active\(\) !== owner\) return;/, 'a menu of a card the viewer left does nothing');
     assert.match(source, /lampaCardIntegrationEnabled\('watch'\)/);
     assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_lampa_card_watch', type: 'trigger', default: true/);
-    assert.match(fs.readFileSync('src/ui.js', 'utf8'), /openVideos: function \(card, resume\) \{ return openVideos\(card, resume\); \},/);
+    // Lampa has already closed its menu when the entry fires: closing it again
+    // crashed on TVs (Cannot read properties of undefined, reading 'onBack').
+    const watchSource = source.slice(source.indexOf('function addYummyWatchSource'), source.indexOf('function addYummyFullButton'));
+    assert.ok(!/Select\.close\(/.test(watchSource), 'the Watch entry must not close Lampa\'s menu itself');
+    assert.ok(!/openVideos/.test(source), 'the Watch entry opens the title page, not the picker');
     console.log('standard card module contract checks passed');
 }).catch(function (error) { console.error(error); process.exit(1); });

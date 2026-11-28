@@ -10,8 +10,6 @@
         var getYummyId = deps.getYummyId || function () { return null; };
         var hasYummyCardData = deps.hasYummyCardData || function () { return false; };
         var openYummyDetail = deps.openYummyDetail || function () {};
-        // Opens the dubbing and episode picker of a YummyAnime title.
-        var openVideos = deps.openVideos || null;
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
 
@@ -836,32 +834,26 @@
          * YummyAnime in the native "Watch" menu, next to BWA, Online Mod or
          * torrents. Lampa builds that menu from the hidden
          * `.buttons--container` of the card, so the entry goes there; choosing
-         * it opens the dubbing and episode picker straight away instead of the
-         * YummyAnime title page. Equal candidates are asked about first.
+         * it opens the YummyAnime title page, where the dubbing and the episode
+         * are picked. Equal candidates are asked about first.
+         *
+         * Lampa closes its own menu before it triggers the entry. Calling
+         * Lampa.Select.close() again crashed on TVs ("reading 'onBack'" of a
+         * menu that is already gone), and opening a new window in the same turn
+         * races that close, so the title page opens on the next turn.
          */
         function addYummyWatchSource(render, owner, anime, matches) {
-            if (!openVideos || !lampaCardIntegrationEnabled('watch')) return;
+            if (!lampaCardIntegrationEnabled('watch')) return;
             var container = $('.buttons--container', render).first();
             if (!container.length || $('.view--yummyanime-watch', render).length) return;
             var button = $('<div class="full-start__button selector view--yummyanime-watch"><svg><use xlink:href="#sprite-play"></use></svg><span>YummyAnime</span></div>');
             button.on('hover:enter', function () {
                 // The menu outlives its card when the viewer has moved on.
                 if (Lampa.Activity && Lampa.Activity.active && owner && Lampa.Activity.active() !== owner) return;
-                if (Lampa.Select && Lampa.Select.close) Lampa.Select.close();
-                if (matches && matches.length > 1) {
-                    if (!Lampa.Select || !Lampa.Select.show) return openVideos(matches[0], true);
-                    Lampa.Select.show({
-                        title: 'YummyAnime',
-                        items: matches.map(function (candidate) {
-                            var type = candidate.yani_type && typeof candidate.yani_type === 'object' ? candidate.yani_type.name : '';
-                            return {title: candidate.title, subtitle: [candidate.release_date, type].filter(Boolean).join(' · '), card: candidate};
-                        }),
-                        onSelect: function (item) { openVideos(item.card, true); },
-                        onBack: function () { if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle('full_start'); }
-                    });
-                    return;
-                }
-                openVideos(anime, true);
+                setTimeout(function () {
+                    if (matches && matches.length > 1) chooseYummyMatch(matches);
+                    else openYummyDetail(anime, false);
+                }, 0);
             });
             container.append(button);
         }
