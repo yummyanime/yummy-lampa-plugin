@@ -1839,6 +1839,12 @@ body.yani-player-open .head--simple {
     color: #fff;
 }
 
+.view--yummyanime__label {
+    margin-left: 0.75em;
+    margin-top: -0.2em;
+    white-space: nowrap;
+}
+
 .view--yummyanime__icon svg {
     display: block;
     width: 100%;

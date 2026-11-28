@@ -9,6 +9,20 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.4] - 2026-11-28
+
+### Added
+
+- The YA button on a Lampa card widens on focus to read Open in YummyAnime, like the buttons of other sources
+
+### Changed
+
+- A title opened from the extension's catalogue, lists or history shows its YummyAnime page again; Lampa's own card opens with the Open button there
+
+### Fixed
+
+- A click or tap on Open opened the Lampa card twice
+
 ## [0.59.3] - 2026-11-28
 
 ### Fixed

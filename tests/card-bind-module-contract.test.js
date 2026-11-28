@@ -16,8 +16,7 @@ assert.doesNotMatch(ui, /function getYummyId\(/);
 assert.doesNotMatch(ui, /function openCardOnce\(/);
 assert.match(ui, /var bindHistoryCardRender = playbackHistoryApi\.bindHistoryCardRender/);
 assert.doesNotMatch(ui, /function bindHistoryCardRender\(/);
-assert.match(source, /options\.openYummyDetail/);
-assert.match(source, /openStandardLampaCard\(card\)/);
+assert.doesNotMatch(source, /openStandardLampaCard/, 'a title of the extension opens its YummyAnime page, not the Lampa card');
 assert.match(source, /showYummyActions\(card, rendered/);
 assert.match(source, /yani-card-grid/);
 assert.match(source, /yani-card-rails/);
@@ -48,7 +47,6 @@ const bind = context.window.LampaYaniCardBind.create({
     cardRenderElement: function () { return fakeRendered; },
     attachPosterFallback: function () { calls.poster += 1; },
     openYummyDetail: function () { calls.detail += 1; },
-    openStandardLampaCard: function () { calls.standard += 1; },
     showYummyActions: function () { calls.menu += 1; }
 });
 
@@ -64,12 +62,12 @@ assert.equal(calls.decorate, 1);
 assert.equal(calls.poster, 1);
 assert.equal(typeof card.onEnter, 'function');
 card.onEnter();
-assert.equal(calls.standard, 1);
+assert.equal(calls.detail, 1);
 
 const recommended = {yani_id: 7};
 bind.bindRecommendedCardRender({nodeType: 1}, recommended);
 recommended.onEnter();
-assert.equal(calls.detail, 1);
+assert.equal(calls.detail, 2);
 
 card.onMenu();
 assert.equal(calls.menu, 1);

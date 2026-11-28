@@ -12,18 +12,24 @@
         var openYummyDetail = deps.openYummyDetail || function () {};
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
+        var standardCardOpening = false;
 
         function openStandardLampaCard(card) {
             // Resolve a real TMDB card before opening Lampa's native detail page.
             // Never call `full` with an absent id: some Lampa builds then request
             // `/movie/undefined` forever.  A YummyAnime detail remains a useful
             // fallback when TMDB has no equivalent title.
+            // A mouse click or a tap fires both `hover:enter` and `click` on
+            // the Open button; one lookup opens one card.
+            if (standardCardOpening) return;
+            standardCardOpening = true;
             var settled = false;
             if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
 
             function finish(match) {
                 if (settled) return;
                 settled = true;
+                standardCardOpening = false;
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
 
                 if (!match || !match.card || !isValidNativeId(match.card.id) || !match.method) {
@@ -865,7 +871,12 @@
             if (!container.length) return;
 
             if (!$('.view--yummyanime', render).length) {
-                var button = $('<div class="full-start__button selector view--yummyanime" title="YummyAnime" aria-label="YummyAnime"><span class="view--yummyanime__icon" aria-hidden="true">' + yummyRatingLogo() + '</span></div>');
+                // Like the buttons of other sources, the label shows while the
+                // button has focus (Lampa hides button text otherwise).
+                var label = t('lampa_card_open_yummy');
+                var button = $('<div class="full-start__button selector view--yummyanime"><span class="view--yummyanime__icon" aria-hidden="true">' + yummyRatingLogo() + '</span><span class="view--yummyanime__label"></span></div>');
+                button.attr({title: label, 'aria-label': label});
+                button.find('.view--yummyanime__label').text(label);
                 button.on('hover:enter click.yaniFullDetail', function () {
                     if (matches && matches.length > 1) chooseYummyMatch(matches);
                     else openYummyDetail(anime, false);

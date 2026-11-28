@@ -2,7 +2,8 @@
     'use strict';
 
     // Catalog/search card bind + open lifecycle. Decoration badges via CardRenderers
-    // and opens either the native Lampa card or the YummyAnime detail page.
+    // and opens the YummyAnime title page; its Open button leads on to the
+    // native Lampa card.
 
     function create(deps) {
         deps = deps || {};
@@ -14,7 +15,6 @@
         };
         var attachPosterFallback = deps.attachPosterFallback || function () {};
         var openYummyDetail = deps.openYummyDetail || function () {};
-        var openStandardLampaCard = deps.openStandardLampaCard || function () {};
         var showYummyActions = deps.showYummyActions || function () {};
 
         function getYummyId(card) {
@@ -29,15 +29,6 @@
             // Lampa trying to open a movie with an undefined id.
             return Boolean(value && (value.yani_id || value.anime_id || value.animeId ||
                 value.anime && (value.anime.yani_id || value.anime.anime_id || value.anime.animeId)));
-        }
-
-        function openCardOnce(card) {
-            var id = getYummyId(card);
-            if (!card || !id || card._yani_opening) return;
-            card.yani_id = id;
-            card._yani_opening = true;
-            openStandardLampaCard(card);
-            setTimeout(function () { card._yani_opening = false; }, 10000);
         }
 
         function bindYummyCard(element, card, options) {
@@ -60,7 +51,9 @@
             // can still attempt a native TMDB detail with id=undefined before our
             // resolver has chosen a real match or the YummyAnime fallback.
             rendered.add(rendered.find('*')).off('hover:enter click');
-            var openCard = options && options.openYummyDetail ? function () { openYummyDetail(card, false); } : function () { openCardOnce(card); };
+            // A title of the extension opens its YummyAnime page, never Lampa's
+            // own card straight away: that one is a button on the page.
+            var openCard = function () { openYummyDetail(card, false); };
             rendered.on('hover:enter.yaniOpen click.yaniOpen', function (event) {
                 if (event) {
                     event.preventDefault();
@@ -128,7 +121,6 @@
         return {
             getYummyId: getYummyId,
             hasYummyCardData: hasYummyCardData,
-            openCardOnce: openCardOnce,
             bindYummyCard: bindYummyCard,
             bindYummyCardRender: bindYummyCardRender,
             bindRecommendedCardRender: bindRecommendedCardRender,

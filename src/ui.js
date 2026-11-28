@@ -62,14 +62,12 @@
         cardRenderElement: cardRenderElement,
         attachPosterFallback: function (element, card) { return LampaYaniMedia.attachPosterFallback(element, card); },
         openYummyDetail: function (card, notifyFallback) { return openYummyDetail(card, notifyFallback); },
-        openStandardLampaCard: function (card) { return openStandardLampaCard(card); },
         showYummyActions: function (card, originElement, originCollection) {
             return showYummyActions(card, originElement, originCollection);
         }
     });
     var getYummyId = cardBind.getYummyId;
     var hasYummyCardData = cardBind.hasYummyCardData;
-    var openCardOnce = cardBind.openCardOnce;
     var bindYummyCard = cardBind.bindYummyCard;
     var bindYummyCardRender = cardBind.bindYummyCardRender;
     var bindRecommendedCardRender = cardBind.bindRecommendedCardRender;
