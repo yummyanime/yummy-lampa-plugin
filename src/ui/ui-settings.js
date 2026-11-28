@@ -9,6 +9,8 @@
         var t = deps.t || function (name) { return name; };
         var PLAYBACK_SOURCE_IDS = deps.playbackSourceIds || [];
         var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = deps.experimentalPlaybackSourceIds || [];
+        // Sites read through the self-hosted resolver (server/sources.js).
+        var RESOLVER_SITE_IDS = ['anidub', 'amedia', 'sameband', 'animebesst'];
         var showUsagePolicy = deps.showUsagePolicy;
         var acknowledgeAllohaWebNotice = deps.acknowledgeAllohaWebNotice;
         var isAndroidTvPlatform = deps.isAndroidTvPlatform;
@@ -193,7 +195,7 @@
                     param: {name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled(sourceId)},
                     field: {
                         name: label,
-                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
+                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : sourceId === 'animeon' ? t('animeon_source_description') : RESOLVER_SITE_IDS.indexOf(sourceId) >= 0 ? t('resolver_site_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {

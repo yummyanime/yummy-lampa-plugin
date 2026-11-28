@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.1] - 2026-11-28
+
+### Added
+
+- With the self-hosted resolver running, dubbing from the AniDub, Amedia, SameBand and Animebesst sites joins the dubbing list; these Russian sites and AnimeVost are used with a Russian or English interface and not with Ukrainian
+- With the resolver running and the extension in Ukrainian, Ukrainian dubbings from the AnimeOn catalogue (Ashdi player), matched by the MyAnimeList id; they are offered only when Ashdi serves the country the resolver is in
+
 ## [0.59.0] - 2026-11-28
 
 ### Added

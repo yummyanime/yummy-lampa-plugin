@@ -27,7 +27,7 @@ Screenshots for catalogs and the public README:
 - a dedicated My Lists section with recent horizontal rows for signed-in users;
 - viewing comments;
 - dubbing and source selection, then playback in the internal Lampa player or an external Android player;
-- per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty and AnimeVost can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;
+- per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;
 - preferred-player setting on Android: ask every time, internal Lampa player, or external Android player (system app chooser); locked to internal Lampa outside Android;
 - blocking Alloha in media players when no direct stream is available, with a clear Lampac warning;
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
@@ -35,6 +35,8 @@ Screenshots for catalogs and the public README:
 - opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip;
 - AniLibria dubbing straight from AniLiberty (HLS up to 1080p with opening marks) when YummyAnime links the release or a search finds it with the same MyAnimeList or Shikimori id; its progress stays on the device;
 - AnimeVost dubbing straight from AnimeVost (MP4 in 720p and 480p) when they have a release with the same name and year; its progress stays on the device;
+- with the self-hosted resolver running, dubbing from the AniDub, Amedia, SameBand and Animebesst sites: the resolver finds the title by name and year and serves the episodes as HLS; these Russian sites are used with a Russian or English interface, not with Ukrainian; AnimeVost follows the same rule;
+- with the resolver running and a Ukrainian interface, Ukrainian dubbings from the AnimeOn catalogue played through Ashdi, matched by the MyAnimeList id and offered only when Ashdi serves the resolver's country;
 - automatic next-episode playback with its stream resolved in advance;
 - optional, disabled-by-default YummyTV app integration;
 - YummyAnime button on standard Lampa cards (a Kinopoisk, Shikimori or MyAnimeList id on the card looks the title up directly through the catalog id filters) and Online registration when that module is available;
@@ -138,12 +140,12 @@ The extension treats two different things separately:
 
 | Concept | Meaning | Examples |
 | --- | --- | --- |
-| **Source** | Video service / aggregator that provides the stream or embed | Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost |
+| **Source** | Video service / aggregator that provides the stream or embed | Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst, AnimeOn |
 | **Player** | Where the direct stream is actually played | Internal Lampa player, external Android player |
 
 In settings:
 
-1. **Show sources** — toggles for Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty and AnimeVost. VK is enabled by default and supported wrapper pages are resolved into direct MP4/HLS streams. CVH is resolved into direct MP4 qualities and defaults to enabled on Android, Android TV and LG WebOS; other platforms keep it opt-in because its API has no CORS access. Alloha remains disabled by default. AniLiberty is enabled by default and appears only for titles that have its release. Disabled sources are omitted from the dubbing list when you press Watch.
+1. **Show sources** — toggles for Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn. VK is enabled by default and supported wrapper pages are resolved into direct MP4/HLS streams. CVH is resolved into direct MP4 qualities and defaults to enabled on Android, Android TV and LG WebOS; other platforms keep it opt-in because its API has no CORS access. Alloha remains disabled by default. AniLiberty is enabled by default and appears only for titles that have its release. Disabled sources are omitted from the dubbing list when you press Watch.
 2. **Preferred player** — ask every time, internal Lampa player, or external Android player.
 
 On Android, the preferred-player setting is fully editable. On every other platform the setting is inactive, locked to the internal Lampa player, and external playback is never offered.

@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.59.0',
-        build: {hash: 'a6b1b7e72b', date: '2026-11-28', type: 'test'},
+        version: '0.59.1',
+        build: {hash: '97c337a657', date: '2026-11-28', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -153,6 +153,8 @@ function pluginYummyAnime() {
     messages.ru.title_watched = 'Просмотрено';
     messages.ru.aniliberty_source_description = 'Озвучка AniLibria напрямую с AniLiberty, если у тайтла есть их релиз. Качество до 1080p и отметки опенинга. Прогресс этих серий хранится только на этом устройстве: у них нет видео в YummyAnime';
     messages.ru.animevost_source_description = 'Озвучка AnimeVost напрямую с AnimeVost, если у тайтла есть их релиз того же года. MP4 в 720p и 480p. Прогресс этих серий хранится на этом устройстве.';
+    messages.ru.resolver_site_source_description = 'Озвучка с сайта студии через ваш сервер YummyAnime (раздел «Сервер»). Работает только с запущенным сервером и при русском или английском языке расширения. Прогресс этих серий хранится на этом устройстве.';
+    messages.ru.animeon_source_description = 'Украинские озвучки из каталога AnimeOn (плеер Ashdi) через ваш сервер YummyAnime. Используется при украинском языке расширения. Ashdi работает не во всех странах: если сервер в недоступной стране, эти озвучки не появятся.';
     messages.ru.history_remove_title = 'Убрать «{title}» из истории просмотра?';
     messages.ru.history_remove = 'Убрать';
     messages.ru.history_remove_hint = 'Тайтл вернётся в историю, когда вы снова начнёте его смотреть';
@@ -286,6 +288,8 @@ function pluginYummyAnime() {
     messages.en.title_watched = 'Watched';
     messages.en.aniliberty_source_description = 'AniLibria dubbing straight from AniLiberty when the title has their release. Up to 1080p with opening marks. Progress of these episodes stays on this device only: they have no YummyAnime video';
     messages.en.animevost_source_description = 'AnimeVost dubbing straight from AnimeVost when they have a release of the title from the same year. MP4 in 720p and 480p. Progress of these episodes stays on this device.';
+    messages.en.resolver_site_source_description = 'Dubbing from the dubbing studio site through your YummyAnime server (the Server section). Works only with the server running and the extension in Russian or English. Progress of these episodes stays on this device.';
+    messages.en.animeon_source_description = 'Ukrainian dubbings from the AnimeOn catalogue (Ashdi player) through your YummyAnime server. Used with the extension in Ukrainian. Ashdi does not serve every country: with the server in such a country these dubbings do not appear.';
     messages.en.history_remove_title = 'Remove "{title}" from the watch history?';
     messages.en.history_remove = 'Remove';
     messages.en.history_remove_hint = 'The title comes back once you watch it again';
@@ -921,6 +925,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.title_watched = 'Переглянуто';
     messages.uk.aniliberty_source_description = 'Озвучення AniLibria напряму з AniLiberty, якщо в тайтла є їхній реліз. Якість до 1080p і позначки опенінгу. Прогрес цих серій зберігається лише на цьому пристрої: вони не мають відео в YummyAnime';
     messages.uk.animevost_source_description = 'Озвучення AnimeVost напряму з AnimeVost, якщо в них є реліз тайтла того ж року. MP4 у 720p і 480p. Прогрес цих серій зберігається на цьому пристрої.';
+    messages.uk.resolver_site_source_description = 'Озвучення з сайту студії через ваш сервер YummyAnime (розділ «Сервер»). Російські сайти не використовуються з українською мовою розширення. Прогрес цих серій зберігається на цьому пристрої.';
+    messages.uk.animeon_source_description = 'Українські озвучення з каталогу AnimeOn (плеєр Ashdi) через ваш сервер YummyAnime. Використовується з українською мовою розширення. Ashdi працює не в усіх країнах: якщо сервер у недоступній країні, ці озвучення не з’являться.';
     messages.uk.history_remove_title = 'Прибрати «{title}» з історії перегляду?';
     messages.uk.history_remove = 'Прибрати';
     messages.uk.history_remove_hint = 'Тайтл повернеться в історію, коли ви знову почнете його дивитися';
@@ -4040,6 +4046,165 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    /*
+     * Dubbing sites read by the self-hosted resolver (`server/sources.js`).
+     *
+     * AniDub, Amedia, SameBand and Animebesst have no API and send no CORS
+     * headers, so the plugin cannot read them itself. When the viewer runs the
+     * resolver, it finds the title on those sites and serves each episode as
+     * an HLS address the plugin plays like any other source. Without the
+     * resolver configured this module does nothing.
+     *
+     * The Russian sites are asked when the extension speaks Russian or
+     * English; AnimeOn, a Ukrainian catalogue with many Ukrainian dubbings, is
+     * asked when it speaks Ukrainian. AnimeOn is matched by the MyAnimeList id,
+     * so the title's id is sent along.
+     */
+
+    var SITES = [
+        {id: 'anidub', label: 'AniDub', language: 'ru'},
+        {id: 'amedia', label: 'Amedia', language: 'ru'},
+        {id: 'sameband', label: 'SameBand', language: 'ru'},
+        {id: 'animebesst', label: 'Animebesst', language: 'ru'},
+        {id: 'animeon', label: 'AnimeOn', language: 'uk'}
+    ];
+    var CACHE_TTL = 10 * 60 * 1000;
+    var MAX_NAMES = 8;
+    var cache = {};
+
+    // Which site group fits the interface language: Russian sites for a
+    // Russian or English interface, Ukrainian ones for Ukrainian.
+    function siteLanguage(language) {
+        return language === 'uk' ? 'uk' : 'ru';
+    }
+
+    function sitesFor(language, enabled) {
+        var wanted = siteLanguage(language);
+        return SITES.filter(function (site) {
+            return site.language === wanted && enabled(site.id);
+        });
+    }
+
+    function cardNames(card) {
+        var names = [];
+        [card && card.title, card && card.original_title].concat(card && card.yani_titles || []).forEach(function (value) {
+            var text = String(value || '').trim();
+            if (text && names.indexOf(text) < 0) names.push(text);
+        });
+        return names.slice(0, MAX_NAMES);
+    }
+
+    function cardYear(card) {
+        var year = Number(String(card && (card.yani_year || card.release_date || card.year) || '').slice(0, 4));
+        return year > 1900 ? year : 0;
+    }
+
+    function cardMalId(card) {
+        var ids = card && (card.yani_remote_ids || card.remote_ids) || {};
+        var mal = Number(ids.myanimelist_id || ids.mal_id || 0);
+        return mal > 0 ? mal : 0;
+    }
+
+    function findUrl(base, card, sites) {
+        var query = cardNames(card).map(function (name) { return 'name=' + encodeURIComponent(name); });
+        var year = cardYear(card);
+        if (year) query.push('year=' + year);
+        var mal = cardMalId(card);
+        if (mal) query.push('mal=' + mal);
+        query.push('sites=' + sites.map(function (site) { return site.id; }).join(','));
+        return base + '/sources/find?' + query.join('&');
+    }
+
+    /**
+     * The resolver's answer as YummyAnime-shaped video records: one per
+     * episode, playing an HLS address on the resolver. They carry no
+     * YummyAnime video id, so their progress stays on this device.
+     */
+    function toVideos(base, payload) {
+        var videos = [];
+        (payload && Array.isArray(payload.sources) ? payload.sources : []).forEach(function (source) {
+            var play = String(source && source.play || '');
+            if (!/^\/sources\/play\/[a-z]+\/[A-Za-z0-9_-]+\/$/.test(play)) return;
+            var label = String(source.label || source.id || '');
+            // A catalogue site (AnimeOn) names each dubbing separately.
+            var player = String(source.player || label);
+            var dubbing = String(source.dubbing || label);
+            (Array.isArray(source.episodes) ? source.episodes : []).forEach(function (value) {
+                var number = Number(value);
+                if (!(number > 0) || Math.floor(number) !== number) return;
+                videos.push({
+                    video_id: '',
+                    number: String(number),
+                    index: number,
+                    iframe_url: base + play + number + '/index.m3u8',
+                    data: {player: player, dubbing: dubbing},
+                    resolver_source: String(source.id || '')
+                });
+            });
+        });
+        return videos;
+    }
+
+    function create(deps) {
+        deps = deps || {};
+        var resolver = deps.resolver || window.LampaYaniResolver;
+        var enabled = deps.enabled || function () { return true; };
+        var language = deps.language || function () {
+            return window.LampaYaniI18n && LampaYaniI18n.getLanguage ? LampaYaniI18n.getLanguage() : 'ru';
+        };
+        var now = deps.now || function () { return Date.now(); };
+
+        // Episodes for one title, cached for a while either way. Failures
+        // resolve empty: these sources are extras and must never block the
+        // others.
+        function videos(card) {
+            var base = resolver && resolver.baseUrl ? resolver.baseUrl() : '';
+            if (!base || !resolver.requestJson || !card || !card.yani_id) return Promise.resolve([]);
+            var sites = sitesFor(language(), enabled);
+            if (!sites.length || !cardNames(card).length) return Promise.resolve([]);
+            var url = findUrl(base, card, sites);
+            var entry = cache[url];
+            if (entry && now() - entry.at < CACHE_TTL) return entry.request;
+            var request = resolver.requestJson(url).then(function (payload) {
+                return toVideos(base, payload);
+            }).catch(function (error) {
+                console.warn('[YummyAnime] Resolver sources lookup failed', error);
+                return [];
+            });
+            cache[url] = {at: now(), request: request};
+            return request;
+        }
+
+        function withVideos(card, payload) {
+            return videos(card).then(function (extra) {
+                if (!extra.length) return payload;
+                var list = payload && payload.response ? payload.response : payload;
+                var merged = (Array.isArray(list) ? list : []).concat(extra.map(function (video) {
+                    return Object.assign({}, video);
+                }));
+                return payload && payload.response ? Object.assign({}, payload, {response: merged}) : merged;
+            });
+        }
+
+        return {
+            videos: videos,
+            withVideos: withVideos
+        };
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.ResolverSources = window.LampaYaniResolverSources = {
+        create: create,
+        toVideos: toVideos,
+        sitesFor: sitesFor,
+        siteLanguage: siteLanguage,
+        SITES: SITES
+    };
+}(window));
+
+(function (window) {
+    'use strict';
+
     function videoData(video) {
         var value = video && video.data;
         if (!value) return {};
@@ -5273,6 +5438,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         setBaseUrl: setBaseUrl,
         normalizeBaseUrl: normalizeBaseUrl,
         enabled: function () { return Boolean(baseUrl()); },
+        requestJson: requestJson,
         resolve: resolve,
         release: release,
         health: health
@@ -6417,6 +6583,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var t = deps.t || function (name) { return name; };
         var PLAYBACK_SOURCE_IDS = deps.playbackSourceIds || [];
         var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = deps.experimentalPlaybackSourceIds || [];
+        // Sites read through the self-hosted resolver (server/sources.js).
+        var RESOLVER_SITE_IDS = ['anidub', 'amedia', 'sameband', 'animebesst'];
         var showUsagePolicy = deps.showUsagePolicy;
         var acknowledgeAllohaWebNotice = deps.acknowledgeAllohaWebNotice;
         var isAndroidTvPlatform = deps.isAndroidTvPlatform;
@@ -6601,7 +6769,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     param: {name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled(sourceId)},
                     field: {
                         name: label,
-                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
+                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : sourceId === 'animeon' ? t('animeon_source_description') : RESOLVER_SITE_IDS.indexOf(sourceId) >= 0 ? t('resolver_site_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {
@@ -22588,8 +22756,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var aniLiberty = LampaYaniAniLiberty.create({
         enabled: function () { return isPlaybackSourceEnabled('aniliberty'); }
     });
+    // Russian sites are asked for a Russian or English interface; a
+    // Ukrainian one gets Ukrainian sites instead.
+    function russianSitesWanted() {
+        return !(window.LampaYaniI18n && LampaYaniI18n.getLanguage && LampaYaniI18n.getLanguage() === 'uk');
+    }
     var animeVost = LampaYaniAnimeVost.create({
-        enabled: function () { return isPlaybackSourceEnabled('animevost'); }
+        enabled: function () { return russianSitesWanted() && isPlaybackSourceEnabled('animevost'); }
+    });
+    var resolverSources = LampaYaniResolverSources.create({
+        enabled: function (sourceId) { return isPlaybackSourceEnabled(sourceId); }
     });
 
     // Sources outside the YummyAnime API, each adding its episodes to the
@@ -22597,6 +22773,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     function withExtraVideos(card, payload) {
         return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
             return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
+        }).then(function (withAnimeVost) {
+            return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
         });
     }
 
@@ -24075,8 +24253,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             : false;
     }
 
-    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost'];
-    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost'};
+    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'];
+    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost', anidub: 'AniDub', amedia: 'Amedia', sameband: 'SameBand', animebesst: 'Animebesst', animeon: 'AnimeOn'};
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {

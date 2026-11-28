@@ -84,8 +84,10 @@ assert.strictEqual(AnimeVost.toVideos(film, [{name: 'Фильм', hd: 'http://v/
     assert.strictEqual((await failing.videos(Object.assign({}, card, {yani_id: 7}))).length, 0, 'a failing source resolves empty');
 
     const ui = fs.readFileSync('src/ui.js', 'utf8');
-    assert.match(ui, /'aniliberty', 'animevost'\];/);
-    assert.match(ui, /enabled: function \(\) \{ return isPlaybackSourceEnabled\('animevost'\); \}/);
+    assert.match(ui, /'aniliberty', 'animevost'[,\]]/);
+    // AnimeVost is a Russian site: a Ukrainian interface does not ask it.
+    assert.match(ui, /enabled: function \(\) \{ return russianSitesWanted\(\) && isPlaybackSourceEnabled\('animevost'\); \}/);
+    assert.match(ui, /LampaYaniI18n\.getLanguage\(\) === 'uk'/);
     assert.match(ui, /return animeVost\.withVideos\(card, withAniLiberty\)/);
     assert.match(fs.readFileSync('build.js', 'utf8'), /src\/playback\/animevost\.js/);
     assert.match(fs.readFileSync('src/core/api.js', 'utf8'), /https:\/\/api\.animevost\.org\/v1/);

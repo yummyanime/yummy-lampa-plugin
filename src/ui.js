@@ -93,8 +93,16 @@
     var aniLiberty = LampaYaniAniLiberty.create({
         enabled: function () { return isPlaybackSourceEnabled('aniliberty'); }
     });
+    // Russian sites are asked for a Russian or English interface; a
+    // Ukrainian one gets Ukrainian sites instead.
+    function russianSitesWanted() {
+        return !(window.LampaYaniI18n && LampaYaniI18n.getLanguage && LampaYaniI18n.getLanguage() === 'uk');
+    }
     var animeVost = LampaYaniAnimeVost.create({
-        enabled: function () { return isPlaybackSourceEnabled('animevost'); }
+        enabled: function () { return russianSitesWanted() && isPlaybackSourceEnabled('animevost'); }
+    });
+    var resolverSources = LampaYaniResolverSources.create({
+        enabled: function (sourceId) { return isPlaybackSourceEnabled(sourceId); }
     });
 
     // Sources outside the YummyAnime API, each adding its episodes to the
@@ -102,6 +110,8 @@
     function withExtraVideos(card, payload) {
         return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
             return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
+        }).then(function (withAnimeVost) {
+            return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
         });
     }
 
@@ -1580,8 +1590,8 @@
             : false;
     }
 
-    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost'];
-    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost'};
+    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'];
+    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost', anidub: 'AniDub', amedia: 'Amedia', sameband: 'SameBand', animebesst: 'Animebesst', animeon: 'AnimeOn'};
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {

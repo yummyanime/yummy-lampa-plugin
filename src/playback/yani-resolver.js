@@ -139,6 +139,7 @@
         setBaseUrl: setBaseUrl,
         normalizeBaseUrl: normalizeBaseUrl,
         enabled: function () { return Boolean(baseUrl()); },
+        requestJson: requestJson,
         resolve: resolve,
         release: release,
         health: health

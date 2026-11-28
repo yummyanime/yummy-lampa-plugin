@@ -15,8 +15,9 @@ const http = require('http');
 const {Readable} = require('stream');
 const {URL} = require('url');
 const {AllohaSession, SourceUnavailableError} = require('./alloha-session');
+const {createSourceRoutes, SITES: SOURCE_SITES} = require('./sources');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PORT = Number(process.env.YANI_RESOLVER_PORT || 8790);
 const HOST = process.env.YANI_RESOLVER_HOST || '0.0.0.0';
 const IDLE_TIMEOUT_MS = Number(process.env.YANI_RESOLVER_IDLE_MS || 5 * 60 * 1000);
@@ -369,6 +370,11 @@ async function handleStream(request, response, path, query) {
     Readable.fromWeb(upstream.body).pipe(response);
 }
 
+const sourceRoutes = createSourceRoutes({
+    encodeTarget, decodeTarget, signedTarget, verifiedTarget, playbackBase, sendJson, rewritePlaylist, absolute, log
+});
+const SOURCE_IDS = SOURCE_SITES.map((site) => site.id);
+
 const server = http.createServer((request, response) => {
     const parsed = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
     const path = parsed.pathname;
@@ -382,7 +388,8 @@ const server = http.createServer((request, response) => {
         return response.end();
     }
 
-    if (path === '/health') return sendJson(response, 200, {ok: true, version: VERSION, sessions: sessions.size});
+    if (path === '/health') return sendJson(response, 200, {ok: true, version: VERSION, sessions: sessions.size, sources: SOURCE_IDS});
+    if (path.indexOf('/sources/') === 0 && sourceRoutes(request, response, path, parsed.searchParams)) return undefined;
     if (path === '/resolve') return handleResolve(request, response, parsed.searchParams);
     if (path === '/release') {
         const id = parsed.searchParams.get('session') || '';

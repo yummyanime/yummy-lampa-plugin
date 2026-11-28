@@ -116,6 +116,8 @@
     messages.ru.title_watched = 'Просмотрено';
     messages.ru.aniliberty_source_description = 'Озвучка AniLibria напрямую с AniLiberty, если у тайтла есть их релиз. Качество до 1080p и отметки опенинга. Прогресс этих серий хранится только на этом устройстве: у них нет видео в YummyAnime';
     messages.ru.animevost_source_description = 'Озвучка AnimeVost напрямую с AnimeVost, если у тайтла есть их релиз того же года. MP4 в 720p и 480p. Прогресс этих серий хранится на этом устройстве.';
+    messages.ru.resolver_site_source_description = 'Озвучка с сайта студии через ваш сервер YummyAnime (раздел «Сервер»). Работает только с запущенным сервером и при русском или английском языке расширения. Прогресс этих серий хранится на этом устройстве.';
+    messages.ru.animeon_source_description = 'Украинские озвучки из каталога AnimeOn (плеер Ashdi) через ваш сервер YummyAnime. Используется при украинском языке расширения. Ashdi работает не во всех странах: если сервер в недоступной стране, эти озвучки не появятся.';
     messages.ru.history_remove_title = 'Убрать «{title}» из истории просмотра?';
     messages.ru.history_remove = 'Убрать';
     messages.ru.history_remove_hint = 'Тайтл вернётся в историю, когда вы снова начнёте его смотреть';
@@ -249,6 +251,8 @@
     messages.en.title_watched = 'Watched';
     messages.en.aniliberty_source_description = 'AniLibria dubbing straight from AniLiberty when the title has their release. Up to 1080p with opening marks. Progress of these episodes stays on this device only: they have no YummyAnime video';
     messages.en.animevost_source_description = 'AnimeVost dubbing straight from AnimeVost when they have a release of the title from the same year. MP4 in 720p and 480p. Progress of these episodes stays on this device.';
+    messages.en.resolver_site_source_description = 'Dubbing from the dubbing studio site through your YummyAnime server (the Server section). Works only with the server running and the extension in Russian or English. Progress of these episodes stays on this device.';
+    messages.en.animeon_source_description = 'Ukrainian dubbings from the AnimeOn catalogue (Ashdi player) through your YummyAnime server. Used with the extension in Ukrainian. Ashdi does not serve every country: with the server in such a country these dubbings do not appear.';
     messages.en.history_remove_title = 'Remove "{title}" from the watch history?';
     messages.en.history_remove = 'Remove';
     messages.en.history_remove_hint = 'The title comes back once you watch it again';
@@ -884,6 +888,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.title_watched = 'Переглянуто';
     messages.uk.aniliberty_source_description = 'Озвучення AniLibria напряму з AniLiberty, якщо в тайтла є їхній реліз. Якість до 1080p і позначки опенінгу. Прогрес цих серій зберігається лише на цьому пристрої: вони не мають відео в YummyAnime';
     messages.uk.animevost_source_description = 'Озвучення AnimeVost напряму з AnimeVost, якщо в них є реліз тайтла того ж року. MP4 у 720p і 480p. Прогрес цих серій зберігається на цьому пристрої.';
+    messages.uk.resolver_site_source_description = 'Озвучення з сайту студії через ваш сервер YummyAnime (розділ «Сервер»). Російські сайти не використовуються з українською мовою розширення. Прогрес цих серій зберігається на цьому пристрої.';
+    messages.uk.animeon_source_description = 'Українські озвучення з каталогу AnimeOn (плеєр Ashdi) через ваш сервер YummyAnime. Використовується з українською мовою розширення. Ashdi працює не в усіх країнах: якщо сервер у недоступній країні, ці озвучення не з’являться.';
     messages.uk.history_remove_title = 'Прибрати «{title}» з історії перегляду?';
     messages.uk.history_remove = 'Прибрати';
     messages.uk.history_remove_hint = 'Тайтл повернеться в історію, коли ви знову почнете його дивитися';
