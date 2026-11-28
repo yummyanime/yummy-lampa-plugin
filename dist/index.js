@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.58.2',
-        build: {hash: 'b575305ecb', date: '2026-11-28', type: 'test'},
+        version: '0.58.3',
+        build: {hash: '22ff51c128', date: '2026-11-28', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1198,6 +1198,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return value === 'en' || value === 'uk' ? value : 'ru';
     }
 
+    function websiteUrl() {
+        var value = language();
+        return value === 'en' || value === 'uk' ? 'https://en.yummyani.me/' : 'https://ru.yummyani.me/';
+    }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.I18n = window.LampaYaniI18n = {
         getLanguage: language,
@@ -1207,8 +1212,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return next;
         },
         locale: function () { return language() === 'en' ? 'en-US' : language() === 'uk' ? 'uk-UA' : 'ru-RU'; },
+        websiteUrl: websiteUrl,
         t: function (name) {
-            return (messages[language()] && messages[language()][name]) || messages.ru[name] || name;
+            var text = (messages[language()] && messages[language()][name]) || messages.ru[name] || name;
+            // Sign-in texts name the registration site. Substituting it here
+            // keeps "{site}" out of every message, whichever screen shows it.
+            return typeof text === 'string' && text.indexOf('{site}') >= 0 ? text.replace(/\{site\}/g, websiteUrl()) : text;
         }
     };
 }(window));
@@ -6474,6 +6483,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         function yummyWebsiteUrl() {
+            if (LampaYaniI18n.websiteUrl) return LampaYaniI18n.websiteUrl();
             var language = LampaYaniI18n.getLanguage();
             return language === 'en' || language === 'uk' ? 'https://en.yummyani.me/' : 'https://ru.yummyani.me/';
         }
@@ -16849,6 +16859,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // are not on screen yet: a stretch of history can hold only titles the
         // queue already shows or ones that are finished.
         var continueBatchesPerPage = 3;
+        // Episode-count lookups in flight at once while the list is built.
+        var CEILING_LOOKUPS = 4;
         var offset = 0;
         var hasMore = false;
         var seen = {};
@@ -16965,14 +16977,23 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var known = cachedCeilings(Object.keys(wanted));
             var ids = known.missing;
             if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
-            return Promise.all(ids.map(function (id) {
+            var resolveOne = function (id) {
                 return loadDetail(id).then(function (payload) {
                     var value = payload && payload.response ? payload.response : payload;
                     var episodes = value && (value.episodes || {}) || {};
                     var count = Number(episodes.aired || episodes.released || episodes.count || episodes.total || 0);
                     return {id: id, count: count > 0 ? count : 0, release: titleReleaseInfo(value)};
                 }).catch(function () { return {id: id, count: 0, release: null}; });
-            })).then(function (results) {
+            };
+            // A long history opened for the first time holds dozens of titles
+            // with no stored count. Asking for all of them at once stalled
+            // low-end TVs and ran into the API's rate limit, so a few go at a
+            // time; later openings read the counts from storage.
+            var rails = window.LampaYaniCardRails;
+            var lookups = rails && rails.mapLimit
+                ? rails.mapLimit(ids, CEILING_LOOKUPS, resolveOne)
+                : Promise.all(ids.map(resolveOne));
+            return lookups.then(function (results) {
                 var ceilings = {};
                 var titles = {};
                 results.forEach(function (result) {

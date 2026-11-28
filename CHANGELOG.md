@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.58.3] - 2026-11-28
+
+### Fixed
+
+- Sign-in notices showing {site} instead of the YummyAnime website address
+- Watch History sending dozens of title requests at once on first opening; episode counts are now looked up four at a time
+
 ## [0.58.2] - 2026-11-28
 
 ### Fixed

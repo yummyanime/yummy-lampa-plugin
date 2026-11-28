@@ -1161,6 +1161,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return value === 'en' || value === 'uk' ? value : 'ru';
     }
 
+    function websiteUrl() {
+        var value = language();
+        return value === 'en' || value === 'uk' ? 'https://en.yummyani.me/' : 'https://ru.yummyani.me/';
+    }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.I18n = window.LampaYaniI18n = {
         getLanguage: language,
@@ -1170,8 +1175,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return next;
         },
         locale: function () { return language() === 'en' ? 'en-US' : language() === 'uk' ? 'uk-UA' : 'ru-RU'; },
+        websiteUrl: websiteUrl,
         t: function (name) {
-            return (messages[language()] && messages[language()][name]) || messages.ru[name] || name;
+            var text = (messages[language()] && messages[language()][name]) || messages.ru[name] || name;
+            // Sign-in texts name the registration site. Substituting it here
+            // keeps "{site}" out of every message, whichever screen shows it.
+            return typeof text === 'string' && text.indexOf('{site}') >= 0 ? text.replace(/\{site\}/g, websiteUrl()) : text;
         }
     };
 }(window));

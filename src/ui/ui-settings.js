@@ -337,6 +337,7 @@
         }
 
         function yummyWebsiteUrl() {
+            if (LampaYaniI18n.websiteUrl) return LampaYaniI18n.websiteUrl();
             var language = LampaYaniI18n.getLanguage();
             return language === 'en' || language === 'uk' ? 'https://en.yummyani.me/' : 'https://ru.yummyani.me/';
         }
