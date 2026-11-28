@@ -49,7 +49,7 @@ assert.ok(!/fetchExcluded/.test(homeScreen), 'the queue must not filter by user 
 assert.ok(!/loadContinueWatchingExclusions/.test(homeScreen), 'the user-list filter must be gone');
 assert.match(homeScreen, /function applyPlaybackSnapshot\(remoteEntries\)/);
 assert.match(homeScreen, /setPreview\(homeButtons\.continue_watching, '', ''\)/, 'empty continue queue must clear the dashboard title');
-assert.match(homeScreen, /LampaYaniHomeSections\.fetchHistoryRange\(LampaYaniApi\.watchHistory, 300, 30, control\)/);
+assert.match(homeScreen, /LampaYaniHomeSections\.fetchHistoryRange\(LampaYaniApi\.watchHistory, 300, 100, control\)/);
 assert.doesNotMatch(homeScreen, /var recentWatches = LampaYaniHomeSections\.lastWatchTokens/,
     'dashboard history refresh must discover titles watched on other devices');
 assert.match(sectionsSource, /function lastWatchTokens\(saved, limit\)/);
@@ -67,10 +67,13 @@ assert.match(model, /window\.LampaYaniUiUtils\.posterSources/, 'poster URLs must
 assert.match(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), /value\.huge/, 'large remote history posters must be supported');
 assert.match(ui, /LampaYaniPlaybackHistory\.create/);
 assert.match(ui, /historyCardRender: bindHistoryCardRender/);
-assert.match(sectionsSource, /var limit = 30/);
+// Pages are as large as the API allows (limit 0..100): a 300-record batch is
+// three requests, not ten.
+assert.match(sectionsSource, /var HISTORY_PAGE_MAX = 100;/);
+assert.match(sectionsSource, /var limit = HISTORY_PAGE_MAX;/);
 assert.match(sectionsSource, /var continueBatch = 300/);
 assert.match(sectionsSource, /fetchHistoryBatch\(deps\.fetchRemote, offset, continueBatch, limit\)/);
-assert.match(sectionsSource, /Math\.min\(30, Number\(pageSize \|\| 30\)\)/);
+assert.match(sectionsSource, /Math\.min\(HISTORY_PAGE_MAX, Number\(pageSize \|\| HISTORY_PAGE_MAX\)\)/);
 assert.match(sectionsSource, /remoteFailed \? 'history_load_error' : 'history_empty'/);
 // The list is drawn from what history already knows - every entry carries a
 // title and a poster - and the badges that need a request per title are filled

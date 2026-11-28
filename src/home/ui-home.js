@@ -999,7 +999,7 @@
                     // last-watches can refresh only videos this device already
                     // knows. It cannot discover a title watched on another device,
                     // so the account merge must use the complete history range.
-                    var recentPlayback = LampaYaniHomeSections.fetchHistoryRange(LampaYaniApi.watchHistory, 300, 30, control).catch(function (error) {
+                    var recentPlayback = LampaYaniHomeSections.fetchHistoryRange(LampaYaniApi.watchHistory, 300, 100, control).catch(function (error) {
                         if (!homeRequestCancelled(error)) console.warn('[YummyAnime Home] Server playback history is unavailable', error);
                         return null;
                     });

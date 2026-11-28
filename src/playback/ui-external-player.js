@@ -54,6 +54,18 @@
                 if (tryExternalOpen('Lampa.Android.openPlayer', function () {
                     if (!Lampa.Android || !Lampa.Android.openPlayer) return false;
                     prepareExternalRestore();
+                    // Lampa remembers this timeline by its hash and calls its
+                    // handler with the player's result when the viewer comes
+                    // back. It reads the start position from its own timeline
+                    // store, so the position is put there first.
+                    if (options.timeline && Lampa.Timeline && Lampa.Timeline.update) {
+                        try {
+                            Lampa.Timeline.update({hash: options.timeline.hash, time: options.timeline.time, duration: options.timeline.duration, percent: options.timeline.percent});
+                            payload.timeline = options.timeline;
+                        } catch (error) {
+                            console.warn('[YummyAnime] The external player result will not be recorded', error);
+                        }
+                    }
                     Lampa.Android.openPlayer(url, payload);
                     return true;
                 })) return true;

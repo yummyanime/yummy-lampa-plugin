@@ -46,6 +46,30 @@
             return value === 'op' || value === 'ed' || value === 'op_ed' || value === 'suggest' ? value : 'off';
         }
 
+        // How far the marks are trusted for an automatic skip: 'all' sources,
+        // or 'own' - only YummyAnime's marks on this very video. Marks below
+        // the threshold are offered as a button instead.
+        function skipTrust() {
+            var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_trust', 'all') : 'all';
+            return value === 'own' ? 'own' : 'all';
+        }
+
+        function skipMarksVisible() {
+            if (!Lampa.Storage || !Lampa.Storage.get) return true;
+            var value = Lampa.Storage.get('yani_skip_marks', true);
+            return value !== false && value !== 'false';
+        }
+
+        // Each interval remembers where it came from: 'own', 'borrowed'
+        // (another dubbing of the same cut) or 'aniskip'.
+        function tagSource(intervals, source) {
+            var result = {};
+            ['op', 'ed'].forEach(function (type) {
+                if (intervals && intervals[type]) result[type] = Object.assign({}, intervals[type], {source: intervals[type].source || source});
+            });
+            return result;
+        }
+
         function skipTypesForMode(mode) {
             return {
                 op: mode === 'op' || mode === 'op_ed' || mode === 'suggest',
@@ -83,6 +107,41 @@
             return null;
         }
 
+        /**
+         * The opening and ending as bands on Lampa's progress bar, in the
+         * container Lampa 3.4 keeps for its own segments and with its classes,
+         * so they look like Lampa's. Lampa empties that container when it
+         * redraws its own segments, so a missing band is drawn again.
+         */
+        function drawSkipMarks(state, duration) {
+            var root = typeof document !== 'undefined' && document.querySelector ? document : null;
+            if (!root) return;
+            var host = root.querySelector('.player-panel__timeline-segments') || root.querySelector('.player-panel__timeline');
+            if (!host) return;
+            var drawn = host.querySelectorAll('.yani-skip-mark').length;
+            var wanted = skipMarksVisible() && duration > 0 ? state.segments.length : 0;
+            var key = wanted + ':' + Math.round(duration);
+            if (drawn === wanted && state.marksDrawn === key) return;
+            Array.prototype.slice.call(host.querySelectorAll('.yani-skip-mark')).forEach(function (mark) { mark.remove(); });
+            state.marksDrawn = key;
+            if (!wanted) return;
+            state.segments.forEach(function (segment) {
+                var start = Math.max(0, Math.min(duration, segment.interval.start));
+                var end = Math.max(start, Math.min(duration, segment.interval.end));
+                var mark = document.createElement('div');
+                mark.className = 'player-panel__timeline-segment player-panel__timeline-segment--skip yani-skip-mark yani-skip-mark--' + segment.type;
+                mark.style.left = (start / duration * 100) + '%';
+                mark.style.width = ((end - start) / duration * 100) + '%';
+                mark.setAttribute('data-source', segment.source || '');
+                host.appendChild(mark);
+            });
+        }
+
+        function removeSkipMarks() {
+            if (typeof document === 'undefined' || !document.querySelectorAll) return;
+            Array.prototype.slice.call(document.querySelectorAll('.yani-skip-mark')).forEach(function (mark) { mark.remove(); });
+        }
+
         function stopPlaybackWatcher() {
             if (!playbackWatcher) return;
             var state = playbackWatcher;
@@ -100,6 +159,7 @@
             }
             playbackWatcher = null;
             destroySkipPrompt();
+            removeSkipMarks();
         }
 
         function startPlaybackWatcher(context) {
@@ -186,12 +246,12 @@
             function complete(intervals) {
                 return (!types.op || intervals.op) && (!types.ed || intervals.ed);
             }
-            var own = skip.fromVideo ? skip.fromVideo(selected, length) : {};
+            var own = tagSource(skip.fromVideo ? skip.fromVideo(selected, length) : {}, 'own');
             var withSiblings = complete(own) || !skip.borrowed ? Promise.resolve(own) : Promise.resolve()
                 .then(function () { return loadTitleVideos(context.card); })
                 .then(function (videos) {
                     var pool = (context.videos || []).concat(Array.isArray(videos) ? videos : []);
-                    return skip.merge(own, skip.borrowed(selected, pool, length));
+                    return skip.merge(own, tagSource(skip.borrowed(selected, pool, length), 'borrowed'));
                 }, function () { return own; });
             return withSiblings.then(function (intervals) {
                 if (complete(intervals)) return intervals;
@@ -200,7 +260,8 @@
                 var episode = Number(selected.number || selected.index || 0);
                 if (!malId || !episode) return intervals;
                 return skip.times(malId, episode, length).then(function (aniskip) {
-                    return skip.merge ? skip.merge(intervals, aniskip) : aniskip;
+                    var tagged = tagSource(aniskip, 'aniskip');
+                    return skip.merge ? skip.merge(intervals, tagged) : tagged;
                 });
             });
         }
@@ -216,10 +277,17 @@
             resolveSkipIntervals(context, mode, length).catch(function () { return {}; }).then(function (intervals) {
                 if (generation !== playbackWatcherGeneration || request !== state.skipRequest) return;
                 var types = skipTypesForMode(mode);
+                var trust = skipTrust();
                 var segments = [];
                 if (types.op && intervals.op) segments.push({type: 'op', interval: intervals.op, label: t('aniskip_opening_skipped')});
                 if (types.ed && intervals.ed) segments.push({type: 'ed', interval: intervals.ed, label: t('aniskip_ending_skipped')});
+                segments.forEach(function (segment) {
+                    segment.source = segment.interval.source || 'aniskip';
+                    // Below the trust threshold an automatic mode asks instead.
+                    segment.prompt = mode === 'suggest' || trust === 'own' && segment.source !== 'own';
+                });
                 state.segments = segments;
+                state.marksDrawn = '';
                 state.skipLoading = false;
                 state.skipReady = true;
             });
@@ -645,18 +713,22 @@
                 }
             }
 
+            drawSkipMarks(state, duration);
+
             var activePrompt = null;
+            var prompting = state.skipPrompt;
             state.segments.forEach(function (segment) {
+                if (segment.prompt) prompting = true;
                 if (state.skipped[segment.type]) return;
                 var inside = position >= segment.interval.start && position < segment.interval.end - 1;
-                if (state.skipPrompt) {
+                if (state.skipPrompt || segment.prompt) {
                     if (inside) activePrompt = segment;
                     return;
                 }
                 if (!inside) return;
                 applySkip(video, segment, state);
             });
-            if (state.skipPrompt) {
+            if (prompting) {
                 if (activePrompt) showSkipPrompt(activePrompt, video);
                 else hideSkipPrompt();
             }

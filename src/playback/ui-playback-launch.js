@@ -27,6 +27,7 @@
         var isAndroidPlatform = deps.isAndroidPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
         var playbackWatcherApi = deps.playbackWatcherApi;
+        var updatePlaybackProgress = deps.updatePlaybackProgress || function () {};
         var stopPlaybackWatcher = deps.stopPlaybackWatcher;
         var flushPlaybackProgress = deps.flushPlaybackProgress;
         var destroySkipPrompt = deps.destroySkipPrompt;
@@ -702,6 +703,54 @@
             }
         }
 
+        // Results of the Android player come back by a numeric hash only. A
+        // hash of its own for every launch - also when the same episode is
+        // opened again - means a late result of an earlier launch finds no
+        // handler, or a handler that is no longer current, and changes
+        // nothing. The hashes cycle through a small range so Lampa's timeline
+        // store does not grow with every launch.
+        var EXTERNAL_RESULT_BASE = 1987100000;
+        var EXTERNAL_RESULT_SLOTS = 64;
+        var externalLaunch = 0;
+
+        function externalResultTimeline(context, current) {
+            if (!context || !context.card || !context.selected) return null;
+            var launchId = ++externalLaunch;
+            var selected = context.selected;
+            var time = Math.max(0, Number(current && current.time || 0));
+            var known = Math.max(0, Number(selected.duration || 0));
+            return {
+                hash: EXTERNAL_RESULT_BASE + launchId % EXTERNAL_RESULT_SLOTS,
+                time: time,
+                duration: known,
+                percent: known > 0 ? Math.round(time / known * 100) : 0,
+                handler: function (percent, position, length) {
+                    if (launchId !== externalLaunch) return;
+                    var result = externalPlayerResult(percent, position, length, known);
+                    if (!result) return;
+                    externalLaunch += 1;
+                    updatePlaybackProgress(context, result.position, result.duration, true);
+                }
+            };
+        }
+
+        /**
+         * What the Android player reported. Lampa's wrapper turns a playback
+         * that ran to its natural end into exactly 100 / 0 / 0; Back near the
+         * end can also round to 100 percent but keeps real figures, and is an
+         * ordinary position. Zeros without the 100 carry no information.
+         */
+        function externalPlayerResult(percent, position, length, knownDuration) {
+            var values = [percent, position, length].map(Number);
+            if (values.some(function (value) { return !isFinite(value) || value < 0; })) return null;
+            if (values[0] === 100 && values[1] === 0 && values[2] === 0) {
+                var full = knownDuration > 0 ? knownDuration : 24 * 60;
+                return {position: full, duration: full, finished: true};
+            }
+            if (values[1] <= 0 && values[2] <= 0) return null;
+            return {position: values[1], duration: values[2] > 0 ? values[2] : knownDuration, finished: false};
+        }
+
         function openExternalPlayer(current, playlist, card) {
             if (isWebOsPlatform()) return openWebOsPlayer(current, playlist, card);
             if (!isAndroidPlatform()) return false;
@@ -712,7 +761,8 @@
                 requireDirect: true,
                 source: current.source,
                 headers: current.headers || videoStreamHeaders(current.source),
-                quality: current.quality || videoStreamQualities(current.source)
+                quality: current.quality || videoStreamQualities(current.source),
+                timeline: externalResultTimeline(playbackWatcherApi.context(), current)
             });
         }
 
@@ -728,6 +778,8 @@
         }
 
         return {
+            externalPlayerResult: externalPlayerResult,
+            externalResultTimeline: externalResultTimeline,
             launchVideo: launchVideo,
             launchResolvedVideo: launchResolvedVideo,
             allohaIframeEnabled: allohaIframeEnabled,

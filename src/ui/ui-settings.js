@@ -96,6 +96,11 @@
                 param: {name: 'yani_auto_manage_lists', type: 'trigger', default: false},
                 field: {name: t('auto_manage_lists'), description: t('auto_manage_lists_description')}
             });
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_after_watch_prompts', type: 'trigger', default: true},
+                field: {name: t('after_watch_setting'), description: t('after_watch_setting_description')}
+            });
 
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_interface_title', t('settings_interface_section'), 'interface'));
 
@@ -161,6 +166,23 @@
                     default: 'off'
                 },
                 field: {name: t('aniskip'), description: t('aniskip_description')}
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {
+                    name: 'yani_skip_trust',
+                    type: 'select',
+                    values: {all: t('skip_trust_all'), own: t('skip_trust_own')},
+                    default: 'all'
+                },
+                field: {name: t('skip_trust'), description: t('skip_trust_description')}
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_skip_marks', type: 'trigger', default: true},
+                field: {name: t('skip_marks'), description: t('skip_marks_description')}
             });
 
             Lampa.SettingsApi.addParam({
@@ -275,6 +297,12 @@
                 component: 'yani',
                 param: {name: 'yani_lampa_card_button', type: 'trigger', default: true},
                 field: {name: t('lampa_card_button'), description: t('lampa_card_button_description')}
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_lampa_card_watch', type: 'trigger', default: true},
+                field: {name: t('lampa_card_watch'), description: t('lampa_card_watch_description')}
             });
 
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_home_sections_title', t('home_sections'), 'home'));

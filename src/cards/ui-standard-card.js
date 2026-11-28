@@ -10,6 +10,8 @@
         var getYummyId = deps.getYummyId || function () { return null; };
         var hasYummyCardData = deps.hasYummyCardData || function () { return false; };
         var openYummyDetail = deps.openYummyDetail || function () {};
+        // Opens the dubbing and episode picker of a YummyAnime title.
+        var openVideos = deps.openVideos || null;
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
 
@@ -759,7 +761,7 @@
                 if (event.type !== 'complite') return;
                 var movie = event.data && event.data.movie ? event.data.movie : event.object && event.object.card_data;
                 if (!movie || !event.object || !event.object.activity) return;
-                if (!lampaCardIntegrationEnabled('rating') && !lampaCardIntegrationEnabled('button')) return;
+                if (!lampaCardIntegrationEnabled('rating') && !lampaCardIntegrationEnabled('button') && !lampaCardIntegrationEnabled('watch')) return;
                 // A native Lampa card may be a film or a live-action series with
                 // an accidentally similar title. Do not decorate those cards
                 // with a YummyAnime action.
@@ -770,6 +772,7 @@
                     var anime = matches[0];
                     if (!anime) return;
                     var render = event.object.activity.render();
+                    addYummyWatchSource(render, event.object, anime, matches);
                     if (matches.length > 1) {
                         // Equal candidates: a rating would belong to a guess,
                         // so only the button is shown, and it asks.
@@ -827,6 +830,40 @@
                 onSelect: function (item) { openYummyDetail(item.card, false); },
                 onBack: function () { if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle('full_start'); }
             });
+        }
+
+        /**
+         * YummyAnime in the native "Watch" menu, next to BWA, Online Mod or
+         * torrents. Lampa builds that menu from the hidden
+         * `.buttons--container` of the card, so the entry goes there; choosing
+         * it opens the dubbing and episode picker straight away instead of the
+         * YummyAnime title page. Equal candidates are asked about first.
+         */
+        function addYummyWatchSource(render, owner, anime, matches) {
+            if (!openVideos || !lampaCardIntegrationEnabled('watch')) return;
+            var container = $('.buttons--container', render).first();
+            if (!container.length || $('.view--yummyanime-watch', render).length) return;
+            var button = $('<div class="full-start__button selector view--yummyanime-watch"><svg><use xlink:href="#sprite-play"></use></svg><span>YummyAnime</span></div>');
+            button.on('hover:enter', function () {
+                // The menu outlives its card when the viewer has moved on.
+                if (Lampa.Activity && Lampa.Activity.active && owner && Lampa.Activity.active() !== owner) return;
+                if (Lampa.Select && Lampa.Select.close) Lampa.Select.close();
+                if (matches && matches.length > 1) {
+                    if (!Lampa.Select || !Lampa.Select.show) return openVideos(matches[0], true);
+                    Lampa.Select.show({
+                        title: 'YummyAnime',
+                        items: matches.map(function (candidate) {
+                            var type = candidate.yani_type && typeof candidate.yani_type === 'object' ? candidate.yani_type.name : '';
+                            return {title: candidate.title, subtitle: [candidate.release_date, type].filter(Boolean).join(' · '), card: candidate};
+                        }),
+                        onSelect: function (item) { openVideos(item.card, true); },
+                        onBack: function () { if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle('full_start'); }
+                    });
+                    return;
+                }
+                openVideos(anime, true);
+            });
+            container.append(button);
         }
 
         function addYummyFullButton(render, movie, anime, matches) {

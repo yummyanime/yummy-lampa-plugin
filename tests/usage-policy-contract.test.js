@@ -19,4 +19,26 @@ assert.match(i18n, /messages\.en\.usage_policy_legal/);
 assert.match(i18n, /messages\.uk\.usage_policy_legal/);
 assert.match(i18n, /Устанавливая и включая расширение/);
 
+// The policy is told in sections: what the extension keeps, what it sends to
+// whom, age ratings, deleting data and YummyAnime's own privacy policy.
+const sections = ['about', 'data', 'services', 'age', 'delete', 'responsibility', 'privacy'];
+['ru', 'en', 'uk'].forEach((language) => {
+    sections.forEach((name) => {
+        assert.match(i18n, new RegExp(`messages\\.${language}\\.usage_policy_${name}_title = '`), `${language} ${name} title`);
+    });
+    assert.match(i18n, new RegExp(`messages\\.${language}\\.usage_policy_privacy = '[^']*\\{site\\}pages/privacy'`), `${language} privacy link`);
+});
+assert.match(ui, /function usagePolicySections\(\)/);
+assert.strictEqual((ui.match(/renderUsagePolicySections\(content\);/g) || []).length, 2, 'the page and the dialog show the same sections');
+assert.match(ui, /yani-policy__section selector/, 'section headings are focusable for the remote');
+assert.match(ui, /scrollIntoView\(\{block: 'nearest'\}\)/, 'the dialog scrolls to the focused section');
+assert.match(fs.readFileSync('style.css', 'utf8'), /\.yani-policy-layer \.yani-policy \{ margin: 0; max-height: calc\(100vh - 4em\); overflow-y: auto; \}/);
+
+// The {site} placeholder resolves to the site of the extension language.
+const vm = require('vm');
+const context = {window: {}};
+context.Lampa = context.window.Lampa = {Storage: {get: (key, fallback) => (key === 'yani_language' ? 'en' : fallback), set() {}}};
+vm.runInNewContext(i18n, context);
+assert.strictEqual(context.window.LampaYaniI18n.t('usage_policy_privacy').slice(-36), 'https://en.yummyani.me/pages/privacy');
+
 console.log('usage policy contract tests passed');

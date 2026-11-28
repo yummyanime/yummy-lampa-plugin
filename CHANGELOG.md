@@ -9,6 +9,20 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.2] - 2026-11-28
+
+### Added
+
+- YummyAnime in the Watch menu of a regular Lampa anime card, opening the dubbing and episode picker
+- The external Android player result is recorded: an episode played to the end counts as watched and a late result of an earlier launch is ignored
+- One question after the last released episode: rate a finished title or subscribe to new episodes of an ongoing one
+- Opening and ending marks on the player timeline and a setting to skip automatically only by YummyAnime's own marks
+
+### Changed
+
+- The usage policy screen explains which data the extension keeps and sends and links to the YummyAnime privacy policy
+- Watch history is read in pages of 100 records
+
 ## [0.59.1] - 2026-11-28
 
 ### Added

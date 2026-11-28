@@ -79,6 +79,7 @@
         getYummyId: function (card) { return getYummyId(card); },
         hasYummyCardData: function (value) { return hasYummyCardData(value); },
         openYummyDetail: function (card, notifyFallback) { return openYummyDetail(card, notifyFallback); },
+        openVideos: function (card, resume) { return openVideos(card, resume); },
         toCard: function (item) { return toCard(item); },
         formatRating: formatRating
     });
@@ -179,7 +180,13 @@
     var openTitlePlaybackOptions = playbackMenu.openTitlePlaybackOptions;
 
 
+    var afterWatch = LampaYaniAfterWatch.create({
+        t: t,
+        showSelect: function (params) { return showYummySelect(params); }
+    });
+
     var playbackHistoryApi = LampaYaniPlaybackHistory.create({
+        onEpisodeProgress: function (card, group, video, aired, finished) { return afterWatch.episodeProgress(card, group, video, aired, finished); },
         t: t,
         bindYummyCardRender: function (first, second, third, options) {
             return bindYummyCardRender(first, second, third, options);
@@ -519,6 +526,31 @@
     });
     var Home = homeScreen.Component;
 
+    // The usage policy in sections: what the extension is, which data it
+    // keeps and where it sends it, and where YummyAnime's own privacy policy
+    // lives. Section headings are focusable so a remote can step through a
+    // text taller than the screen.
+    function usagePolicySections() {
+        return [
+            {title: t('usage_policy_about_title'), paragraphs: [t('usage_policy_as_is'), t('usage_policy_information')]},
+            {title: t('usage_policy_data_title'), paragraphs: [t('usage_policy_data_account'), t('usage_policy_data_progress')]},
+            {title: t('usage_policy_services_title'), paragraphs: [t('usage_policy_services')]},
+            {title: t('usage_policy_age_title'), paragraphs: [t('usage_policy_age')]},
+            {title: t('usage_policy_delete_title'), paragraphs: [t('usage_policy_delete')]},
+            {title: t('usage_policy_responsibility_title'), paragraphs: [t('usage_policy_legal'), t('usage_policy_responsibility')]},
+            {title: t('usage_policy_privacy_title'), paragraphs: [t('usage_policy_privacy')]}
+        ];
+    }
+
+    function renderUsagePolicySections(content) {
+        usagePolicySections().forEach(function (section) {
+            content.append($('<div class="yani-policy__section selector"></div>').text(section.title));
+            section.paragraphs.forEach(function (paragraph) {
+                content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
+            });
+        });
+    }
+
     function UsagePolicy(object) {
         var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
         scroll.minus();
@@ -531,14 +563,7 @@
             var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
             title = $('<div class="yani-policy__title selector"></div>').text(t('usage_policy_title'));
             var content = $('<div class="yani-policy__content"></div>');
-            [
-                t('usage_policy_as_is'),
-                t('usage_policy_information'),
-                t('usage_policy_legal'),
-                t('usage_policy_responsibility')
-            ].forEach(function (paragraph) {
-                content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
-            });
+            renderUsagePolicySections(content);
             accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
             accept.on('hover:enter click.yaniPolicyAccept', function (event) {
                 if (event) {
@@ -602,14 +627,7 @@
         var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
         var title = $('<div class="yani-policy__title"></div>').text(t('usage_policy_title'));
         var content = $('<div class="yani-policy__content"></div>');
-        [
-            t('usage_policy_as_is'),
-            t('usage_policy_information'),
-            t('usage_policy_legal'),
-            t('usage_policy_responsibility')
-        ].forEach(function (paragraph) {
-            content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
-        });
+        renderUsagePolicySections(content);
         var accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
         accept.on('hover:enter click.yaniPolicyAccept', function (event) {
             if (event) {
@@ -624,13 +642,16 @@
             var target = $(event.target).closest('.selector');
             layer.find('.focus').removeClass('focus');
             target.addClass('focus');
+            // The dialog scrolls; keep the focused section in view.
+            if (target[0] && target[0].scrollIntoView) target[0].scrollIntoView({block: 'nearest'});
         });
         $('body').append(layer);
         usagePolicyLayer = layer;
         Lampa.Controller.add('yani_policy', {
             toggle: function () {
                 Lampa.Controller.collectionSet(layer);
-                Lampa.Controller.collectionFocus(accept, layer);
+                // Reading starts at the top; Close is the last stop.
+                Lampa.Controller.collectionFocus(layer.find('.yani-policy__section').first()[0] || accept, layer);
             },
             left: function () {},
             right: function () {},
@@ -1046,7 +1067,7 @@
         return resolveUserListsUserId().then(function (id) {
             return Promise.all([
                 loadUserListsSnapshot(id),
-                LampaYaniHomeSections.fetchHistoryRange(LampaYaniApi.watchHistory, 100, 30).catch(function () { return []; })
+                LampaYaniHomeSections.fetchHistoryRange(LampaYaniApi.watchHistory, 100, 100).catch(function () { return []; })
             ]);
         }).then(function (result) {
             var definitions = accountListDefinitions();
@@ -1705,6 +1726,7 @@
         isAndroidPlatform: isAndroidPlatform,
         isWebOsPlatform: isWebOsPlatform,
         playbackWatcherApi: playbackWatcherApi,
+        updatePlaybackProgress: function (context, position, duration, remote) { return updatePlaybackProgress(context, position, duration, remote); },
         stopPlaybackWatcher: stopPlaybackWatcher,
         flushPlaybackProgress: flushPlaybackProgress,
         destroySkipPrompt: destroySkipPrompt,

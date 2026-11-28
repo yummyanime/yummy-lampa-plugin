@@ -24,6 +24,9 @@
             return String(group && (group.player || group.title) || '').toLowerCase();
         };
         var videoSourceUrl = deps.videoSourceUrl || function () { return ''; };
+        // Told about every progress update, with the title's released
+        // episode count and whether this episode is finished (ui-after-watch).
+        var onEpisodeProgress = deps.onEpisodeProgress || function () {};
         var historyCache = null;
         var historyCacheAt = 0;
         var HISTORY_CACHE_MS = 500;
@@ -301,9 +304,9 @@
             var Home = window.LampaYaniHomeSections;
             var maximum = Math.max(1, Number(limit || 100));
             if (Home && Home.fetchHistoryRange) {
-                return Home.fetchHistoryRange(window.LampaYaniApi.watchHistory, maximum, 30).then(importRemoteEntries);
+                return Home.fetchHistoryRange(window.LampaYaniApi.watchHistory, maximum, 100).then(importRemoteEntries);
             }
-            return window.LampaYaniApi.watchHistory(Math.min(30, maximum), 0).then(function (payload) {
+            return window.LampaYaniApi.watchHistory(Math.min(100, maximum), 0).then(function (payload) {
                 var remote = Home && Home.normalizeRemoteHistory ? Home.normalizeRemoteHistory(payload) : [];
                 return importRemoteEntries(remote);
             });
@@ -580,6 +583,8 @@
                     updated_at: saved.updated_at
                 };
                 refreshVisiblePlaybackProgress(context.card);
+                var aired = episodeCeiling(context.card) || positiveNumber(saved.episodes_aired);
+                onEpisodeProgress(context.card, context.group, video, aired, episodeFinished(position, duration, video.watched));
             }
             if (remote) syncServerProgress(video);
         }

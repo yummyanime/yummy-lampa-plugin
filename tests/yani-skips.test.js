@@ -41,7 +41,19 @@ assert.deepStrictEqual(
 
 const watcher = fs.readFileSync('src/playback/ui-playback-watcher.js', 'utf8');
 assert.match(watcher, /function resolveSkipIntervals\(context, mode, length\)/);
-assert.match(watcher, /var own = skip\.fromVideo \? skip\.fromVideo\(selected, length\) : \{\};/);
+assert.match(watcher, /var own = tagSource\(skip\.fromVideo \? skip\.fromVideo\(selected, length\) : \{\}, 'own'\);/);
+// Every mark remembers its source, and the trust setting decides which ones
+// skip on their own: with "own", AniSkip and borrowed marks become a button.
+assert.match(watcher, /tagSource\(skip\.borrowed\(selected, pool, length\), 'borrowed'\)/);
+assert.match(watcher, /tagSource\(aniskip, 'aniskip'\)/);
+assert.match(watcher, /segment\.prompt = mode === 'suggest' \|\| trust === 'own' && segment\.source !== 'own';/);
+assert.match(watcher, /if \(state\.skipPrompt \|\| segment\.prompt\) \{/, 'a prompted mark is never skipped automatically');
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_skip_trust',\s*type: 'select',\s*values: \{all: t\('skip_trust_all'\), own: t\('skip_trust_own'\)\},\s*default: 'all'/);
+// The marks are drawn as bands on Lampa's timeline and removed with the player.
+assert.match(watcher, /querySelector\('\.player-panel__timeline-segments'\) \|\| root\.querySelector\('\.player-panel__timeline'\)/);
+assert.match(watcher, /player-panel__timeline-segment player-panel__timeline-segment--skip yani-skip-mark yani-skip-mark--/);
+assert.match(watcher, /destroySkipPrompt\(\);\s*removeSkipMarks\(\);/);
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_skip_marks', type: 'trigger', default: true/);
 assert.match(watcher, /if \(complete\(intervals\)\) return intervals;[\s\S]{0,400}skip\.times\(malId, episode, length\)/,
     'AniSkip is asked only when YummyAnime marks are incomplete');
 assert.match(fs.readFileSync('src/ui.js', 'utf8'), /loadTitleVideos: function \(card\) \{ return card && card\.yani_id \? videoData\.list\(card\.yani_id\)/);

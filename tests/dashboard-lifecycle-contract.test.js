@@ -17,7 +17,7 @@ assert.match(api, /watchHistory: function \(limit, offset, control\)/);
 
 assert.match(homeScreen, /var homeAbortController = typeof AbortController !== 'undefined'/);
 assert.match(homeScreen, /var homeTimers = \[\]/);
-assert.match(homeScreen, /scheduleHomeTask\(function \(\) \{[\s\S]*?fetchHistoryRange\(LampaYaniApi\.watchHistory, 300, 30, control\)/);
+assert.match(homeScreen, /scheduleHomeTask\(function \(\) \{[\s\S]*?fetchHistoryRange\(LampaYaniApi\.watchHistory, 300, 100, control\)/);
 assert.doesNotMatch(homeScreen, /var recentWatches = LampaYaniHomeSections\.lastWatchTokens/);
 assert.match(homeScreen, /}, 140 \* homeDelayScale\)/);
 assert.match(homeScreen, /}, 420 \* homeDelayScale\)/);

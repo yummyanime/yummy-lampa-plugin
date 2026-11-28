@@ -33,6 +33,10 @@ Screenshots for catalogs and the public README:
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
 - self-hosted resolver service in `server/` that serves Alloha as a plain HLS stream;
 - opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip;
+- a trust setting for automatic skipping (all marks, or only YummyAnime's own; the others are then offered as a button) and the opening and ending drawn as bands on the player timeline;
+- YummyAnime in the “Watch” menu of a regular Lampa anime card, next to the other sources, opening the dubbing and episode picker directly;
+- after the last released episode, one question per title: rate a finished title, or subscribe to new episodes of an ongoing one;
+- the external Android player reports back: a played-to-the-end episode is recorded as watched, a stopped one at its position, and a late result of an earlier launch changes nothing;
 - AniLibria dubbing straight from AniLiberty (HLS up to 1080p with opening marks) when YummyAnime links the release or a search finds it with the same MyAnimeList or Shikimori id; its progress stays on the device;
 - AnimeVost dubbing straight from AnimeVost (MP4 in 720p and 480p) when they have a release with the same name and year; its progress stays on the device;
 - with the self-hosted resolver running, dubbing from the AniDub, Amedia, SameBand and Animebesst sites: the resolver finds the title by name and year and serves the episodes as HLS; these Russian sites are used with a Russian or English interface, not with Ukrainian; AnimeVost follows the same rule;

@@ -1,6 +1,11 @@
 (function (window) {
     'use strict';
 
+    // The API's largest watch-history page (api.yani.tv/swagger.json: limit
+    // 0..100). Pages of 30 made a 300-record batch ten round trips; at 100
+    // it is three.
+    var HISTORY_PAGE_MAX = 100;
+
     function historyPayloadItems(payload) {
         var value = payload && payload.response !== undefined ? payload.response : payload;
         if (Array.isArray(value)) return value;
@@ -100,7 +105,7 @@
      */
     function fetchHistoryRange(fetchPage, maxItems, pageSize, control) {
         var maximum = Math.max(1, Number(maxItems || 30));
-        var size = Math.max(1, Math.min(30, Number(pageSize || 30)));
+        var size = Math.max(1, Math.min(HISTORY_PAGE_MAX, Number(pageSize || HISTORY_PAGE_MAX)));
 
         function page(offset) {
             return Promise.resolve(fetchPage(size, offset, control)).then(function (payload) {
@@ -143,7 +148,7 @@
      * good, while stopping before it lets the next batch ask for it again.
      */
     function fetchHistoryBatch(fetchPage, start, maxItems, pageSize, control) {
-        var size = Math.max(1, Math.min(30, Number(pageSize || 30)));
+        var size = Math.max(1, Math.min(HISTORY_PAGE_MAX, Number(pageSize || HISTORY_PAGE_MAX)));
         var maximum = Math.max(size, Number(maxItems || size));
         var first = Math.max(0, Number(start || 0));
 
@@ -655,7 +660,7 @@
 
     function history(object, deps) {
         var comp = new Lampa.InteractionCategory(object);
-        var limit = 30;
+        var limit = HISTORY_PAGE_MAX;
         // The watch history reads the history in batches of this many records
         // and asks for the next batch when focus nears the last row. A record
         // is one episode, so a single fixed read used to stop the queue at

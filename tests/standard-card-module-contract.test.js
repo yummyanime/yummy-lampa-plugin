@@ -262,5 +262,15 @@ api.findYummyMatches({name: 'Jujutsu Kaisen', first_air_date: '2020-10-03', id: 
         assert.strictEqual(ids(second), '501', 'a failed lookup must be retried, not cached');
     });
 }).then(function () {
+    // YummyAnime in the native "Watch" menu: Lampa builds that menu from the
+    // hidden buttons container, and the entry opens the dubbing picker.
+    assert.match(source, /function addYummyWatchSource\(render, owner, anime, matches\)/);
+    assert.match(source, /\$\('\.buttons--container', render\)\.first\(\)/);
+    assert.match(source, /view--yummyanime-watch/);
+    assert.match(source, /openVideos\(anime, true\);/);
+    assert.match(source, /Lampa\.Activity\.active\(\) !== owner\) return;/, 'a menu of a card the viewer left does nothing');
+    assert.match(source, /lampaCardIntegrationEnabled\('watch'\)/);
+    assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_lampa_card_watch', type: 'trigger', default: true/);
+    assert.match(fs.readFileSync('src/ui.js', 'utf8'), /openVideos: function \(card, resume\) \{ return openVideos\(card, resume\); \},/);
     console.log('standard card module contract checks passed');
 }).catch(function (error) { console.error(error); process.exit(1); });
