@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-11-28
+
+### Fixed
+
+- The YA button and rating missing on Lampa cards whose title YummyAnime spells differently, such as Блам! for Блейм!, Фрирен or Кайджю номер 8 in Ukrainian; Japanese original titles and TMDB alternative titles now take part in the match
+- A failed search no longer keeps the YA button off a Lampa card until Lampa is restarted; the next opening of the card searches again
+
 ## [0.58.1] - 2026-11-27
 
 ### Added

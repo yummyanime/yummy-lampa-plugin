@@ -93,8 +93,8 @@ assert.strictEqual(api.isNativeAnimeCard({genre_ids: [16]}), true);
 assert.strictEqual(api.isNativeAnimeCard({genre_ids: [18]}), false);
 
 // --- Matching a native Lampa card to YummyAnime -------------------------
-// The real normalizer: it drops scripts it does not know, so a Japanese alias
-// comes back empty - and must not count as a partial match.
+// The real normalizer: it keeps Latin, Cyrillic and Japanese letters; a title
+// made only of digits or unknown scripts comes back empty.
 const utilsContext = {window: {}};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), utilsContext);
 context.window.LampaYaniUiUtils.normalizeMatchTitle = utilsContext.window.LampaYaniUiUtils.normalizeMatchTitle;
@@ -177,7 +177,11 @@ assert.strictEqual(ids(api.scoreNativeMatches(
 )), '8,9', 'a tie must be offered as a choice');
 // Search results carry only the main title; a card found through another
 // name must be re-scored with all names from the title details.
-assert.match(source, /var matches = scoreNativeMatches\(movie, cards\);\s*if \(matches\.length \|\| !cards\.length\) return matches;\s*return withAllTitles\(movie, cards\)/);
+assert.match(source, /var matches = scoreNativeMatches\(movie, cards\);\s*if \(matches\.length\) return matches;/);
+assert.match(source, /if \(found\.length \|\| !all\.length\) return found;\s*return withAllTitles\(movie, all\)/);
+// TMDB's alternative titles are searched only when the card's own two
+// titles find nothing, and at most two of them.
+assert.match(source, /NATIVE_ALTERNATIVE_QUERIES = 2/, 'alternative searches must be bounded');
 assert.match(source, /NATIVE_ALIAS_LOOKUPS = 4/, 'alias lookups must be bounded');
 assert.match(source, /if \(matches\.length > 1\) \{[\s\S]{0,240}addYummyFullButton\(render, movie, anime, matches\);/);
 assert.match(source, /if \(matches && matches\.length > 1\) chooseYummyMatch\(matches\);/);
@@ -193,10 +197,70 @@ context.window.LampaYaniApi.normalize = function (payload) { return payload; };
 context.window.LampaYaniApi.detail = function () {
     return Promise.resolve({response: {title: 'Магическая битва', other_titles: ['Jujutsu Kaisen', '呪術廻戦']}});
 };
+const realTitleValues = utilsContext.window.LampaYaniUiUtils.titleValues;
 context.window.LampaYaniUiUtils.titleValues = function (item) {
     return [item.title, item.name, item.original_title, item.original_name].concat(item.other_titles || []).filter(Boolean);
 };
 api.findYummyMatches({name: 'Jujutsu Kaisen', first_air_date: '2020-10-03', id: 95479}).then(function (matches) {
     assert.strictEqual(ids(matches), '771', 'a title found through another name must link');
+
+    // Blame! (2017): TMDB has "Блам!" / "ブラム", YummyAnime "Блейм! …" with
+    // "BLAME!" among its other names. Neither card title finds it; the US
+    // alternative title from TMDB does.
+    context.window.LampaYaniUiUtils.titleValues = realTitleValues;
+    const searched = [];
+    context.window.LampaYaniApi.search = function (query) {
+        searched.push(query);
+        if (query === 'Blame!') return Promise.resolve([{yani_id: 7865, title: 'Блейм! Город, что умирает с древности', release_date: '2017', yani_type: film}]);
+        if (query === 'ブラム') return Promise.resolve([{yani_id: 7670, title: 'Блейм!', release_date: '2003', yani_type: {alias: 'ona'}}]);
+        return Promise.resolve([{yani_id: 1128, title: 'Покемон: Наилучших благ!', release_date: '2011', yani_type: film}]);
+    };
+    context.window.LampaYaniApi.detail = function (id) {
+        return Promise.resolve({response: id === 7865
+            ? {title: 'Блейм! Город, что умирает с древности', other_titles: ['BLAME!', 'Blame! Movie']}
+            : {title: 'Other', other_titles: []}});
+    };
+    return api.findYummyMatches({
+        id: 409421, title: 'Блам!', original_title: 'ブラム', release_date: '2017-05-20',
+        alternative_titles: {titles: [
+            {iso_3166_1: 'HK', title: '特工次世代'},
+            {iso_3166_1: 'JP', title: 'Buramu'},
+            {iso_3166_1: 'US', title: 'Blame!'},
+            {iso_3166_1: 'CN', title: 'BLAME! 剧场版'}
+        ]}
+    }).then(function (matches) {
+        assert.strictEqual(ids(matches), '7865', 'the English alternative title must link the film');
+        assert.strictEqual(searched.slice(0, 2).join('|'), 'Блам!|ブラム', 'the card titles are searched first');
+        assert.strictEqual(searched.slice(2).join('|'), 'Blame!|Buramu', 'then at most two Latin alternatives, US first');
+    });
+}).then(function () {
+    // Kaiju No. 8 in a Ukrainian Lampa: "Кайджю номер 8" shares no spelling
+    // with YummyAnime's titles; the original "怪獣８号" equals its "怪獣8号".
+    context.window.LampaYaniApi.search = function () {
+        return Promise.resolve([{yani_id: 10596, title: 'Кайдзю номер восемь', release_date: '2024', yani_type: tv}]);
+    };
+    context.window.LampaYaniApi.detail = function () {
+        return Promise.resolve({response: {title: 'Кайдзю номер восемь', other_titles: ['Kaiju No. 8', '怪獣8号']}});
+    };
+    return api.findYummyMatches({id: 207468, name: 'Кайджю номер 8', original_name: '怪獣８号', first_air_date: '2024-04-13'});
+}).then(function (matches) {
+    assert.strictEqual(ids(matches), '10596', 'the Japanese original title must link the series');
+
+    // A search that fails must not be remembered as "no match": the next
+    // opening of the same card asks again.
+    let attempts = 0;
+    context.window.LampaYaniApi.search = function () {
+        attempts += 1;
+        return attempts <= 1 ? Promise.reject(new Error('offline'))
+            : Promise.resolve([{yani_id: 501, title: 'Офлайн', yani_titles: ['Офлайн'], release_date: '2021', yani_type: tv}]);
+    };
+    const offline = {id: 999, name: 'Офлайн', first_air_date: '2021-01-01'};
+    return api.findYummyMatches(offline).then(function (first) {
+        assert.strictEqual(first.length, 0);
+        return api.findYummyMatches(offline);
+    }).then(function (second) {
+        assert.strictEqual(ids(second), '501', 'a failed lookup must be retried, not cached');
+    });
+}).then(function () {
     console.log('standard card module contract checks passed');
 }).catch(function (error) { console.error(error); process.exit(1); });

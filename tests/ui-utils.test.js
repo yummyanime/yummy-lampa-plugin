@@ -19,10 +19,21 @@ assert.strictEqual(utils.normalizeMatchTitle('Ёжик: 2026'), 'ежик 2026')
     assert.strictEqual(utils.normalizeMatchTitle(title), 'kaiju 8', title);
 });
 assert.strictEqual(utils.normalizeMatchTitle('No Game No Life'), 'no game no life', '"no" is only dropped in front of a number');
-// Digits left over from a script the normalizer drops must not make two
-// unrelated titles equal.
-assert.strictEqual(utils.normalizeMatchTitle('怪獣８号'), '');
-assert.strictEqual(utils.normalizeMatchTitle('進撃の巨人 2期'), '');
+// Japanese titles are compared as they are: the original title is often the
+// only spelling a TMDB card and YummyAnime share exactly ("葬送のフリーレン").
+assert.strictEqual(utils.normalizeMatchTitle('怪獣８号'), '怪獣8号');
+assert.strictEqual(utils.normalizeMatchTitle('進撃の巨人 2期'), '進撃の巨人 2期');
+assert.strictEqual(utils.normalizeMatchTitle('葬送のフリーレン'), '葬送のフリーレン');
+assert.strictEqual(utils.normalizeMatchTitle('ブラム(2017)'), 'ブラム 2017');
+assert.strictEqual(utils.normalizeMatchTitle('ｿｰﾄﾞ・アート'), 'ソード アート', 'half-width kana and the middle dot');
+// Digits alone, with no letter of any kept script, compare as nothing.
+assert.strictEqual(utils.normalizeMatchTitle('２０２４!'), '');
+// TMDB nests its alternative titles: `titles` for films, `results` for series.
+assert.deepStrictEqual(Array.from(utils.titleValues({title: 'Блам!', original_title: 'ブラム',
+    alternative_titles: {titles: [{iso_3166_1: 'US', title: 'Blame!'}, {iso_3166_1: 'JP', title: 'Buramu'}]}})),
+['Блам!', 'ブラム', 'Blame!', 'Buramu']);
+assert.deepStrictEqual(Array.from(utils.titleValues({name: 'Фрирен', alternative_titles: {results: [{title: "Frieren: Beyond Journey's End"}]}})),
+['Фрирен', "Frieren: Beyond Journey's End"]);
 assert.strictEqual(utils.isAndroidPlatform(), false);
 assert.strictEqual(utils.isAndroidTvPlatform(), false);
 assert.strictEqual(utils.isWebOsPlatform(), false);

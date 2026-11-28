@@ -600,7 +600,7 @@
         // (kp_ids, shikimori_ids, mal_ids). A native card that carries one is
         // found directly; a single hit settles the match without comparing
         // titles. No id, or no hit, falls back to the title search.
-        function findByIds(movie) {
+        function findByIds(movie, lookup) {
             var ids = nativeIds(movie);
             var params = {limit: 5};
             if (ids.kp) params.kp_ids = ids.kp;
@@ -612,30 +612,91 @@
                 var cards = LampaYaniApi.normalize(payload).map(toCard);
                 var confirmed = idMatches(movie, cards);
                 return confirmed.length === 1 ? confirmed : [];
-            }).catch(function () { return []; });
+            }).catch(function () {
+                if (lookup) lookup.failed = true;
+                return [];
+            });
         }
 
-        function findByTitles(movie, title) {
-            var queries = LampaYaniUiUtils.titleValues(movie);
-            if (queries.indexOf(title) < 0) queries.unshift(title);
-            // Native cards usually expose a localized and an original title. Two
-            // queries are enough for matching and avoid an eight-request burst on
-            // low-memory TVs whenever Lampa emits the full-card event twice.
-            return Promise.all(queries.slice(0, 2).map(function (query) {
+        var NATIVE_ALTERNATIVE_QUERIES = 2;
+
+        // TMDB's alternative titles worth a second search: Latin-script ones,
+        // English-speaking regions first. A Russian TMDB title is often
+        // transliterated differently from YummyAnime's ("Блам!" against
+        // "Блейм!"), while the English title is usually spelled the same on
+        // both sides ("Blame!" and "BLAME!").
+        function alternativeQueries(movie, used) {
+            var source = movie && movie.alternative_titles;
+            var list = Array.isArray(source) ? source : source && (source.titles || source.results) || [];
+            var regions = {US: 0, GB: 1, AU: 2, CA: 2};
+            var normalized = used.map(function (value) { return LampaYaniUiUtils.normalizeMatchTitle(value); });
+            var seen = {};
+            return list.map(function (item, index) {
+                var value = String(typeof item === 'string' ? item : item && (item.title || item.name) || '').trim();
+                var region = String(item && item.iso_3166_1 || '').toUpperCase();
+                return {value: value, index: index, rank: Object.prototype.hasOwnProperty.call(regions, region) ? regions[region] : 3};
+            }).filter(function (item) {
+                if (!/[a-z]/i.test(item.value)) return false;
+                var key = LampaYaniUiUtils.normalizeMatchTitle(item.value);
+                if (!key || seen[key] || normalized.indexOf(key) >= 0) return false;
+                seen[key] = true;
+                return true;
+            }).sort(function (a, b) {
+                return a.rank - b.rank || a.index - b.index;
+            }).slice(0, NATIVE_ALTERNATIVE_QUERIES).map(function (item) { return item.value; });
+        }
+
+        // `lookup.failed` records that a request did not come back, so an
+        // empty result caused by the network is not remembered as "no match".
+        function searchCards(queries, lookup) {
+            return Promise.all(queries.map(function (query) {
                 return LampaYaniApi.search(query, {limit: 10}).then(function (payload) {
                     return LampaYaniApi.normalize(payload).map(toCard);
-                }).catch(function () { return []; });
-            })).then(function (rows) {
-                var cardsById = {};
-                rows.forEach(function (cards) { cards.forEach(function (card) {
-                    var key = String(card.yani_id || card.title);
-                    if (!cardsById[key]) cardsById[key] = card;
-                }); });
-                var cards = Object.keys(cardsById).map(function (key) { return cardsById[key]; });
+                }).catch(function () {
+                    if (lookup) lookup.failed = true;
+                    return [];
+                });
+            }));
+        }
+
+        function uniqueCards(rows) {
+            var cardsById = {};
+            var order = [];
+            rows.forEach(function (cards) { cards.forEach(function (card) {
+                var key = String(card.yani_id || card.title);
+                if (cardsById[key]) return;
+                cardsById[key] = card;
+                order.push(key);
+            }); });
+            return order.map(function (key) { return cardsById[key]; });
+        }
+
+        function findByTitles(movie, title, lookup) {
+            var queries = [movie.title || movie.name, movie.original_title || movie.original_name].filter(function (value, index, list) {
+                return value && list.indexOf(value) === index;
+            });
+            if (queries.indexOf(title) < 0) queries.unshift(title);
+            // Native cards usually expose a localized and an original title. Two
+            // queries are enough for most matches and avoid an eight-request
+            // burst on low-memory TVs whenever Lampa emits the full-card event
+            // twice. Alternative titles are only searched when these find
+            // nothing.
+            queries = queries.slice(0, 2);
+            return searchCards(queries, lookup).then(function (rows) {
+                var cards = uniqueCards(rows);
                 var matches = scoreNativeMatches(movie, cards);
-                if (matches.length || !cards.length) return matches;
-                return withAllTitles(movie, cards).then(function (enriched) {
-                    return scoreNativeMatches(movie, enriched);
+                if (matches.length) return matches;
+                var extra = alternativeQueries(movie, queries);
+                var more = extra.length ? searchCards(extra, lookup) : Promise.resolve([]);
+                return more.then(function (extraRows) {
+                    // Results of the alternative search go first: they are what
+                    // the plausible candidates for the alias lookup are taken from.
+                    var all = uniqueCards(extraRows.concat([cards]));
+                    var found = extraRows.length ? scoreNativeMatches(movie, all) : [];
+                    if (found.length || !all.length) return found;
+                    return withAllTitles(movie, all).then(function (enriched) {
+                        return scoreNativeMatches(movie, enriched);
+                    });
                 });
             });
         }
@@ -649,12 +710,16 @@
             if (Object.prototype.hasOwnProperty.call(nativeMatchCache, cacheKey)) return Promise.resolve(nativeMatchCache[cacheKey]);
             if (nativeMatchPending[cacheKey]) return nativeMatchPending[cacheKey];
 
-            nativeMatchPending[cacheKey] = findByIds(movie).then(function (byId) {
+            var lookup = {failed: false};
+            nativeMatchPending[cacheKey] = findByIds(movie, lookup).then(function (byId) {
                 if (byId.length) return byId;
-                return findByTitles(movie, title);
+                return findByTitles(movie, title, lookup);
             }).then(function (cards) {
                 delete nativeMatchPending[cacheKey];
-                rememberNativeMatch(cacheKey, cards);
+                // A lookup that lost a request to the network proves nothing:
+                // remembering its empty result kept the YA button off the card
+                // until Lampa was restarted. The next opening asks again.
+                if (cards.length || !lookup.failed) rememberNativeMatch(cacheKey, cards);
                 return cards;
             }, function (error) {
                 delete nativeMatchPending[cacheKey];

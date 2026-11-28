@@ -92,6 +92,13 @@
             if (list && typeof list === 'object') {
                 Object.keys(list).forEach(function (aliasKey) {
                     var value = list[aliasKey];
+                    // TMDB nests the list one level down: films carry
+                    // `alternative_titles.titles`, series
+                    // `alternative_titles.results`, each item {title, iso_3166_1}.
+                    if (Array.isArray(value)) {
+                        value.forEach(function (item) { add(typeof item === 'string' ? item : item && (item.title || item.name || item.value)); });
+                        return;
+                    }
                     add(typeof value === 'string' ? value : value && (value.title || value.name || value.value));
                 });
             }
@@ -120,17 +127,22 @@
         // Japanese titles then become plain ones.
         var text = String(value || '').replace(/№/g, ' ');
         if (typeof text.normalize === 'function') text = text.normalize('NFKC');
-        var words = text.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, ' ').trim().split(' ');
+        // Kana, CJK ideographs and Hangul are kept: the original Japanese title
+        // is often the only spelling both sides share exactly. The katakana
+        // middle dot (U+30FB) is punctuation and separates words like a space.
+        var words = text.toLowerCase().replace(/ё/g, 'е')
+            .replace(/[^a-zа-я0-9ぁ-ゖゝ-ゟァ-ヺー-ヿ㐀-䶿一-鿿가-힯]+/gi, ' ')
+            .trim().split(' ');
         words = words.map(function (word) {
             return Object.prototype.hasOwnProperty.call(MATCH_NUMBER_WORDS, word) ? String(MATCH_NUMBER_WORDS[word]) : word;
         });
         var normalized = words.filter(function (word, index) {
             return !(MATCH_NUMBER_MARKERS[word] && /^\d+$/.test(words[index + 1] || ''));
         }).join(' ');
-        // A title in a script the normalizer drops leaves only its digits
-        // ("怪獣8号" -> "8", "…2期" -> "2"), which would make unrelated titles
-        // equal. Without a single letter there is nothing to compare.
-        return /[a-zа-я]/.test(normalized) ? normalized : '';
+        // A title in a script the normalizer drops leaves only its digits,
+        // which would make unrelated titles equal. Without a single letter
+        // there is nothing to compare.
+        return /[a-zа-яぁ-ゖゝ-ゟァ-ヺー-ヿ㐀-䶿一-鿿가-힯]/.test(normalized) ? normalized : '';
     }
 
     function isAndroidPlatform() {
