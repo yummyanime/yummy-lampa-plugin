@@ -53,6 +53,19 @@ jobs:
         run: |
           set -e
           NOTES="$(node -e "const fs=require('fs'); const release=require('./scripts/release'); process.stdout.write(release.changelogSection(fs.readFileSync('CHANGELOG.md','utf8'), process.env.VERSION));")"
-          gh release create "$GITHUB_REF_NAME" dist/index.js stable/index.js stable.json \
-            --title "YummyAnime ${GITHUB_REF_NAME#v}" \
-            --notes "$NOTES"
+          TITLE="YummyAnime ${GITHUB_REF_NAME#v}"
+          # A release asset is named after the file, and dist/index.js and
+          # stable/index.js are both index.js: GitHub refused the second one.
+          mkdir -p release-assets
+          cp dist/index.js release-assets/yummyanime-test.js
+          cp stable/index.js release-assets/yummyanime-stable.js
+          cp stable.json release-assets/stable.json
+          # Running the job again for the same tag updates the release a
+          # failed run left behind instead of failing on "already exists".
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release delete-asset "$GITHUB_REF_NAME" index.js --yes >/dev/null 2>&1 || true
+            gh release edit "$GITHUB_REF_NAME" --title "$TITLE" --notes "$NOTES"
+            gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/* --title "$TITLE" --notes "$NOTES"
+          fi

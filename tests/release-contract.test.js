@@ -19,6 +19,13 @@ assert.match(source, /--promote/);
 assert.match(source, /finalizeTag/);
 assert.match(pages, /cp -R stable _pages\/stable/);
 assert.match(workflow, /gh release create/);
+// Release assets are named after their files; two index.js files cannot both
+// be uploaded, so each bundle gets a name of its own.
+assert.match(workflow, /cp dist\/index\.js release-assets\/yummyanime-test\.js/);
+assert.match(workflow, /cp stable\/index\.js release-assets\/yummyanime-stable\.js/);
+assert.doesNotMatch(workflow, /gh release create "\$GITHUB_REF_NAME" dist\/index\.js stable\/index\.js/);
+// A rerun for the same tag updates the release instead of failing.
+assert.match(workflow, /gh release view "\$GITHUB_REF_NAME"[\s\S]*gh release upload "\$GITHUB_REF_NAME" release-assets\/\* --clobber/);
 assert.match(workflow, /tags:[\s\S]*v\*/);
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'yani-release-'));
