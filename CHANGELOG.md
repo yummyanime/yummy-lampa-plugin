@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-11-29
+
+### Changed
+
+- Playback selection to a single source, translation, and episode browser with progress, previews, team badges, source colors, and title return navigation
+
 ## [0.59.10] - 2026-11-29
 
 ### Added
