@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.5] - 2026-11-29
+
+### Added
+
+- Local logos for popular dubbing teams in the playback browser, with offline loading and initials fallback for unknown teams
+
 ## [0.60.4] - 2026-11-29
 
 ### Fixed

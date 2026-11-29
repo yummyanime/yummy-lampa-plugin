@@ -69,9 +69,14 @@ assert.ok(!/scroll\.wheel\(/.test(source), 'focus alone drives the scroll');
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');
+assert.strictEqual(badges.resolve('AniLiberty', 'voices').id, 'aniliberty');
+assert.strictEqual(badges.resolve('AnimeVostorg', 'voices').id, 'animevost');
+assert.strictEqual(badges.resolve('AniBaza', 'voices').id, 'anibaza');
+assert.match(badges.resolve('AniJoy', 'voices').logo, /^data:image\/png;base64,/);
 assert.strictEqual(badges.resolve('FSG YakuSub Studio', 'subtitles').id, 'yakusub');
 assert.strictEqual(badges.resolve('New Voice Team', 'voices').initials, 'NV');
 assert.strictEqual(badges.resolve('New Voice Team', 'voices').colors[0], badges.resolve('New Voice Team', 'voices').colors[0]);
+assert.strictEqual(badges.resolve('New Voice Team', 'voices').logo, '');
 
 assert.strictEqual(browser.episodeProgress({watched: {end_time: 300}, duration: 1200}, null).percent, 25);
 assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).percent, 100);
