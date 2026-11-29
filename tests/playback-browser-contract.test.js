@@ -28,6 +28,9 @@ assert.match(css, /\.yani-playback-browser__sources/);
 assert.match(css, /\.yani-playback-browser__translations/);
 assert.match(css, /\.yani-playback-browser__episodes/);
 assert.match(css, /\.yani-playback-browser__episode-progress/);
+assert.match(css, /\.yani-playback-browser__episode--series/);
+assert.match(css, /\.yani-playback-browser__episode-preview/);
+assert.match(source, /LampaYaniApi\.episodeThumbnails/);
 
 const pushed = [];
 const context = {
@@ -61,6 +64,8 @@ assert.strictEqual(badges.resolve('New Voice Team', 'voices').colors[0], badges.
 assert.strictEqual(browser.episodeProgress({watched: {end_time: 300}, duration: 1200}, null).percent, 25);
 assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).percent, 100);
 assert.strictEqual(browser.episodeProgress({number: 4, watched: {end_time: 30}, duration: 1000}, {number: 4, time: 500, duration: 1000}).percent, 50);
+assert.strictEqual(browser.episodeThumbnail({number: 4}, {'4': 'https://img.example/4.jpg'}), 'https://img.example/4.jpg');
+assert.strictEqual(browser.episodeThumbnail({number: 4, data: {thumbnail: 'https://img.example/fallback.jpg'}}, {}), 'https://img.example/fallback.jpg');
 context.LampaYaniEpisode = {
     valueOf: function (video) { return video.number; },
     number: function (value) { return Number(value); }

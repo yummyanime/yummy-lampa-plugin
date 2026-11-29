@@ -3884,9 +3884,13 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__episode { position: relative; box-sizing: border-box; min-height: 6.5em; overflow: hidden; padding: .85em .88em 1.05em; border: .09em solid rgba(255,255,255,.12); border-radius: .72em; background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.055)); transition: transform .16s ease, background .16s ease, border-color .16s ease; }
 .yani-playback-browser__episode--resume { border-color: rgba(239,100,112,.82); }
 .yani-playback-browser__episode.watched { border-color: rgba(95,204,156,.45); }
-.yani-playback-browser__episode-number { font-size: 1.12em; font-weight: 700; }
-.yani-playback-browser__episode-title { overflow: hidden; margin-top: .42em; color: rgba(255,255,255,.66); font-size: .68em; line-height: 1.28; text-overflow: ellipsis; white-space: nowrap; }
-.yani-playback-browser__episode-status { position: absolute; right: .75em; top: .8em; color: rgba(255,255,255,.58); font-size: .62em; font-weight: 600; }
+.yani-playback-browser__episode-number { position: relative; z-index: 1; font-size: 1.12em; font-weight: 700; }
+.yani-playback-browser__episode--series .yani-playback-browser__episode-number { font-size: 1.62em; line-height: 1; }
+.yani-playback-browser__episode-preview { position: absolute; z-index: 0; top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
+.yani-playback-browser__episode--preview:after { position: absolute; z-index: 0; inset: 0; background: linear-gradient(90deg, rgba(25,24,31,.88), rgba(25,24,31,.24)); content: ''; pointer-events: none; }
+.yani-playback-browser__episode.focus .yani-playback-browser__episode-preview { opacity: .08; }
+.yani-playback-browser__episode-title { position: relative; z-index: 1; overflow: hidden; margin-top: .42em; color: rgba(255,255,255,.66); font-size: .68em; line-height: 1.28; text-overflow: ellipsis; white-space: nowrap; }
+.yani-playback-browser__episode-status { position: absolute; z-index: 1; right: .75em; top: .8em; color: rgba(255,255,255,.58); font-size: .62em; font-weight: 600; }
 .yani-playback-browser__episode.focus .yani-playback-browser__episode-title, .yani-playback-browser__episode.focus .yani-playback-browser__episode-status { color: rgba(25,24,31,.62); }
 .yani-playback-browser__episode-progress { position: absolute; right: 0; bottom: 0; left: 0; height: .28em; background: rgba(255,255,255,.09); }
 .yani-playback-browser__episode-progress i { display: block; width: 0; height: 100%; background: #ef6470; }

@@ -60,6 +60,19 @@
             return {position: position, duration: duration, percent: finished ? 100 : percent, finished: finished};
         }
 
+        function episodeNumber(video) {
+            var Episode = window.LampaYaniEpisode;
+            return Episode && Episode.valueOf ? Episode.valueOf(video) : video && (video.number || video.episode || video.index) || '?';
+        }
+
+        function episodeThumbnail(video, thumbnails) {
+            var Episode = window.LampaYaniEpisode;
+            var number = episodeNumber(video);
+            var normalized = Episode && Episode.normalize ? Episode.normalize(number) : String(number);
+            var data = video && video.data || {};
+            return thumbnails && thumbnails[String(normalized)] || video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
+        }
+
         function Component(object) {
             var options = object.playbackBrowser || {};
             var card = options.card || {};
@@ -72,6 +85,8 @@
             var selectedVoice = options.selectedVoice || null;
             var sourceVoices = {};
             var latestEpisode = latestAvailableEpisode(voices);
+            var thumbnails = options.episodeThumbnails || {};
+            var thumbnailsLoading = false;
 
             voices.forEach(function (voice) {
                 var key = sourceKey(voice);
@@ -88,6 +103,19 @@
                     scroll.update($(last), true);
                 });
                 element.on('hover:blur', function (event) { $(event.currentTarget || event.target).removeClass('focus'); });
+            }
+
+            function loadEpisodeThumbnails() {
+                var remote = card.yani_remote_ids || {};
+                var malId = remote.mal || remote.mal_id || remote.myanimelist || card.mal_id;
+                if (thumbnailsLoading || !malId || !window.LampaYaniApi || !window.LampaYaniApi.episodeThumbnails) return;
+                thumbnailsLoading = true;
+                window.LampaYaniApi.episodeThumbnails(malId).then(function (images) {
+                    var focusKey = last && $(last).attr('data-episode-key');
+                    thumbnails = images || {};
+                    render();
+                    if (focusKey) focusLater('[data-episode-key="' + String(focusKey).replace(/"/g, '\\"') + '"]');
+                }).catch(function () {}).then(function () { thumbnailsLoading = false; });
             }
 
             function focusLater(selector) {
@@ -171,16 +199,29 @@
                 }
                 var list = $('<div class="yani-playback-browser__episodes"></div>');
                 var playback = options.playback || null;
-                (selectedVoice.episodes || selectedVoice.group && selectedVoice.group.videos || []).forEach(function (video) {
+                var episodes = selectedVoice.episodes || selectedVoice.group && selectedVoice.group.videos || [];
+                var multipleEpisodes = episodes.length > 1;
+                episodes.forEach(function (video) {
                     var progress = episodeProgress(video, playback);
                     var Episode = window.LampaYaniEpisode;
-                    var number = Episode && Episode.valueOf ? Episode.valueOf(video) : video.number || video.episode || video.index || '?';
+                    var number = episodeNumber(video);
                     var isResume = playback && Episode && Episode.same ? Episode.same(number, playback.number) : false;
                     var item = $('<div class="yani-playback-browser__episode selector"></div>')
                         .toggleClass('disabled', Boolean(video.yani_unavailable))
                         .toggleClass('watched', progress.finished)
+                        .toggleClass('yani-playback-browser__episode--series', multipleEpisodes)
                         .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume))
                         .attr('data-episode-key', Episode && Episode.key ? Episode.key(number) : String(number));
+                    var preview = episodeThumbnail(video, thumbnails);
+                    if (preview) {
+                        item.addClass('yani-playback-browser__episode--preview');
+                        (function (previewItem) {
+                            previewItem.append($('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">').attr('src', preview).on('error', function () {
+                                $(this).remove();
+                                previewItem.removeClass('yani-playback-browser__episode--preview');
+                            }));
+                        }(item));
+                    }
                     item.append($('<div class="yani-playback-browser__episode-number"></div>').text(String(number)));
                     var title = String(video.yani_episode_title || '').trim();
                     if (title) item.append($('<div class="yani-playback-browser__episode-title"></div>').text(title));
@@ -234,6 +275,7 @@
                 scroll.append(content);
                 html.append(scroll.render());
                 this.activity.toggle();
+                loadEpisodeThumbnails();
             };
 
             this.start = function () {
@@ -266,7 +308,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode};
+        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail};
     }
 
     window.LampaYani = window.LampaYani || {};
