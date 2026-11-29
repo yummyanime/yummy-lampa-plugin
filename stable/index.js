@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.60.2',
-        build: {hash: '7886eacbac', date: '2026-11-29', type: 'production'},
+        version: '0.60.3',
+        build: {hash: 'c498469aae', date: '2026-11-29', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -3777,7 +3777,18 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var PLAYER = 'AniLiberty';
     var DUBBING = 'AniLibria';
     var CACHE_TTL = 10 * 60 * 1000;
+    // Episode previews are site-relative paths on the AniLiberty host.
+    var IMAGE_HOST = 'https://aniliberty.top';
     var cache = {};
+
+    // A frame of the episode, as a JPEG thumbnail: older TVs lack WebP.
+    function previewUrl(episode) {
+        var preview = episode && episode.preview || {};
+        var path = preview.thumbnail || preview.preview || preview.src || '';
+        if (typeof path !== 'string' || !path) return '';
+        if (/^https?:\/\//i.test(path)) return path;
+        return path.charAt(0) === '/' ? IMAGE_HOST + path : '';
+    }
 
     function positive(value) {
         var number = Number(value);
@@ -3865,7 +3876,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var ending = mark(episode.ending);
             if (opening) skips.opening = opening;
             if (ending) skips.ending = ending;
+            var screenshot = previewUrl(episode);
             videos.push({
+                screenshot: screenshot || undefined,
                 video_id: '',
                 number: String(number),
                 index: number,
@@ -10756,12 +10769,36 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return Episode && Episode.valueOf ? Episode.valueOf(video) : video && (video.number || video.episode || video.index) || '?';
         }
 
-        function episodeThumbnail(video, thumbnails) {
+        function episodeKey(video) {
             var Episode = window.LampaYaniEpisode;
             var number = episodeNumber(video);
-            var normalized = Episode && Episode.normalize ? Episode.normalize(number) : String(number);
+            return String(Episode && Episode.normalize ? Episode.normalize(number) : number);
+        }
+
+        function ownFrame(video) {
             var data = video && video.data || {};
-            return thumbnails && thumbnails[String(normalized)] || video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
+            return video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
+        }
+
+        // Frames any source knows (AniLiberty publishes one per episode), keyed
+        // by episode number: a frame of episode 3 suits every dubbing of it.
+        function sharedFrames(voices) {
+            var frames = {};
+            (voices || []).forEach(function (voice) {
+                (voice && (voice.episodes || voice.group && voice.group.videos) || []).forEach(function (video) {
+                    var frame = ownFrame(video);
+                    var key = episodeKey(video);
+                    if (frame && !frames[key]) frames[key] = frame;
+                });
+            });
+            return frames;
+        }
+
+        // MyAnimeList (Tenrai) first, then the episode's own frame, then one
+        // from another source.
+        function episodeThumbnail(video, thumbnails, shared) {
+            var key = episodeKey(video);
+            return thumbnails && thumbnails[key] || ownFrame(video) || shared && shared[key] || '';
         }
 
         function Component(object) {
@@ -10780,6 +10817,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var sourceVoices = {};
             var latestEpisode = latestAvailableEpisode(voices);
             var thumbnails = options.episodeThumbnails || {};
+            var frames = sharedFrames(voices);
             var thumbnailsLoading = false;
 
             voices.forEach(function (voice) {
@@ -10807,7 +10845,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
             function loadEpisodeThumbnails() {
                 var remote = card.yani_remote_ids || {};
-                var malId = remote.mal || remote.mal_id || remote.myanimelist || card.mal_id;
+                var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist || card.mal_id;
                 if (thumbnailsLoading || !malId || !window.LampaYaniApi || !window.LampaYaniApi.episodeThumbnails) return;
                 thumbnailsLoading = true;
                 window.LampaYaniApi.episodeThumbnails(malId).then(function (images) {
@@ -10913,7 +10951,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         .toggleClass('yani-playback-browser__episode--series', multipleEpisodes)
                         .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume))
                         .attr('data-episode-key', Episode && Episode.key ? Episode.key(number) : String(number));
-                    var preview = episodeThumbnail(video, thumbnails);
+                    var preview = episodeThumbnail(video, thumbnails, frames);
                     if (preview) {
                         item.addClass('yani-playback-browser__episode--preview');
                         (function (previewItem) {
@@ -24863,7 +24901,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         function resolveEpisodeFrame(card, detailed) {
             if (card.yani_screenshot) return Promise.resolve(card.yani_screenshot);
             var remote = detailed && detailed.yani_remote_ids || card.yani_remote_ids || {};
-            var malId = remote.mal || remote.mal_id || remote.myanimelist;
+            var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
             var tenrai = malId && card.yani_episode_number
                 ? LampaYaniApi.episodeThumbnails(malId).then(function (images) {
                     return images[String(window.LampaYaniEpisode.normalize(card.yani_episode_number))] || '';
@@ -25557,7 +25595,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     function episodeFlagsFor(card) {
         if (!episodeFlagsEnabled() || !LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
-        var malId = remote.mal || remote.mal_id || remote.myanimelist;
+        var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
         if (!malId) return Promise.resolve({});
         return LampaYaniApi.episodeFlags(malId).catch(function () { return {}; });
     }
