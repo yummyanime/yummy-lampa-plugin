@@ -171,6 +171,7 @@
     var playerKey = playbackMenu.playerKey;
     var beginPlaybackNavigation = playbackMenu.beginPlaybackNavigation;
     var playbackReturnSnapshot = playbackMenu.playbackReturnSnapshot;
+    var finishPlaybackBrowserReturn = playbackMenu.finishPlaybackBrowserReturn;
     var clearPlaybackReturn = playbackMenu.clearPlaybackReturn;
     var restorePlaybackInteraction = playbackMenu.restorePlaybackInteraction;
     var showPlaybackSelect = playbackMenu.showPlaybackSelect;
@@ -1715,6 +1716,7 @@
         videoSourceUrl: videoSourceUrl,
         playbackReturnSnapshot: playbackReturnSnapshot,
         restorePlaybackInteraction: restorePlaybackInteraction,
+        finishPlaybackBrowserReturn: finishPlaybackBrowserReturn,
         showPlaybackSelect: showPlaybackSelect,
         showDirectPlaybackOptions: showDirectPlaybackOptions,
         rememberPlayback: rememberPlayback,

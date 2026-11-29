@@ -3850,9 +3850,12 @@ body.yani-player-open .head--simple {
 .yani-playback-browser { min-height: 100%; color: #fff; }
 .yani-playback-browser .scroll__content { min-height: 100%; }
 .yani-playback-browser__content { box-sizing: border-box; width: 100%; max-width: 92em; margin: 0 auto; padding: 2.2em 3.2em 5em; }
-.yani-playback-browser__hero { margin-bottom: 1.6em; }
+.yani-playback-browser__hero { display: flex; margin-bottom: 1.6em; align-items: center; justify-content: space-between; gap: 1.4em; }
+.yani-playback-browser__hero-copy { min-width: 0; }
 .yani-playback-browser__eyebrow { margin-bottom: .28em; color: #ef6470; font-size: .72em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .yani-playback-browser__hero h1 { overflow: hidden; margin: 0; color: #fff; font-size: 2.05em; font-weight: 700; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.yani-playback-browser__title-button { flex: 0 0 auto; padding: .72em 1em; border: .09em solid rgba(255,255,255,.14); border-radius: .72em; background: rgba(255,255,255,.075); color: rgba(255,255,255,.78); font-size: .78em; font-weight: 600; }
+.yani-playback-browser__title-button.focus { border-color: #fff; background: #fff; color: #201d27; box-shadow: 0 .45em 1.35em rgba(0,0,0,.28); transform: scale(1.045); }
 .yani-playback-browser__section { margin-top: 1.35em; }
 .yani-playback-browser__section h2 { margin: 0 0 .62em; color: rgba(255,255,255,.7); font-size: .86em; font-weight: 600; }
 .yani-playback-browser__sources, .yani-playback-browser__translations { display: flex; flex-wrap: wrap; gap: .55em; }
@@ -3891,6 +3894,7 @@ body.yani-player-open .head--simple {
 @media (max-width: 720px) {
     .yani-playback-browser__content { padding: 1.5em 1.2em 4em; }
     .yani-playback-browser__hero h1 { font-size: 1.55em; }
+    .yani-playback-browser__title-button { padding: .62em .72em; }
     .yani-playback-browser__translation { width: calc(50% - .3em); }
     .yani-playback-browser__episodes { grid-template-columns: repeat(auto-fill, minmax(7.6em, 1fr)); }
 }

@@ -13,6 +13,10 @@ assert.match(build, /src\/playback\/ui-playback-browser\.js/);
 assert.ok(build.indexOf('src/playback/ui-translation-badges.js') < build.indexOf('src/playback/ui-playback-browser.js'),
     'translation badge assets must load before the playback browser');
 assert.match(source, /LampaYaniTranslationBadges\.create\(titleText, kind\)/);
+assert.match(source, /back_to_title/);
+assert.match(source, /latestEpisode: latestEpisode/);
+assert.match(source, /last \|\| content\.find\('\.yani-playback-browser__source\.active'\)/,
+    'the new title button must not replace the selected source as the initial focus');
 assert.match(ui, /LampaYaniPlaybackBrowser\.create\(\{t: t\}\)/);
 assert.match(ui, /Lampa\.Component\.add\('yani_playback_browser', playbackBrowser\.Component\)/);
 assert.ok(menu.indexOf('openPlaybackBrowser({') < menu.indexOf('showPlaybackSelect({\n                    title: t(\'choose_voice\')'),
@@ -57,6 +61,14 @@ assert.strictEqual(badges.resolve('New Voice Team', 'voices').colors[0], badges.
 assert.strictEqual(browser.episodeProgress({watched: {end_time: 300}, duration: 1200}, null).percent, 25);
 assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).percent, 100);
 assert.strictEqual(browser.episodeProgress({number: 4, watched: {end_time: 30}, duration: 1000}, {number: 4, time: 500, duration: 1000}).percent, 50);
+context.LampaYaniEpisode = {
+    valueOf: function (video) { return video.number; },
+    number: function (value) { return Number(value); }
+};
+assert.strictEqual(browser.latestAvailableEpisode([
+    {episodes: [{number: '11'}, {number: '12'}]},
+    {episodes: [{number: '12.5'}, {number: '13', yani_unavailable: true}]}
+]), 12.5);
 
 assert.strictEqual(browser.open({card: {yani_id: 42, title: 'Test'}, voices: []}), true);
 assert.strictEqual(pushed.length, 1);

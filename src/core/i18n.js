@@ -38,6 +38,7 @@
     messages.ru.available_translations = 'Доступные переводы';
     messages.ru.voice_teams = 'Озвучка';
     messages.ru.subtitle_teams = 'Субтитры';
+    messages.ru.back_to_title = 'К карточке тайтла';
     messages.ru.schedule_has_voice = 'На эту серию уже есть озвучка';
     messages.ru.schedule_has_subtitles = 'На эту серию уже есть субтитры';
     messages.ru.translations_unknown = 'Информация о переводах пока недоступна';
@@ -55,6 +56,7 @@
     messages.en.available_translations = 'Available translations';
     messages.en.voice_teams = 'Voice teams';
     messages.en.subtitle_teams = 'Subtitles';
+    messages.en.back_to_title = 'Back to title';
     messages.en.schedule_has_voice = 'A dub is already available for this episode';
     messages.en.schedule_has_subtitles = 'Subtitles are already available for this episode';
     messages.en.translations_unknown = 'Translation information is not available yet';
@@ -865,6 +867,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.available_translations = 'Доступні переклади';
     messages.uk.voice_teams = 'Озвучення';
     messages.uk.subtitle_teams = 'Субтитри';
+    messages.uk.back_to_title = 'До картки тайтлу';
     messages.uk.schedule_has_voice = 'На цю серію вже є озвучення';
     messages.uk.schedule_has_subtitles = 'На цю серію вже є субтитри';
     messages.uk.translations_unknown = 'Інформація про переклади поки недоступна';

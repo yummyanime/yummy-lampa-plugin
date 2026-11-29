@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.8] - 2026-11-29
+
+### Fixed
+
+- Returning from playback now restores the selected episode in the source browser; finishing the latest available episode returns to the title card instead
+
+### Added
+
+- A remote-friendly button in the playback browser for returning directly to the title card
+
 ## [0.59.7] - 2026-11-29
 
 ### Added

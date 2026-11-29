@@ -49,7 +49,14 @@ const context = {
             videoData: function (video) { return video && video.data || {}; },
             normalizeVideoUrl: function (url) { return url || ''; },
             videoHost: function () { return ''; },
-            yummyTvDetailsUrl: function () { return ''; }
+            yummyTvDetailsUrl: function () { return ''; },
+            isEpisodeFinished: function (position, duration, flags) {
+                return Boolean(flags && flags.finished) || Number(duration) > 0 && Number(position) / Number(duration) >= 0.9;
+            }
+        },
+        LampaYaniEpisode: {
+            valueOf: function (video) { return video && video.number; },
+            number: function (value) { return Number(value); }
         },
         LampaYaniApi: {},
         LampaYaniAuth: {token: function () { return ''; }}
@@ -77,6 +84,7 @@ const context = {
 context.window.LampaYani = {};
 context.Lampa = context.window.Lampa;
 context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
+context.LampaYaniEpisode = context.window.LampaYaniEpisode;
 vm.runInNewContext(source, context);
 
 let shown;
@@ -129,6 +137,15 @@ assert.strictEqual(api.playbackReturnState.active, false);
 api.beginPlaybackNavigation();
 assert.strictEqual(api.playbackReturnState.active, true);
 assert.ok(api.playbackReturnState.session > 0);
+api.setPlaybackBrowserReturn({element: {}, collection: {}, latestEpisode: 12});
+assert.strictEqual(api.playbackReturnState.browser, true);
+assert.strictEqual(api.finishPlaybackBrowserReturn({selected: {number: 11, duration: 100, watched: {end_time: 100}}}), false,
+    'a finished episode before the latest one must return to the browser');
+assert.strictEqual(api.finishPlaybackBrowserReturn({selected: {number: 12, duration: 100, watched: {end_time: 50}}}), false,
+    'an unfinished latest episode must return to the browser');
+assert.strictEqual(api.finishPlaybackBrowserReturn({selected: {number: 12, duration: 100, watched: {end_time: 100}}}), true,
+    'a finished latest episode must return to the title');
+assert.strictEqual(api.playbackReturnState.browser, false);
 api.clearPlaybackReturn();
 assert.strictEqual(api.playbackReturnState.active, false);
 

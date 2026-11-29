@@ -25,6 +25,20 @@
             return utils && utils.translationLabel ? utils.translationLabel(title, voiceKind(voice)) : title;
         }
 
+        function latestAvailableEpisode(voices) {
+            var Episode = window.LampaYaniEpisode;
+            var latest = NaN;
+            (voices || []).forEach(function (voice) {
+                (voice.episodes || voice.group && voice.group.videos || []).forEach(function (video) {
+                    if (!video || video.yani_unavailable) return;
+                    var value = Episode && Episode.valueOf ? Episode.valueOf(video) : video.number || video.episode || video.index;
+                    var number = Episode && Episode.number ? Episode.number(value) : Number(String(value || '').replace(',', '.'));
+                    if (isFinite(number) && (!isFinite(latest) || number > latest)) latest = number;
+                });
+            });
+            return latest;
+        }
+
         function episodeProgress(video, playback) {
             video = video || {};
             var watched = video.watched || {};
@@ -57,6 +71,7 @@
             var selectedSource = options.selectedSource || sourceKey(voices[0]);
             var selectedVoice = options.selectedVoice || null;
             var sourceVoices = {};
+            var latestEpisode = latestAvailableEpisode(voices);
 
             voices.forEach(function (voice) {
                 var key = sourceKey(voice);
@@ -164,7 +179,8 @@
                     var item = $('<div class="yani-playback-browser__episode selector"></div>')
                         .toggleClass('disabled', Boolean(video.yani_unavailable))
                         .toggleClass('watched', progress.finished)
-                        .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume));
+                        .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume))
+                        .attr('data-episode-key', Episode && Episode.key ? Episode.key(number) : String(number));
                     item.append($('<div class="yani-playback-browser__episode-number"></div>').text(String(number)));
                     var title = String(video.yani_episode_title || '').trim();
                     if (title) item.append($('<div class="yani-playback-browser__episode-title"></div>').text(title));
@@ -177,7 +193,11 @@
                             if (options.onUnavailable) options.onUnavailable();
                             return;
                         }
-                        if (options.onEpisode) options.onEpisode(selectedVoice, video);
+                        if (options.onEpisode) options.onEpisode(selectedVoice, video, {
+                            element: item[0],
+                            collection: scroll.render(),
+                            latestEpisode: latestEpisode
+                        });
                     });
                     list.append(item);
                 });
@@ -188,8 +208,13 @@
             function render() {
                 content.empty();
                 var hero = $('<header class="yani-playback-browser__hero"></header>');
-                hero.append($('<div class="yani-playback-browser__eyebrow"></div>').text('YummyAnime'));
-                hero.append($('<h1></h1>').text(card.title || card.name || object.title || 'YummyAnime'));
+                var heroCopy = $('<div class="yani-playback-browser__hero-copy"></div>');
+                heroCopy.append($('<div class="yani-playback-browser__eyebrow"></div>').text('YummyAnime'));
+                heroCopy.append($('<h1></h1>').text(card.title || card.name || object.title || 'YummyAnime'));
+                var titleButton = $('<div class="yani-playback-browser__title-button selector"></div>').text(t('back_to_title'));
+                bindFocus(titleButton);
+                titleButton.on('hover:enter click.yaniPlaybackTitle', leaveToTitle);
+                hero.append(heroCopy, titleButton);
                 content.append(hero);
                 content.append(renderSourcePicker());
                 var voicesSection = renderVoiceSection('voices', t('voice_teams'));
@@ -197,6 +222,11 @@
                 if (voicesSection) content.append(voicesSection);
                 if (subtitlesSection) content.append(subtitlesSection);
                 content.append(renderEpisodes());
+            }
+
+            function leaveToTitle() {
+                if (options.onBack) options.onBack();
+                if (Lampa.Activity && Lampa.Activity.backward) Lampa.Activity.backward();
             }
 
             this.create = function () {
@@ -210,16 +240,13 @@
                 Lampa.Controller.add('content', {
                     toggle: function () {
                         Lampa.Controller.collectionSet(scroll.render());
-                        Lampa.Controller.collectionFocus(last || content.find('.selector')[0] || false, scroll.render());
+                        Lampa.Controller.collectionFocus(last || content.find('.yani-playback-browser__source.active')[0] || content.find('.selector')[0] || false, scroll.render());
                     },
                     left: function () { if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
                     right: function () { Navigator.move('right'); },
                     up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
                     down: function () { if (Navigator.canmove('down')) Navigator.move('down'); else scroll.wheel(280); },
-                    back: function () {
-                        if (options.onBack) options.onBack();
-                        if (Lampa.Activity && Lampa.Activity.backward) Lampa.Activity.backward();
-                    }
+                    back: leaveToTitle
                 });
                 Lampa.Controller.toggle('content');
             };
@@ -239,7 +266,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress};
+        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode};
     }
 
     window.LampaYani = window.LampaYani || {};
