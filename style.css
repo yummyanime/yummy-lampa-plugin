@@ -3923,7 +3923,7 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__episode-title { position: relative; z-index: 1; overflow: hidden; margin-top: .42em; color: rgba(255,255,255,.66); font-size: .68em; line-height: 1.28; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__episode-status { position: absolute; z-index: 1; right: .75em; top: .8em; color: rgba(255,255,255,.58); font-size: .62em; font-weight: 600; }
 .yani-playback-browser__episode.focus .yani-playback-browser__episode-title, .yani-playback-browser__episode.focus .yani-playback-browser__episode-status { color: rgba(25,24,31,.62); }
-.yani-playback-browser__episode-progress { position: absolute; right: 0; bottom: 0; left: 0; height: .28em; background: rgba(255,255,255,.09); }
+.yani-playback-browser__episode-progress { position: absolute; z-index: 2; right: 0; bottom: 0; left: 0; height: .28em; background: rgba(255,255,255,.09); }
 .yani-playback-browser__episode-progress i { display: block; width: 0; height: 100%; background: #ef6470; }
 .yani-playback-browser__episode.watched .yani-playback-browser__episode-progress i { background: #5fcc9c; }
 @media (max-width: 720px) {

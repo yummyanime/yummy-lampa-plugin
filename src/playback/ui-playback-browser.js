@@ -4,6 +4,7 @@
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
+        var getPlayback = deps.getPlayback || function () { return null; };
         var SOURCE_COLOR_CLASSES = {
             kodik: 'coral',
             vk: 'azure',
@@ -78,24 +79,38 @@
             return latest;
         }
 
-        function episodeProgress(video, playback) {
+        // Progress of one episode from every place that knows it: the video's
+        // own `watched` (YummyAnime account), the title's local history (the
+        // last position plus the finished and half-watched marks of every
+        // episode, whatever dubbing it was watched in) and Lampa's timeline of
+        // the internal player (`timeline`: {time, duration, percent}).
+        function episodeProgress(video, playback, timeline) {
             video = video || {};
             var watched = video.watched || {};
             var position = Math.max(0, Number(watched.end_time || watched.time || 0));
             var duration = Math.max(0, Number(video.duration || watched.duration || 0));
             var Episode = window.LampaYaniEpisode;
-            var same = playback && Episode && Episode.same && Episode.valueOf
-                ? Episode.same(Episode.valueOf(video), playback.number)
-                : playback && Number(video.number || video.episode || video.index) === Number(playback.number);
+            var value = Episode && Episode.valueOf ? Episode.valueOf(video) : video.number || video.episode || video.index;
+            var same = playback && Episode && Episode.same
+                ? Episode.same(value, playback.number)
+                : playback && Number(value) === Number(playback.number);
             if (same) {
                 position = Math.max(position, Number(playback.time || 0));
                 duration = Math.max(duration, Number(playback.duration || 0));
             }
             var percent = duration > 0 ? Math.max(0, Math.min(100, Math.round(position / duration * 100))) : 0;
+            if (timeline && Number(timeline.percent) > percent) {
+                percent = Math.min(100, Math.round(Number(timeline.percent)));
+                position = Math.max(position, Number(timeline.time || 0));
+                duration = Math.max(duration, Number(timeline.duration || 0));
+            }
             var finished = Boolean(watched.completed || watched.finished);
             var utils = window.LampaYaniUiUtils;
             if (!finished && utils && utils.isEpisodeFinished) finished = utils.isEpisodeFinished(position, duration, watched);
             else if (!finished) finished = percent >= 90;
+            var key = Episode && Episode.key ? Episode.key(value) : String(value);
+            if (!finished && playback && playback.finished_episodes && playback.finished_episodes[key]) finished = true;
+            if (!finished && playback && playback.half_watched_episodes && playback.half_watched_episodes[key]) percent = Math.max(percent, 50);
             return {position: position, duration: duration, percent: finished ? 100 : percent, finished: finished};
         }
 
@@ -154,6 +169,8 @@
             var thumbnails = options.episodeThumbnails || {};
             var frames = sharedFrames(voices);
             var thumbnailsLoading = false;
+            // Presses of the remote: a deferred focus must not undo one.
+            var moves = 0;
 
             voices.forEach(function (voice) {
                 var key = sourceKey(voice);
@@ -178,10 +195,38 @@
 
             if (!selectedVoice) selectedVoice = singleAvailableVoice(selectedSource);
 
-            // The scroll is height-bound (scroll.minus), so Lampa itself brings the
-            // focused element into view.
+            // How far the scroll body is moved now. Lampa sets the transform at
+            // once and animates it, so this is already the target position.
+            function scrollOffset(body) {
+                var match = /translate3d\(\s*[-\d.]+px,\s*(-?[\d.]+)px/.exec(body.style.transform || body.style.webkitTransform || '');
+                return match ? Math.max(0, -Number(match[1])) : 0;
+            }
+
+            // Scroll only as far as the focused element needs to be seen with
+            // some room around it. Centring every element (scroll.update with
+            // tocenter) shifted the whole page on each press of the remote.
+            // Element and body move together, so their distance is right even
+            // while the previous scroll is still animating.
             function keepFocusVisible(element) {
-                if (element) scroll.update($(element), true);
+                if (!element) return;
+                var viewport = scroll.render()[0];
+                var body = viewport && viewport.querySelector('.scroll__body');
+                if (!body || !element.getBoundingClientRect || !viewport.offsetHeight) {
+                    scroll.update($(element), true);
+                    return;
+                }
+                var height = viewport.offsetHeight;
+                var top = element.getBoundingClientRect().top - body.getBoundingClientRect().top;
+                var bottom = top + element.offsetHeight;
+                var current = scrollOffset(body);
+                var margin = Math.min(height * 0.25, element.offsetHeight + 32);
+                var next = current;
+                // Near the top the whole header stays in view.
+                if (bottom + margin <= height) next = 0;
+                else if (top - margin < current) next = top - margin;
+                else if (bottom + margin > current + height) next = bottom + margin - height;
+                next = Math.max(0, Math.round(next));
+                if (Math.abs(next - current) > 1) scroll.wheel(next - current);
             }
 
             function bindFocus(element) {
@@ -199,22 +244,131 @@
                 if (thumbnailsLoading || !malId || !window.LampaYaniApi || !window.LampaYaniApi.episodeThumbnails) return;
                 thumbnailsLoading = true;
                 window.LampaYaniApi.episodeThumbnails(malId).then(function (images) {
-                    var focusKey = last && $(last).attr('data-episode-key');
                     thumbnails = images || {};
-                    render();
-                    if (focusKey) focusLater('[data-episode-key="' + String(focusKey).replace(/"/g, '\\"') + '"]');
+                    // Frames are added to the cards in place: rebuilding the
+                    // page here took the focus away from wherever it was.
+                    content.find('.yani-playback-browser__episode').each(function () {
+                        var item = $(this);
+                        var preview = episodeThumbnail(item.data('yaniVideo'), thumbnails, frames);
+                        var image = item.find('.yani-playback-browser__episode-preview');
+                        if (!preview || image.attr('src') === preview) return;
+                        image.remove();
+                        addPreview(item, preview);
+                    });
                 }).catch(function () {}).then(function () { thumbnailsLoading = false; });
+            }
+
+            function addPreview(item, preview) {
+                item.addClass('yani-playback-browser__episode--preview');
+                item.prepend($('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">').attr('src', preview).on('error', function () {
+                    $(this).remove();
+                    item.removeClass('yani-playback-browser__episode--preview');
+                }));
+            }
+
+            function history() {
+                return getPlayback(card.yani_id) || options.playback || null;
+            }
+
+            // The internal player keeps each episode's position in Lampa's
+            // timeline under the hash ui-playback-launch gives it.
+            function timelineOf(video) {
+                if (!card.yani_id || !window.Lampa || !Lampa.Timeline || !Lampa.Timeline.view) return null;
+                var number = video && (video.number || video.index);
+                if (!number) return null;
+                try { return Lampa.Timeline.view('yani_' + card.yani_id + '_' + number) || null; } catch (error) { return null; }
+            }
+
+            // The resume point: the saved history may be newer than what the
+            // caller passed when the page was opened.
+            function resumePoint() {
+                var saved = history();
+                var passed = options.playback || null;
+                if (!saved) return passed;
+                if (!passed) return saved;
+                return Number(saved.updated_at || 0) >= Number(passed.updated_at || 0) ? saved : passed;
+            }
+
+            function paintProgress(item, video) {
+                var progress = episodeProgress(video, Object.assign({}, history() || {}, resumePoint() || {}), timelineOf(video));
+                item.toggleClass('watched', progress.finished);
+                var status = video.yani_unavailable ? t('source_temporarily_unavailable') : progress.finished ? t('title_watched') : progress.percent > 0 ? progress.percent + '%' : '';
+                var label = item.find('.yani-playback-browser__episode-status');
+                if (status && !label.length) label = $('<div class="yani-playback-browser__episode-status"></div>').appendTo(item);
+                if (status) label.text(status);
+                else label.remove();
+                item.find('.yani-playback-browser__episode-progress i').css('width', progress.percent + '%');
+            }
+
+            // After playback the page is shown again: show what was watched.
+            function refreshProgress() {
+                content.find('.yani-playback-browser__episode').each(function () {
+                    var item = $(this);
+                    var video = item.data('yaniVideo');
+                    if (video) paintProgress(item, video);
+                });
+            }
+
+            function resumeKey() {
+                var point = resumePoint();
+                var Episode = window.LampaYaniEpisode;
+                if (!point || point.number === undefined || point.number === null || point.number === '') return '';
+                return Episode && Episode.key ? Episode.key(point.number) : String(point.number);
+            }
+
+            // Where the remote starts: the episode last watched in the restored
+            // dubbing, else the chosen dubbing, else the chosen source.
+            function initialTarget() {
+                var key = resumeKey();
+                var episode = key && content.find('.yani-playback-browser__episode[data-episode-key="' + String(key).replace(/"/g, '\\"') + '"]')[0];
+                return episode ||
+                    content.find('.yani-playback-browser__translation.active')[0] ||
+                    content.find('.yani-playback-browser__source.active')[0] ||
+                    content.find('.selector')[0] || false;
             }
 
             function focusLater(selector) {
                 setTimeout(function () {
-                    var target = content.find(selector).filter(':visible')[0] || content.find('.selector').filter(':visible')[0];
+                    // Selectors are tried in the order given, not in page order.
+                    var target = null;
+                    String(selector).split(/\s*,\s*/).some(function (part) {
+                        target = content.find(part).filter(':visible')[0] || null;
+                        return Boolean(target);
+                    });
+                    target = target || content.find('.selector').filter(':visible')[0];
                     if (!target || !Lampa.Controller) return;
                     last = target;
                     Lampa.Controller.collectionSet(scroll.render());
                     Lampa.Controller.collectionFocus(target, scroll.render());
                     keepFocusVisible(target);
                 }, 0);
+            }
+
+            // Lampa gives the scroll its height in Layer.update. Its own call on
+            // the first toggle comes before this page is in the document, and a
+            // scroll without a height grows with the content and never moves.
+            function updateLayer() {
+                if (window.Lampa && Lampa.Layer && Lampa.Layer.update) Lampa.Layer.update(html);
+            }
+
+            function focusWhenShown(target, attempt, startMoves) {
+                if (startMoves === undefined) startMoves = moves;
+                setTimeout(function () {
+                    if (!content[0].contains(target)) return;
+                    var enabled = Lampa.Controller.enabled && Lampa.Controller.enabled();
+                    if (enabled && enabled.name !== 'content') return;
+                    var viewport = scroll.render()[0];
+                    updateLayer();
+                    if (target.offsetParent === null || !viewport || !viewport.offsetHeight) {
+                        if (attempt < 20) focusWhenShown(target, attempt + 1, startMoves);
+                        return;
+                    }
+                    // The remote already moved on: leave its focus alone.
+                    if (moves !== startMoves) return;
+                    if (!$(target).hasClass('focus')) Lampa.Controller.collectionFocus(target, scroll.render());
+                    last = target;
+                    keepFocusVisible(target);
+                }, attempt ? 100 : 50);
             }
 
             function renderSourcePicker() {
@@ -281,7 +435,7 @@
                         selectedVoice = voice;
                         if (options.onVoice) options.onVoice(voice);
                         render();
-                        focusLater('.yani-playback-browser__episode--resume, .yani-playback-browser__episode');
+                        focusLater('.yani-playback-browser__episode--resume, .yani-playback-browser__episode:not(.watched), .yani-playback-browser__episode');
                     });
                     list.append(button);
                 });
@@ -297,36 +451,26 @@
                     return section;
                 }
                 var list = $('<div class="yani-playback-browser__episodes"></div>');
-                var playback = options.playback || null;
                 var episodes = selectedVoice.episodes || selectedVoice.group && selectedVoice.group.videos || [];
                 var multipleEpisodes = episodes.length > 1;
+                var resume = resumeKey();
                 episodes.forEach(function (video) {
-                    var progress = episodeProgress(video, playback);
                     var Episode = window.LampaYaniEpisode;
                     var number = episodeNumber(video);
-                    var isResume = playback && Episode && Episode.same ? Episode.same(number, playback.number) : false;
+                    var key = Episode && Episode.key ? Episode.key(number) : String(number);
                     var item = $('<div class="yani-playback-browser__episode selector"></div>')
                         .toggleClass('disabled', Boolean(video.yani_unavailable))
-                        .toggleClass('watched', progress.finished)
                         .toggleClass('yani-playback-browser__episode--series', multipleEpisodes)
-                        .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume))
-                        .attr('data-episode-key', Episode && Episode.key ? Episode.key(number) : String(number));
+                        .toggleClass('yani-playback-browser__episode--resume', Boolean(resume) && key === resume)
+                        .attr('data-episode-key', key)
+                        .data('yaniVideo', video);
                     var preview = episodeThumbnail(video, thumbnails, frames);
-                    if (preview) {
-                        item.addClass('yani-playback-browser__episode--preview');
-                        (function (previewItem) {
-                            previewItem.append($('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">').attr('src', preview).on('error', function () {
-                                $(this).remove();
-                                previewItem.removeClass('yani-playback-browser__episode--preview');
-                            }));
-                        }(item));
-                    }
+                    if (preview) addPreview(item, preview);
                     item.append($('<div class="yani-playback-browser__episode-number"></div>').text(String(number)));
                     var title = String(video.yani_episode_title || '').trim();
                     if (title) item.append($('<div class="yani-playback-browser__episode-title"></div>').text(title));
-                    var status = video.yani_unavailable ? t('source_temporarily_unavailable') : progress.finished ? t('title_watched') : progress.percent > 0 ? progress.percent + '%' : '';
-                    if (status) item.append($('<div class="yani-playback-browser__episode-status"></div>').text(status));
-                    item.append($('<div class="yani-playback-browser__episode-progress"><i></i></div>').find('i').css('width', progress.percent + '%').end());
+                    item.append('<div class="yani-playback-browser__episode-progress"><i></i></div>');
+                    paintProgress(item, video);
                     bindFocus(item);
                     item.on('hover:enter click.yaniPlaybackEpisode', function () {
                         if (video.yani_unavailable) {
@@ -373,6 +517,7 @@
                 render();
                 scroll.append(content);
                 html.append(scroll.render());
+                updateLayer();
                 this.activity.toggle();
                 loadEpisodeThumbnails();
             };
@@ -380,13 +525,21 @@
             this.start = function () {
                 Lampa.Controller.add('content', {
                     toggle: function () {
+                        // Also the return from the player: repaint what was watched.
+                        refreshProgress();
+                        var target = last && content[0].contains(last) ? last : initialTarget();
                         Lampa.Controller.collectionSet(scroll.render());
-                        Lampa.Controller.collectionFocus(last || content.find('.yani-playback-browser__source.active')[0] || content.find('.selector')[0] || false, scroll.render());
+                        Lampa.Controller.collectionFocus(target, scroll.render());
+                        keepFocusVisible(target);
+                        // While the page is still sliding in, the target has no
+                        // layout yet: Lampa falls back to the first button and
+                        // nothing can be measured for the scroll.
+                        if (target) focusWhenShown(target, 0);
                     },
-                    left: function () { if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
-                    right: function () { Navigator.move('right'); },
-                    up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
-                    down: function () { if (Navigator.canmove('down')) Navigator.move('down'); },
+                    left: function () { moves += 1; if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
+                    right: function () { moves += 1; Navigator.move('right'); },
+                    up: function () { moves += 1; if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
+                    down: function () { moves += 1; if (Navigator.canmove('down')) Navigator.move('down'); },
                     back: leaveToTitle
                 });
                 Lampa.Controller.toggle('content');

@@ -24,9 +24,19 @@ assert.match(source, /translation-meta--primary/);
 assert.match(source, /translation-meta--secondary/);
 assert.match(source, /back_to_title/);
 assert.match(source, /latestEpisode: latestEpisode/);
-assert.match(source, /last \|\| content\.find\('\.yani-playback-browser__source\.active'\)/,
-    'the new title button must not replace the selected source as the initial focus');
-assert.match(ui, /LampaYaniPlaybackBrowser\.create\(\{t: t\}\)/);
+// The remote starts on the episode last watched, then the chosen dubbing,
+// then the chosen source - never on the "back to title" button.
+assert.match(source, /function initialTarget\(\) \{[\s\S]*?episode\[data-episode-key=[\s\S]*?translation\.active[\s\S]*?source\.active/);
+assert.match(source, /var target = last && content\[0\]\.contains\(last\) \? last : initialTarget\(\);/);
+assert.match(source, /if \(target\) focusWhenShown\(target, 0\);/,
+    'the first focus is repeated once the page has its layout');
+assert.match(source, /if \(moves !== startMoves\) return;/, 'a deferred focus never undoes a press of the remote');
+// Returning from the player repaints the progress bars.
+assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*refreshProgress\(\);/);
+// Loaded frames are added in place: a full re-render lost the focus.
+assert.ok(!/episodeThumbnails\(malId\)\.then\(function \(images\) \{[^}]*render\(\)/.test(source));
+assert.match(source, /Lampa\.Layer\.update\(html\)/, 'the scroll gets its height even when the first toggle came too early');
+assert.match(ui, /LampaYaniPlaybackBrowser\.create\(\{\s*t: t,[\s\S]*?getPlayback: function \(id\) \{ return getPlayback\(id\); \}/);
 assert.match(ui, /Lampa\.Component\.add\('yani_playback_browser', playbackBrowser\.Component\)/);
 assert.ok(menu.indexOf('openPlaybackBrowser({') < menu.indexOf('showPlaybackSelect({\n                    title: t(\'choose_voice\')'),
     'the single-screen browser must run before the legacy voice picker');
@@ -79,8 +89,12 @@ assert.match(browser.sourceColorClass('future-source'), /^yani-playback-browser_
 // A scroll without minus() grows with its content and never moves, so the
 // remote's focus walks off the screen in long translation lists.
 assert.match(source, /new Lampa\.Scroll\([^)]*\);\s*(?:\/\/[^\n]*\n\s*)*scroll\.minus\(\);/);
-assert.match(source, /function keepFocusVisible\(element\) \{\s*if \(element\) scroll\.update\(\$\(element\), true\);/);
-assert.ok(!/scroll\.wheel\(/.test(source), 'focus alone drives the scroll');
+// The page moves only as far as the focused element needs, not to centre it.
+assert.match(source, /if \(Math\.abs\(next - current\) > 1\) scroll\.wheel\(next - current\);/);
+assert.ok(!/scroll\.update\(\$\(element\), true\);\s*\}/.test(source.replace(/if \(!body[\s\S]*?return;\s*\}/, '')),
+    'focus no longer centres the page on every press');
+assert.match(css, /\.yani-playback-browser__episode-progress \{ position: absolute; z-index: 2;/,
+    'the progress bar is drawn above the preview shade');
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');
@@ -98,6 +112,14 @@ assert.strictEqual(badges.resolve('New Voice Team', 'voices').logo, '');
 assert.strictEqual(browser.episodeProgress({watched: {end_time: 300}, duration: 1200}, null).percent, 25);
 assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).percent, 100);
 assert.strictEqual(browser.episodeProgress({number: 4, watched: {end_time: 30}, duration: 1000}, {number: 4, time: 500, duration: 1000}).percent, 50);
+// Episodes finished or half watched in any dubbing, from the local history.
+const historyMarks = {number: 7, time: 10, duration: 1000, finished_episodes: {'2': true}, half_watched_episodes: {'2': true, '3': true}};
+assert.strictEqual(browser.episodeProgress({number: 2}, historyMarks).finished, true);
+assert.strictEqual(browser.episodeProgress({number: 2}, historyMarks).percent, 100);
+assert.strictEqual(browser.episodeProgress({number: 3}, historyMarks).percent, 50);
+assert.strictEqual(browser.episodeProgress({number: 5}, historyMarks).percent, 0);
+// The internal player's own timeline.
+assert.strictEqual(browser.episodeProgress({number: 5, duration: 1000}, null, {percent: 40, time: 400, duration: 1000}).percent, 40);
 assert.strictEqual(browser.episodeThumbnail({number: 4}, {'4': 'https://img.example/4.jpg'}), 'https://img.example/4.jpg');
 assert.strictEqual(browser.episodeThumbnail({number: 4, data: {thumbnail: 'https://img.example/fallback.jpg'}}, {}), 'https://img.example/fallback.jpg');
 // Another source's frame of the same episode fills in when MyAnimeList has none.

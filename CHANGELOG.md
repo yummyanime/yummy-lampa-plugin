@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.7] - 2026-11-30
+
+### Fixed
+
+- Playback browser: the page scrolls only as far as the remote's focus needs instead of re-centring on every press; it opens on the last watched episode of the restored source and dubbing; progress bars show episodes finished or half watched in any dubbing and progress from Lampa's internal player, above the preview shade, and refresh after playback; loading episode frames no longer takes the focus away
+
 ## [0.60.6] - 2026-11-30
 
 ### Changed

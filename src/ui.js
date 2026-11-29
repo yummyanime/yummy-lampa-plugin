@@ -113,7 +113,11 @@
         });
     }
 
-    var playbackBrowser = LampaYaniPlaybackBrowser.create({t: t});
+    var playbackBrowser = LampaYaniPlaybackBrowser.create({
+        t: t,
+        // The history is read fresh on every refresh: playback writes it.
+        getPlayback: function (id) { return getPlayback(id); }
+    });
 
     var playbackMenu = LampaYaniPlaybackMenu.create({
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
