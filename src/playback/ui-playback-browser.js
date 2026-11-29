@@ -119,13 +119,17 @@
                 var list = $('<div class="yani-playback-browser__translations"></div>');
                 available.forEach(function (voice, index) {
                     var active = selectedVoice === voice;
+                    var titleText = voiceTitle(voice) || title;
                     var button = $('<div class="yani-playback-browser__translation selector"></div>')
                         .toggleClass('active', active)
                         .toggleClass('disabled', Boolean(voice.unavailable))
                         .attr('data-voice-index', String(voices.indexOf(voice)));
-                    button.append($('<strong></strong>').text(voiceTitle(voice) || title));
+                    var heading = $('<div class="yani-playback-browser__translation-heading"></div>');
+                    if (window.LampaYaniTranslationBadges) heading.append(window.LampaYaniTranslationBadges.create(titleText, kind));
+                    heading.append($('<strong></strong>').text(titleText));
+                    button.append(heading);
                     var meta = [voice.subtitle, voice.episodeCount ? voice.episodeCount + ' ' + t('episodes_short') : ''].filter(Boolean).join(' · ');
-                    if (meta) button.append($('<span></span>').text(meta));
+                    if (meta) button.append($('<span class="yani-playback-browser__translation-meta"></span>').text(meta));
                     bindFocus(button);
                     button.on('hover:enter click.yaniPlaybackVoice', function () {
                         if (voice.unavailable) {

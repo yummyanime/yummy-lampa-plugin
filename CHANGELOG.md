@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.7] - 2026-11-29
+
+### Added
+
+- Local vector badges for popular dubbing and subtitle teams in the playback browser, with alias matching and generated initials for every unknown team
+
 ## [0.59.6] - 2026-11-29
 
 ### Added

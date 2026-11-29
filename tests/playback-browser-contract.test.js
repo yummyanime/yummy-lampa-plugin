@@ -3,12 +3,16 @@ const fs = require('fs');
 const vm = require('vm');
 
 const source = fs.readFileSync('src/playback/ui-playback-browser.js', 'utf8');
+const badgesSource = fs.readFileSync('src/playback/ui-translation-badges.js', 'utf8');
 const menu = fs.readFileSync('src/playback/ui-playback-menu.js', 'utf8');
 const build = fs.readFileSync('build.js', 'utf8');
 const ui = fs.readFileSync('src/ui.js', 'utf8');
 const css = fs.readFileSync('style.css', 'utf8');
 
 assert.match(build, /src\/playback\/ui-playback-browser\.js/);
+assert.ok(build.indexOf('src/playback/ui-translation-badges.js') < build.indexOf('src/playback/ui-playback-browser.js'),
+    'translation badge assets must load before the playback browser');
+assert.match(source, /LampaYaniTranslationBadges\.create\(titleText, kind\)/);
 assert.match(ui, /LampaYaniPlaybackBrowser\.create\(\{t: t\}\)/);
 assert.match(ui, /Lampa\.Component\.add\('yani_playback_browser', playbackBrowser\.Component\)/);
 assert.ok(menu.indexOf('openPlaybackBrowser({') < menu.indexOf('showPlaybackSelect({\n                    title: t(\'choose_voice\')'),
@@ -39,8 +43,16 @@ const context = {
     encodeURIComponent: encodeURIComponent
 };
 context.window = context;
+vm.runInNewContext(badgesSource, context);
 vm.runInNewContext(source, context);
 const browser = context.LampaYaniPlaybackBrowser.create({t: function (key) { return key; }});
+const badges = context.LampaYaniTranslationBadges;
+
+assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
+assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');
+assert.strictEqual(badges.resolve('FSG YakuSub Studio', 'subtitles').id, 'yakusub');
+assert.strictEqual(badges.resolve('New Voice Team', 'voices').initials, 'NV');
+assert.strictEqual(badges.resolve('New Voice Team', 'voices').colors[0], badges.resolve('New Voice Team', 'voices').colors[0]);
 
 assert.strictEqual(browser.episodeProgress({watched: {end_time: 300}, duration: 1200}, null).percent, 25);
 assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).percent, 100);

@@ -3858,16 +3858,23 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__sources, .yani-playback-browser__translations { display: flex; flex-wrap: wrap; gap: .55em; }
 .yani-playback-browser__source, .yani-playback-browser__translation { box-sizing: border-box; min-height: 3.1em; padding: .68em .9em; border: .09em solid rgba(255,255,255,.13); border-radius: .72em; background: rgba(255,255,255,.075); transition: transform .16s ease, background .16s ease, border-color .16s ease; }
 .yani-playback-browser__source { display: flex; align-items: center; gap: .65em; min-width: 7.4em; }
-.yani-playback-browser__source strong, .yani-playback-browser__translation strong { display: block; font-size: .9em; font-weight: 600; }
+.yani-playback-browser__source strong, .yani-playback-browser__translation strong { display: block; overflow: hidden; font-size: .9em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__source span { display: inline-flex; min-width: 1.45em; height: 1.45em; align-items: center; justify-content: center; border-radius: 99em; background: rgba(255,255,255,.11); color: rgba(255,255,255,.68); font-size: .68em; }
 .yani-playback-browser__source.active { border-color: rgba(239,100,112,.8); background: rgba(239,100,112,.18); }
 .yani-playback-browser__translation { width: min(18em, calc(33.333% - .4em)); min-width: 10em; }
-.yani-playback-browser__translation span { display: block; overflow: hidden; margin-top: .24em; color: rgba(255,255,255,.52); font-size: .67em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.yani-playback-browser__translation-heading { display: flex; min-width: 0; align-items: center; gap: .62em; }
+.yani-playback-browser__translation-heading strong { min-width: 0; }
+.yani-translation-badge { position: relative; display: inline-flex; width: 2.25em; height: 2.25em; flex: 0 0 2.25em; overflow: hidden; align-items: center; justify-content: center; border: .08em solid rgba(255,255,255,.2); border-radius: .62em; box-shadow: inset 0 .08em 0 rgba(255,255,255,.18), 0 .16em .5em rgba(0,0,0,.2); color: #fff; }
+.yani-translation-badge svg { position: absolute; width: 78%; height: 78%; opacity: .34; fill: currentColor; }
+.yani-translation-badge b { position: relative; font-size: .63em; font-weight: 800; letter-spacing: -.04em; line-height: 1; text-shadow: 0 .08em .18em rgba(0,0,0,.45); }
+.yani-translation-badge--fallback { border-radius: 50%; }
+.yani-translation-badge--fallback svg { opacity: .2; }
+.yani-playback-browser__translation-meta { display: block; overflow: hidden; margin-top: .24em; color: rgba(255,255,255,.52); font-size: .67em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__translation.active { border-color: rgba(145,217,255,.85); background: rgba(86,174,221,.2); }
 .yani-playback-browser__section--translations + .yani-playback-browser__section--translations .yani-playback-browser__translation.active { border-color: rgba(211,175,255,.9); background: rgba(170,116,225,.2); }
 .yani-playback-browser__source.focus, .yani-playback-browser__translation.focus, .yani-playback-browser__episode.focus { border-color: #fff; background: #fff; color: #201d27; transform: scale(1.045); box-shadow: 0 .45em 1.35em rgba(0,0,0,.28); }
 .yani-playback-browser__source.focus span { background: rgba(25,24,31,.1); color: rgba(25,24,31,.7); }
-.yani-playback-browser__translation.focus span { color: rgba(25,24,31,.62); }
+.yani-playback-browser__translation.focus .yani-playback-browser__translation-meta { color: rgba(25,24,31,.62); }
 .yani-playback-browser .disabled { opacity: .42; }
 .yani-playback-browser__hint { padding: 1.1em; border: .08em dashed rgba(255,255,255,.14); border-radius: .7em; color: rgba(255,255,255,.48); font-size: .8em; }
 .yani-playback-browser__episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4em, 1fr)); gap: .7em; }
