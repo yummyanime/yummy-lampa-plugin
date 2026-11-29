@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.6] - 2026-11-30
+
+### Changed
+
+- Episode preview cards to make frames more visible, including while focused
+
+### Fixed
+
+- Playback browser selects the only available dubbing or subtitle track for a source, so its episodes can be opened
+
 ## [0.60.5] - 2026-11-29
 
 ### Added

@@ -13,6 +13,15 @@ assert.match(build, /src\/playback\/ui-playback-browser\.js/);
 assert.ok(build.indexOf('src/playback/ui-translation-badges.js') < build.indexOf('src/playback/ui-playback-browser.js'),
     'translation badge assets must load before the playback browser');
 assert.match(source, /LampaYaniTranslationBadges\.create\(titleText, kind\)/);
+assert.match(badgesSource, /yani_translation_team_badges/);
+assert.match(badgesSource, /function enabled\(\)/);
+assert.match(source, /function voiceMeta\(voice\)/);
+assert.match(source, /function singleAvailableVoice\(source\)/,
+    'a source with one selectable translation must select it automatically');
+assert.match(source, /selectedVoice = singleAvailableVoice\(key\)/,
+    'changing source must keep its sole translation selectable');
+assert.match(source, /translation-meta--primary/);
+assert.match(source, /translation-meta--secondary/);
 assert.match(source, /back_to_title/);
 assert.match(source, /latestEpisode: latestEpisode/);
 assert.match(source, /last \|\| content\.find\('\.yani-playback-browser__source\.active'\)/,
@@ -32,6 +41,12 @@ assert.match(css, /\.yani-playback-browser__episodes/);
 assert.match(css, /\.yani-playback-browser__episode-progress/);
 assert.match(css, /\.yani-playback-browser__episode--series/);
 assert.match(css, /\.yani-playback-browser__episode-preview/);
+assert.match(css, /episode\.focus \.yani-playback-browser__episode-preview \{ opacity: \.46;/,
+    'episode preview must remain visible while the card has focus');
+assert.match(css, /\.yani-playback-browser__translation-meta--primary/);
+assert.match(css, /\.yani-playback-browser__translation-meta--secondary/);
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /yani_translation_team_badges/);
+assert.match(fs.readFileSync('src/core/i18n.js', 'utf8'), /translation_team_badges_description/);
 assert.match(source, /LampaYaniApi\.episodeThumbnails/);
 
 const pushed = [];
@@ -73,6 +88,8 @@ assert.strictEqual(badges.resolve('AniLiberty', 'voices').id, 'aniliberty');
 assert.strictEqual(badges.resolve('AnimeVostorg', 'voices').id, 'animevost');
 assert.strictEqual(badges.resolve('AniBaza', 'voices').id, 'anibaza');
 assert.match(badges.resolve('AniJoy', 'voices').logo, /^data:image\/png;base64,/);
+assert.match(badges.resolve('FumoDub', 'voices').logo, /^data:image\/webp;base64,/);
+assert.strictEqual(badges.resolve('SHIZA Project', 'voices').id, 'shiza-project');
 assert.strictEqual(badges.resolve('FSG YakuSub Studio', 'subtitles').id, 'yakusub');
 assert.strictEqual(badges.resolve('New Voice Team', 'voices').initials, 'NV');
 assert.strictEqual(badges.resolve('New Voice Team', 'voices').colors[0], badges.resolve('New Voice Team', 'voices').colors[0]);

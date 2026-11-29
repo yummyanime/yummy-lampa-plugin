@@ -49,6 +49,21 @@
             return utils && utils.translationLabel ? utils.translationLabel(title, voiceKind(voice)) : title;
         }
 
+        // The legacy picker stores every property in one subtitle. The browser
+        // has room for two concise rows, so a long host must not hide the
+        // useful latest-episode status.
+        function voiceMeta(voice) {
+            var group = voice && voice.group || {};
+            var count = Number(voice && voice.episodeCount || group.episodeCount || group.videos && group.videos.length || 0);
+            var primary = [group.quality, group.source].filter(Boolean).join(' · ');
+            var secondary = [
+                group.latestEpisode ? t('latest_episode') + ': ' + group.latestEpisode : '',
+                count ? count + ' ' + t('episodes_short') : '',
+                voice && voice.unavailable ? t('source_temporarily_unavailable') : ''
+            ].filter(Boolean).join(' · ');
+            return {primary: primary, secondary: secondary};
+        }
+
         function latestAvailableEpisode(voices) {
             var Episode = window.LampaYaniEpisode;
             var latest = NaN;
@@ -148,6 +163,21 @@
 
             if (selectedVoice) sourceVoices[sourceKey(selectedVoice)] && (selectedSource = sourceKey(selectedVoice));
 
+            // A source can expose one usable dubbing (or one subtitle track).
+            // It should behave as an already selected option: otherwise the
+            // source switch clears it and leaves its episodes inaccessible by
+            // remote until an invisible extra selection is made.
+            function singleAvailableVoice(source) {
+                var available = (sourceVoices[source] || []).filter(function (voice) { return !voice.unavailable; });
+                var dubs = available.filter(function (voice) { return voiceKind(voice) === 'voices'; });
+                var subtitles = available.filter(function (voice) { return voiceKind(voice) === 'subtitles'; });
+                if (dubs.length === 1) return dubs[0];
+                if (!dubs.length && subtitles.length === 1) return subtitles[0];
+                return null;
+            }
+
+            if (!selectedVoice) selectedVoice = singleAvailableVoice(selectedSource);
+
             // The scroll is height-bound (scroll.minus), so Lampa itself brings the
             // focused element into view.
             function keepFocusVisible(element) {
@@ -201,9 +231,12 @@
                         .append($('<span></span>').text(String(sourceVoices[key].length)));
                     bindFocus(button);
                     button.on('hover:enter click.yaniPlaybackSource', function () {
-                        if (selectedSource === key) return;
+                        if (selectedSource === key) {
+                            if (!selectedVoice) selectedVoice = singleAvailableVoice(key);
+                            return;
+                        }
                         selectedSource = key;
-                        selectedVoice = null;
+                        selectedVoice = singleAvailableVoice(key);
                         render();
                         focusLater('[data-source="' + key.replace(/"/g, '\\"') + '"]');
                     });
@@ -227,11 +260,18 @@
                         .toggleClass('disabled', Boolean(voice.unavailable))
                         .attr('data-voice-index', String(voices.indexOf(voice)));
                     var heading = $('<div class="yani-playback-browser__translation-heading"></div>');
-                    if (window.LampaYaniTranslationBadges) heading.append(window.LampaYaniTranslationBadges.create(titleText, kind));
+                    if (window.LampaYaniTranslationBadges) {
+                        var badge = window.LampaYaniTranslationBadges.create(titleText, kind);
+                        if (badge) heading.append(badge);
+                    }
                     heading.append($('<strong></strong>').text(titleText));
                     button.append(heading);
-                    var meta = [voice.subtitle, voice.episodeCount ? voice.episodeCount + ' ' + t('episodes_short') : ''].filter(Boolean).join(' · ');
-                    if (meta) button.append($('<span class="yani-playback-browser__translation-meta"></span>').text(meta));
+                    var meta = voiceMeta(voice);
+                    // Keep a non-browser caller usable even if it did not pass
+                    // the normalized group fields.
+                    if (!meta.primary && !meta.secondary && voice.subtitle) meta.primary = voice.subtitle;
+                    if (meta.primary) button.append($('<span class="yani-playback-browser__translation-meta yani-playback-browser__translation-meta--primary"></span>').text(meta.primary));
+                    if (meta.secondary) button.append($('<span class="yani-playback-browser__translation-meta yani-playback-browser__translation-meta--secondary"></span>').text(meta.secondary));
                     bindFocus(button);
                     button.on('hover:enter click.yaniPlaybackVoice', function () {
                         if (voice.unavailable) {

@@ -120,6 +120,11 @@
                 param: {name: 'yani_episode_flags', type: 'trigger', default: true},
                 field: {name: t('episode_flags'), description: t('episode_flags_description')}
             });
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_translation_team_badges', type: 'trigger', default: true},
+                field: {name: t('translation_team_badges'), description: t('translation_team_badges_description')}
+            });
 
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_playback_title', t('settings_playback_section'), 'playback'));
 
