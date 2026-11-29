@@ -61,6 +61,11 @@ assert.strictEqual(browser.sourceColorClass('vk'), 'yani-playback-browser__sourc
 assert.strictEqual(browser.sourceColorClass('kodik'), 'yani-playback-browser__source--coral');
 assert.strictEqual(browser.sourceColorClass('future-source'), browser.sourceColorClass('future-source'));
 assert.match(browser.sourceColorClass('future-source'), /^yani-playback-browser__source--tone-[0-7]$/);
+assert.strictEqual(browser.focusScrollDelta({top: 680, bottom: 760}, {top: 0, bottom: 720}, 30), 70);
+assert.strictEqual(browser.focusScrollDelta({top: 10, bottom: 90}, {top: 0, bottom: 720}, 30), -20);
+assert.strictEqual(browser.focusScrollDelta({top: 100, bottom: 180}, {top: 0, bottom: 720}, 30), 0);
+assert.match(source, /keepCurrentFocusVisible\(\)/);
+assert.match(source, /if \(delta\) scroll\.wheel\(delta\)/);
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');

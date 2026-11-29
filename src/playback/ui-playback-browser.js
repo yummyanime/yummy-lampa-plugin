@@ -97,6 +97,14 @@
             return thumbnails && thumbnails[String(normalized)] || video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
         }
 
+        function focusScrollDelta(elementRect, viewportRect, padding) {
+            padding = Math.max(0, Number(padding) || 0);
+            if (!elementRect || !viewportRect) return 0;
+            if (elementRect.bottom > viewportRect.bottom - padding) return elementRect.bottom - viewportRect.bottom + padding;
+            if (elementRect.top < viewportRect.top + padding) return elementRect.top - viewportRect.top - padding;
+            return 0;
+        }
+
         function Component(object) {
             var options = object.playbackBrowser || {};
             var card = options.card || {};
@@ -120,11 +128,38 @@
 
             if (selectedVoice) sourceVoices[sourceKey(selectedVoice)] && (selectedSource = sourceKey(selectedVoice));
 
+            function keepFocusVisible(element) {
+                if (!element) return;
+                scroll.update($(element), true);
+                setTimeout(function () {
+                    if (!element.getBoundingClientRect || !scroll.render || !scroll.wheel) return;
+                    var viewport = scroll.render()[0];
+                    if (!viewport || !viewport.getBoundingClientRect) return;
+                    var elementRect = element.getBoundingClientRect();
+                    var viewportRect = viewport.getBoundingClientRect();
+                    var screenHeight = Number(window.innerHeight || document.documentElement && document.documentElement.clientHeight || viewportRect.bottom);
+                    var visibleViewport = {
+                        top: Math.max(0, viewportRect.top),
+                        bottom: Math.min(screenHeight, viewportRect.bottom)
+                    };
+                    var padding = Math.max(24, Math.min(80, Number(elementRect.height || 0) * 0.75));
+                    var delta = focusScrollDelta(elementRect, visibleViewport, padding);
+                    if (delta) scroll.wheel(delta);
+                }, 80);
+            }
+
+            function keepCurrentFocusVisible() {
+                setTimeout(function () {
+                    var focused = content.find('.selector.focus').filter(':visible')[0] || last;
+                    if (focused) keepFocusVisible(focused);
+                }, 0);
+            }
+
             function bindFocus(element) {
                 element.on('hover:focus', function (event) {
                     last = event.currentTarget || event.target;
                     $(last).addClass('focus');
-                    scroll.update($(last), true);
+                    keepFocusVisible(last);
                 });
                 element.on('hover:blur', function (event) { $(event.currentTarget || event.target).removeClass('focus'); });
             }
@@ -149,7 +184,7 @@
                     last = target;
                     Lampa.Controller.collectionSet(scroll.render());
                     Lampa.Controller.collectionFocus(target, scroll.render());
-                    scroll.update($(target), true);
+                    keepFocusVisible(target);
                 }, 0);
             }
 
@@ -311,8 +346,18 @@
                     },
                     left: function () { if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
                     right: function () { Navigator.move('right'); },
-                    up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
-                    down: function () { if (Navigator.canmove('down')) Navigator.move('down'); else scroll.wheel(280); },
+                    up: function () {
+                        if (Navigator.canmove('up')) {
+                            Navigator.move('up');
+                            keepCurrentFocusVisible();
+                        } else Lampa.Controller.toggle('head');
+                    },
+                    down: function () {
+                        if (Navigator.canmove('down')) {
+                            Navigator.move('down');
+                            keepCurrentFocusVisible();
+                        } else scroll.wheel(280);
+                    },
                     back: leaveToTitle
                 });
                 Lampa.Controller.toggle('content');
@@ -333,7 +378,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, sourceColorClass: sourceColorClass, focusScrollDelta: focusScrollDelta};
     }
 
     window.LampaYani = window.LampaYani || {};

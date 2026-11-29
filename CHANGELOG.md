@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.1] - 2026-11-29
+
+### Fixed
+
+- TV focus scrolling in long dubbing and subtitle grids
+
 ## [0.60.0] - 2026-11-29
 
 ### Changed
