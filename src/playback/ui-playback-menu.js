@@ -40,6 +40,8 @@
         var externalPlayerKind = deps.externalPlayerKind || function () { return 'android'; };
         var isPlaybackSourceEnabled = deps.isPlaybackSourceEnabled || function () { return true; };
         var playbackSourceId = deps.playbackSourceId || function () { return ''; };
+        var playbackSourceLabel = deps.playbackSourceLabel || function (sourceId) { return sourceId; };
+        var openPlaybackBrowser = deps.openPlaybackBrowser || function () { return false; };
         var openExternalPlayer = deps.openExternalPlayer || function () { return false; };
         var playInternalPlayer = deps.playInternalPlayer || function () { return false; };
         var yummyTvEnabled = deps.yummyTvEnabled || function () { return false; };
@@ -410,6 +412,42 @@
             return groups;
         }
 
+        function browserEpisodes(group) {
+            var Episode = window.LampaYaniEpisode;
+            function valueOf(video) {
+                return Episode && Episode.valueOf
+                    ? Episode.valueOf(video)
+                    : String(video && (video.number || video.episode || video.index) || '').trim();
+            }
+            function numberOf(video) {
+                return Episode && Episode.number
+                    ? Episode.number(valueOf(video))
+                    : Number(String(valueOf(video)).replace(',', '.'));
+            }
+            var videos = (group && group.videos || []).slice().sort(function (a, b) {
+                if (videoTemporarilyUnavailable(a) !== videoTemporarilyUnavailable(b)) return videoTemporarilyUnavailable(a) ? 1 : -1;
+                var numberA = numberOf(a);
+                var numberB = numberOf(b);
+                if (isFinite(numberA) && isFinite(numberB) && numberA !== numberB) return numberA - numberB;
+                if (isFinite(numberA) !== isFinite(numberB)) return isFinite(numberA) ? -1 : 1;
+                if (!allohaIframeEnabled()) {
+                    var playableA = videoPlaybackPriority(a, group);
+                    var playableB = videoPlaybackPriority(b, group);
+                    if (playableA !== playableB) return playableB - playableA;
+                }
+                return Number(a.index || 0) - Number(b.index || 0);
+            });
+            if (Episode && Episode.key && Episode.valueOf) return uniqueEpisodes(videos);
+            var seen = {};
+            return videos.filter(function (video, index) {
+                var value = valueOf(video);
+                var key = value ? String(value).replace(',', '.').replace(/^0+(?=\d)/, '') : 'video:' + String(video && (video.video_id || video.id) || index);
+                if (seen[key]) return false;
+                seen[key] = true;
+                return true;
+            });
+        }
+
         function openVideos(card, resume) {
             beginPlaybackNavigation();
             if (!card || !card.yani_id) {
@@ -496,12 +534,39 @@
                     }
                 }
 
+                var selectedVoice = markLastWatchedVoice(voices, card);
+                voices.forEach(function (voice) {
+                    var sourceId = playbackSourceId(voice.group);
+                    voice.sourceId = sourceId || String(voice.group.player || voice.group.source || 'other').toLowerCase();
+                    voice.sourceTitle = playbackSourceLabel(sourceId) || voice.group.player || voice.group.source || voice.sourceId;
+                    voice.kind = window.LampaYaniUiUtils && LampaYaniUiUtils.translationKind
+                        ? LampaYaniUiUtils.translationKind(voice.group.title)
+                        : 'voices';
+                    voice.episodeCount = voice.group.episodeCount;
+                    voice.episodes = browserEpisodes(voice.group);
+                });
+                if (openPlaybackBrowser({
+                    card: card,
+                    voices: voices,
+                    selectedVoice: selectedVoice >= 0 ? voices[selectedVoice] : null,
+                    selectedSource: selectedVoice >= 0 ? voices[selectedVoice].sourceId : voices[0].sourceId,
+                    playback: card.yani_resume || getPlayback(card.yani_id),
+                    onVoice: function (item) {
+                        rememberPlayer(item.group);
+                        enrichEpisodeTitles(card, item.group);
+                    },
+                    onEpisode: function (item, video) {
+                        rememberPlayer(item.group);
+                        launchVideo(card, item.group, item.episodes, applySavedPlaybackPosition(card, video));
+                    },
+                    onUnavailable: unavailableNotice,
+                    onBack: clearPlaybackReturn
+                })) return;
                 if (voices.length === 1 && !voices[0].unavailable) {
                     rememberPlayer(voices[0].group);
                     enrichEpisodeTitles(card, voices[0].group);
                     return chooseEpisode(card, voices[0].group, videos);
                 }
-                var selectedVoice = markLastWatchedVoice(voices, card);
                 showPlaybackSelect({
                     title: t('choose_voice'),
                     items: voices,

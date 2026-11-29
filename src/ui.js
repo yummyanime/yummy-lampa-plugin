@@ -113,6 +113,8 @@
         });
     }
 
+    var playbackBrowser = LampaYaniPlaybackBrowser.create({t: t});
+
     var playbackMenu = LampaYaniPlaybackMenu.create({
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
         t: t,
@@ -144,6 +146,8 @@
         externalPlayerKind: function () { return isWebOsPlatform() ? 'webos' : 'android'; },
         isPlaybackSourceEnabled: function (sourceId) { return isPlaybackSourceEnabled(sourceId); },
         playbackSourceId: function (group) { return playbackSourceId(group); },
+        playbackSourceLabel: function (sourceId) { return playbackSourceLabel(sourceId); },
+        openPlaybackBrowser: function (options) { return playbackBrowser.open(options); },
         openExternalPlayer: function (current, playlist, card) { return openExternalPlayer(current, playlist, card); },
         playInternalPlayer: function (current, playlist) { return playInternalPlayer(current, playlist); },
         yummyTvEnabled: function () { return yummyTvEnabled(); },
@@ -440,6 +444,7 @@
 
             Lampa.Component.add('yani_status', StatusDashboard);
             Lampa.Component.add('yani_player', IframePlayer);
+            Lampa.Component.add('yani_playback_browser', playbackBrowser.Component);
 
             installUndefinedTmdbGuard();
             installFullRating();

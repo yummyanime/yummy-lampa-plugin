@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.6] - 2026-11-29
+
+### Added
+
+- A single playback browser that filters sources by platform and settings, separates dubbing from subtitles, and shows episodes with watch progress on the same screen
+
 ## [0.59.5] - 2026-11-29
 
 ### Fixed
