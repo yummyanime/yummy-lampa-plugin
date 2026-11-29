@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.2] - 2026-11-29
+
+### Fixed
+
+- The playback page with many translations (e.g. 44 CVH dubbings) now scrolls after the remote's focus instead of letting it leave the screen
+
 ## [0.60.1] - 2026-11-29
 
 ### Fixed
