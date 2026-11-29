@@ -25,6 +25,8 @@ assert.match(menu, /voice\.sourceId = sourceId/);
 assert.match(menu, /voice\.kind = window\.LampaYaniUiUtils/);
 assert.match(menu, /voice\.episodes = browserEpisodes\(voice\.group\)/);
 assert.match(css, /\.yani-playback-browser__sources/);
+assert.match(css, /--yani-source-color/);
+assert.match(css, /\.yani-playback-browser__source--azure/);
 assert.match(css, /\.yani-playback-browser__translations/);
 assert.match(css, /\.yani-playback-browser__episodes/);
 assert.match(css, /\.yani-playback-browser__episode-progress/);
@@ -54,6 +56,11 @@ vm.runInNewContext(badgesSource, context);
 vm.runInNewContext(source, context);
 const browser = context.LampaYaniPlaybackBrowser.create({t: function (key) { return key; }});
 const badges = context.LampaYaniTranslationBadges;
+
+assert.strictEqual(browser.sourceColorClass('vk'), 'yani-playback-browser__source--azure');
+assert.strictEqual(browser.sourceColorClass('kodik'), 'yani-playback-browser__source--coral');
+assert.strictEqual(browser.sourceColorClass('future-source'), browser.sourceColorClass('future-source'));
+assert.match(browser.sourceColorClass('future-source'), /^yani-playback-browser__source--tone-[0-7]$/);
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');

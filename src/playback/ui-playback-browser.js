@@ -4,6 +4,22 @@
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
+        var SOURCE_COLOR_CLASSES = {
+            kodik: 'coral',
+            vk: 'azure',
+            alloha: 'orange',
+            cvh: 'violet',
+            sibnet: 'emerald',
+            aksor: 'gold',
+            aniliberty: 'red',
+            animevost: 'cyan',
+            anidub: 'tangerine',
+            amedia: 'magenta',
+            sameband: 'indigo',
+            animebesst: 'green',
+            animeon: 'blue'
+        };
+        var FALLBACK_COLOR_COUNT = 8;
 
         function sourceKey(voice) {
             return String(voice && (voice.sourceId || voice.sourceTitle) || 'other');
@@ -11,6 +27,14 @@
 
         function sourceTitle(voice) {
             return String(voice && (voice.sourceTitle || voice.sourceId) || t('player'));
+        }
+
+        function sourceColorClass(value) {
+            var key = String(value || 'other').toLowerCase();
+            if (SOURCE_COLOR_CLASSES[key]) return 'yani-playback-browser__source--' + SOURCE_COLOR_CLASSES[key];
+            var hash = 0;
+            for (var index = 0; index < key.length; index += 1) hash = ((hash << 5) - hash + key.charCodeAt(index)) | 0;
+            return 'yani-playback-browser__source--tone-' + Math.abs(hash % FALLBACK_COLOR_COUNT);
         }
 
         function voiceKind(voice) {
@@ -136,6 +160,7 @@
                 Object.keys(sourceVoices).forEach(function (key) {
                     var representative = sourceVoices[key][0];
                     var button = $('<div class="yani-playback-browser__source selector"></div>')
+                        .addClass(sourceColorClass(key))
                         .toggleClass('active', key === selectedSource)
                         .attr('data-source', key)
                         .append($('<strong></strong>').text(sourceTitle(representative)))
@@ -308,7 +333,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail};
+        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};
