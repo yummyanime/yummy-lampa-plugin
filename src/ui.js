@@ -1144,7 +1144,7 @@
         function resolveEpisodeFrame(card, detailed) {
             if (card.yani_screenshot) return Promise.resolve(card.yani_screenshot);
             var remote = detailed && detailed.yani_remote_ids || card.yani_remote_ids || {};
-            var malId = remote.mal || remote.mal_id || remote.myanimelist;
+            var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
             var tenrai = malId && card.yani_episode_number
                 ? LampaYaniApi.episodeThumbnails(malId).then(function (images) {
                     return images[String(window.LampaYaniEpisode.normalize(card.yani_episode_number))] || '';
@@ -1838,7 +1838,7 @@
     function episodeFlagsFor(card) {
         if (!episodeFlagsEnabled() || !LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
-        var malId = remote.mal || remote.mal_id || remote.myanimelist;
+        var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
         if (!malId) return Promise.resolve({});
         return LampaYaniApi.episodeFlags(malId).catch(function () { return {}; });
     }

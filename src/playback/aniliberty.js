@@ -16,7 +16,18 @@
     var PLAYER = 'AniLiberty';
     var DUBBING = 'AniLibria';
     var CACHE_TTL = 10 * 60 * 1000;
+    // Episode previews are site-relative paths on the AniLiberty host.
+    var IMAGE_HOST = 'https://aniliberty.top';
     var cache = {};
+
+    // A frame of the episode, as a JPEG thumbnail: older TVs lack WebP.
+    function previewUrl(episode) {
+        var preview = episode && episode.preview || {};
+        var path = preview.thumbnail || preview.preview || preview.src || '';
+        if (typeof path !== 'string' || !path) return '';
+        if (/^https?:\/\//i.test(path)) return path;
+        return path.charAt(0) === '/' ? IMAGE_HOST + path : '';
+    }
 
     function positive(value) {
         var number = Number(value);
@@ -104,7 +115,9 @@
             var ending = mark(episode.ending);
             if (opening) skips.opening = opening;
             if (ending) skips.ending = ending;
+            var screenshot = previewUrl(episode);
             videos.push({
+                screenshot: screenshot || undefined,
                 video_id: '',
                 number: String(number),
                 index: number,

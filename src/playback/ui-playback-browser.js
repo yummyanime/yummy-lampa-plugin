@@ -89,12 +89,36 @@
             return Episode && Episode.valueOf ? Episode.valueOf(video) : video && (video.number || video.episode || video.index) || '?';
         }
 
-        function episodeThumbnail(video, thumbnails) {
+        function episodeKey(video) {
             var Episode = window.LampaYaniEpisode;
             var number = episodeNumber(video);
-            var normalized = Episode && Episode.normalize ? Episode.normalize(number) : String(number);
+            return String(Episode && Episode.normalize ? Episode.normalize(number) : number);
+        }
+
+        function ownFrame(video) {
             var data = video && video.data || {};
-            return thumbnails && thumbnails[String(normalized)] || video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
+            return video && (video.screenshot || video.thumbnail || video.preview) || data.screenshot || data.thumbnail || data.preview || '';
+        }
+
+        // Frames any source knows (AniLiberty publishes one per episode), keyed
+        // by episode number: a frame of episode 3 suits every dubbing of it.
+        function sharedFrames(voices) {
+            var frames = {};
+            (voices || []).forEach(function (voice) {
+                (voice && (voice.episodes || voice.group && voice.group.videos) || []).forEach(function (video) {
+                    var frame = ownFrame(video);
+                    var key = episodeKey(video);
+                    if (frame && !frames[key]) frames[key] = frame;
+                });
+            });
+            return frames;
+        }
+
+        // MyAnimeList (Tenrai) first, then the episode's own frame, then one
+        // from another source.
+        function episodeThumbnail(video, thumbnails, shared) {
+            var key = episodeKey(video);
+            return thumbnails && thumbnails[key] || ownFrame(video) || shared && shared[key] || '';
         }
 
         function Component(object) {
@@ -113,6 +137,7 @@
             var sourceVoices = {};
             var latestEpisode = latestAvailableEpisode(voices);
             var thumbnails = options.episodeThumbnails || {};
+            var frames = sharedFrames(voices);
             var thumbnailsLoading = false;
 
             voices.forEach(function (voice) {
@@ -140,7 +165,7 @@
 
             function loadEpisodeThumbnails() {
                 var remote = card.yani_remote_ids || {};
-                var malId = remote.mal || remote.mal_id || remote.myanimelist || card.mal_id;
+                var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist || card.mal_id;
                 if (thumbnailsLoading || !malId || !window.LampaYaniApi || !window.LampaYaniApi.episodeThumbnails) return;
                 thumbnailsLoading = true;
                 window.LampaYaniApi.episodeThumbnails(malId).then(function (images) {
@@ -246,7 +271,7 @@
                         .toggleClass('yani-playback-browser__episode--series', multipleEpisodes)
                         .toggleClass('yani-playback-browser__episode--resume', Boolean(isResume))
                         .attr('data-episode-key', Episode && Episode.key ? Episode.key(number) : String(number));
-                    var preview = episodeThumbnail(video, thumbnails);
+                    var preview = episodeThumbnail(video, thumbnails, frames);
                     if (preview) {
                         item.addClass('yani-playback-browser__episode--preview');
                         (function (previewItem) {

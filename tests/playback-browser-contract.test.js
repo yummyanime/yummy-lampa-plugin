@@ -78,6 +78,13 @@ assert.strictEqual(browser.episodeProgress({watched: {completed: true}}, null).p
 assert.strictEqual(browser.episodeProgress({number: 4, watched: {end_time: 30}, duration: 1000}, {number: 4, time: 500, duration: 1000}).percent, 50);
 assert.strictEqual(browser.episodeThumbnail({number: 4}, {'4': 'https://img.example/4.jpg'}), 'https://img.example/4.jpg');
 assert.strictEqual(browser.episodeThumbnail({number: 4, data: {thumbnail: 'https://img.example/fallback.jpg'}}, {}), 'https://img.example/fallback.jpg');
+// Another source's frame of the same episode fills in when MyAnimeList has none.
+assert.strictEqual(browser.episodeThumbnail({number: 4}, {}, {'4': 'https://img.example/shared.jpg'}), 'https://img.example/shared.jpg');
+assert.strictEqual(browser.episodeThumbnail({number: 5}, {}, {'4': 'https://img.example/shared.jpg'}), '');
+// YummyAnime keeps the MyAnimeList id as remote_ids.myanimelist_id.
+assert.match(source, /var malId = remote\.myanimelist_id \|\| remote\.mal_id/);
+assert.match(fs.readFileSync('src/ui.js', 'utf8').match(/function episodeFlagsFor[\s\S]*?\n    \}/)[0], /remote\.myanimelist_id/,
+    'filler marks need the same id');
 context.LampaYaniEpisode = {
     valueOf: function (video) { return video.number; },
     number: function (value) { return Number(value); }

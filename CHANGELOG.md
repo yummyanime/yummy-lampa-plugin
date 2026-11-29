@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.3] - 2026-11-29
+
+### Fixed
+
+- Episode previews on the playback page: the MyAnimeList id was read from the wrong field, so no frames loaded; episodes without a MyAnimeList frame now take AniLiberty's frame of the same episode, for any dubbing; filler and recap marks were affected by the same mistake
+
 ## [0.60.2] - 2026-11-29
 
 ### Fixed

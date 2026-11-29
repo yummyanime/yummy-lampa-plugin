@@ -20,6 +20,7 @@ const release = {
     shikimori: {id: 52991},
     episodes: [
         {id: 'a', ordinal: 1, duration: 1500, opening: {start: null, stop: null}, ending: {start: null, stop: null},
+            preview: {src: '/storage/previews/1/full.jpg', thumbnail: '/storage/previews/1/thumb.jpg'},
             hls_480: 'https://cache.example/1/480.m3u8', hls_720: 'https://cache.example/1/720.m3u8', hls_1080: 'https://cache.example/1/1080.m3u8'},
         {id: 'b', ordinal: 2, duration: 1561, opening: {start: 1, stop: 89}, ending: {start: 1430, stop: 1520},
             hls_480: 'https://cache.example/2/480.m3u8', hls_720: 'https://cache.example/2/720.m3u8', hls_1080: null},
@@ -37,6 +38,8 @@ assert.strictEqual(videos[1].iframe_url, 'https://cache.example/2/720.m3u8');
 assert.deepStrictEqual(plain(videos[1].skips), {opening: {time: 1, length: 88}, ending: {time: 1430, length: 90}});
 assert.deepStrictEqual(plain(videos[1].data), {player: 'AniLiberty', dubbing: 'AniLibria'});
 assert.strictEqual(videos[1].video_id, '', 'no YummyAnime video id: progress stays local');
+assert.strictEqual(videos[0].screenshot, 'https://aniliberty.top/storage/previews/1/thumb.jpg', 'the episode frame is a JPEG thumbnail on the AniLiberty host');
+assert.strictEqual(videos[1].screenshot, undefined, 'no frame is invented');
 
 assert.ok(AniLiberty.sameIds({yani_remote_ids: {myanimelist_id: 52991}}, release));
 assert.ok(AniLiberty.sameIds({yani_remote_ids: {shikimori_id: 52991}}, release));
