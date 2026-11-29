@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.60.3',
-        build: {hash: 'c498469aae', date: '2026-11-29', type: 'test'},
+        version: '0.60.4',
+        build: {hash: '328ad0ebc5', date: '2026-11-29', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -4475,12 +4475,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // Lampa stores the detected runtime in Platform. Android APK / Android TV
         // builds report 'android'; Tizen, WebOS, Orsay, browsers do not.
         var lampa = window.Lampa;
+        // Native bridges exist only inside the Android app's WebView.
+        if (window.AndroidJS || window.Android) return true;
         if (lampa && lampa.Platform) {
             if (typeof lampa.Platform.is === 'function' && lampa.Platform.is('android')) return true;
-            if (typeof lampa.Platform.get === 'function' && lampa.Platform.get() === 'android') return true;
+            var platformName = typeof lampa.Platform.get === 'function' ? String(lampa.Platform.get() || '') : '';
+            if (platformName === 'android') return true;
+            // A named runtime is final: web Lampa reports 'browser' and still
+            // ships the Lampa.Android module, so its functions prove nothing.
+            if (platformName) return false;
         }
-        // Bridge objects remain a reliable fallback when Platform storage is empty.
-        if (window.AndroidJS || window.Android) return true;
+        // Lampa.Android functions count only when Platform storage is empty.
         if (lampa && lampa.Android && (
             typeof lampa.Android.openPlayer === 'function' ||
             typeof lampa.Android.openBrowser === 'function'

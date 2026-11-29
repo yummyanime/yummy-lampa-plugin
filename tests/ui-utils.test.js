@@ -37,6 +37,16 @@ assert.deepStrictEqual(Array.from(utils.titleValues({name: 'Фрирен', alter
 assert.strictEqual(utils.isAndroidPlatform(), false);
 assert.strictEqual(utils.isAndroidTvPlatform(), false);
 assert.strictEqual(utils.isWebOsPlatform(), false);
+// Web Lampa on a PC: Platform says 'browser', yet the Lampa.Android module and
+// its functions exist everywhere, and a desktop user agent has no "Mobile".
+const browserContext = {window: {
+    navigator: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'},
+    Lampa: {Platform: {is: function () { return false; }, get: function () { return 'browser'; }},
+        Android: {openPlayer: function () {}, openBrowser: function () {}}}
+}};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), browserContext);
+assert.strictEqual(browserContext.window.LampaYaniUiUtils.isAndroidPlatform(), false, 'web Lampa is not Android');
+assert.strictEqual(browserContext.window.LampaYaniUiUtils.isAndroidTvPlatform(), false, 'no YummyTV choice in a desktop browser');
 const androidContext = {window: {Lampa: {Platform: {is: function (name) { return name === 'android'; }, get: function () { return 'android'; }}}}};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), androidContext);
 assert.strictEqual(androidContext.window.LampaYaniUiUtils.isAndroidPlatform(), true);

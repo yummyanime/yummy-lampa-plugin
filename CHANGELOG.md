@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.4] - 2026-11-29
+
+### Fixed
+
+- Web Lampa on a computer was taken for Android TV: «Смотреть» showed a player choice with YummyTV instead of opening the source and dubbing page at once, and Android-only options (external player, remote focus handover) were offered in the browser
+
 ## [0.60.3] - 2026-11-29
 
 ### Fixed
