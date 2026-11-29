@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.59.10] - 2026-11-29
+
+### Added
+
+- Consistent color coding for playback sources, including deterministic colors for unknown sources
+
 ## [0.59.9] - 2026-11-29
 
 ### Added
