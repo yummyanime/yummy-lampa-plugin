@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.9] - 2026-11-30
+
+### Fixed
+
+- Playback browser: the «К карточке тайтла» button can be reached with the remote (Up from the sources), Down from it returns to the chosen source, and Up from the first row of dubbings goes to the sources instead of jumping past them
+
+## [0.60.8] - 2026-11-30
+
+### Fixed
+
+- Playback browser: episodes before the one the viewer has reached show a full progress bar when nothing else is known about them (watched on another device or before progress was recorded)
+
 ## [0.60.7] - 2026-11-30
 
 ### Fixed

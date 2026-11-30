@@ -31,6 +31,12 @@ assert.match(source, /var target = last && content\[0\]\.contains\(last\) \? las
 assert.match(source, /if \(target\) focusWhenShown\(target, 0\);/,
     'the first focus is repeated once the page has its layout');
 assert.match(source, /if \(moves !== startMoves\) return;/, 'a deferred focus never undoes a press of the remote');
+// "Back to title" sits alone above empty space: Up from the sources reaches it
+// explicitly, Down from it returns to the chosen source, and a dubbing of the
+// first row goes up to the sources, not past them.
+assert.match(source, /if \(titleButton && last !== titleButton\) return focusElement\(titleButton\);/);
+assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\)\) \{\s*return focusElement\(content\.find\('\.yani-playback-browser__source\.active'\)/);
+assert.match(source, /if \(last === titleButton && from && !\$\(from\)\.hasClass\('yani-playback-browser__source'\)\)/);
 // Returning from the player repaints the progress bars.
 assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*refreshProgress\(\);/);
 // Loaded frames are added in place: a full re-render lost the focus.
@@ -117,7 +123,14 @@ const historyMarks = {number: 7, time: 10, duration: 1000, finished_episodes: {'
 assert.strictEqual(browser.episodeProgress({number: 2}, historyMarks).finished, true);
 assert.strictEqual(browser.episodeProgress({number: 2}, historyMarks).percent, 100);
 assert.strictEqual(browser.episodeProgress({number: 3}, historyMarks).percent, 50);
-assert.strictEqual(browser.episodeProgress({number: 5}, historyMarks).percent, 0);
+// Episode 5 lies before episode 7, which the viewer reached: watched.
+assert.strictEqual(browser.episodeProgress({number: 5}, historyMarks).percent, 100);
+assert.strictEqual(browser.episodeProgress({number: 7}, historyMarks).finished, false, 'the reached episode keeps its own progress');
+assert.strictEqual(browser.episodeProgress({number: 8}, historyMarks).percent, 0, 'later episodes are not guessed');
+assert.strictEqual(browser.episodeProgress({number: 4}, {number: 2, max_episode: 9}).finished, true, 'the furthest episode counts too');
+assert.strictEqual(browser.episodeProgress({number: 4, watched: {end_time: 100}, duration: 1000}, {number: 9}).percent, 10,
+    'known partial progress is shown as it is');
+assert.strictEqual(browser.episodeProgress({number: 3}, null).percent, 0, 'without history nothing is guessed');
 // The internal player's own timeline.
 assert.strictEqual(browser.episodeProgress({number: 5, duration: 1000}, null, {percent: 40, time: 400, duration: 1000}).percent, 40);
 assert.strictEqual(browser.episodeThumbnail({number: 4}, {'4': 'https://img.example/4.jpg'}), 'https://img.example/4.jpg');
