@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.60.7',
-        build: {hash: '49831ddf9a', date: '2026-11-30', type: 'production'},
+        version: '0.60.9',
+        build: {hash: 'bc8aa6d971', date: '2026-11-30', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -10862,6 +10862,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var key = Episode && Episode.key ? Episode.key(value) : String(value);
             if (!finished && playback && playback.finished_episodes && playback.finished_episodes[key]) finished = true;
             if (!finished && playback && playback.half_watched_episodes && playback.half_watched_episodes[key]) percent = Math.max(percent, 50);
+            // Nothing is known about an episode before the one the viewer has
+            // reached (watched elsewhere, or before progress was recorded):
+            // the viewer went past it, so it counts as watched.
+            if (!finished && percent === 0 && playback) {
+                var toNumber = function (item) {
+                    return Episode && Episode.number ? Episode.number(item) : Number(String(item === undefined || item === null ? '' : item).replace(',', '.'));
+                };
+                var reached = Math.max(toNumber(playback.number) || 0, Number(playback.max_episode) || 0);
+                var own = toNumber(value);
+                if (isFinite(own) && own > 0 && own < reached) finished = true;
+            }
             return {position: position, duration: duration, percent: finished ? 100 : percent, finished: finished};
         }
 
@@ -11102,6 +11113,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 if (window.Lampa && Lampa.Layer && Lampa.Layer.update) Lampa.Layer.update(html);
             }
 
+            function focusElement(target) {
+                if (!target) return;
+                last = target;
+                Lampa.Controller.collectionFocus(target, scroll.render());
+                keepFocusVisible(target);
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -11289,8 +11307,35 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     },
                     left: function () { moves += 1; if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
                     right: function () { moves += 1; Navigator.move('right'); },
-                    up: function () { moves += 1; if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
-                    down: function () { moves += 1; if (Navigator.canmove('down')) Navigator.move('down'); },
+                    // "Back to title" sits alone at the right of the header,
+                    // above empty space: Lampa's navigator never finds it from
+                    // the sources below, so it is reached explicitly.
+                    up: function () {
+                        moves += 1;
+                        var titleButton = content.find('.yani-playback-browser__title-button')[0];
+                        if (Navigator.canmove('up')) {
+                            var from = last;
+                            Navigator.move('up');
+                            // A dubbing at the right of the first row lies nearer
+                            // to the button than to the sources: the row above
+                            // it is still the sources.
+                            if (last === titleButton && from && !$(from).hasClass('yani-playback-browser__source')) {
+                                focusElement(content.find('.yani-playback-browser__source.active')[0] || content.find('.yani-playback-browser__source')[0]);
+                            }
+                            return;
+                        }
+                        if (titleButton && last !== titleButton) return focusElement(titleButton);
+                        Lampa.Controller.toggle('head');
+                    },
+                    down: function () {
+                        moves += 1;
+                        // From the header the next row is the sources, not
+                        // whatever dubbing happens to lie under the button.
+                        if ($(last).hasClass('yani-playback-browser__title-button')) {
+                            return focusElement(content.find('.yani-playback-browser__source.active')[0] || content.find('.yani-playback-browser__source')[0]);
+                        }
+                        if (Navigator.canmove('down')) Navigator.move('down');
+                    },
                     back: leaveToTitle
                 });
                 Lampa.Controller.toggle('content');
