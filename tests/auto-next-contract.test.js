@@ -43,11 +43,11 @@ assert.ok(prefetchPolicy.includes('LampaYaniStreamResolver.canResolve(url)'), 'o
 // The dialog asking where to play belongs to a deliberate launch. An automatic
 // episode change must continue in the player that is already running.
 assert.ok(
-    menu.includes("var target = options && options.autoAdvance ? 'internal' : playbackTargetPreference();"),
+    menu.includes("var target = options && options.externalAdvance ? 'external' : options && options.autoAdvance ? 'internal' : playbackTargetPreference();"),
     'auto-advance must bypass the playback target dialog'
 );
 assert.ok(
-    watcher.includes("Lampa.Storage.get('yani_auto_next', false)"),
+    /function storedFlag\(name\) \{[\s\S]*?Lampa\.Storage\.get\(name, false\)/.test(watcher) && watcher.includes("storedFlag('yani_auto_next')"),
     'auto-advance must default to disabled'
 );
 

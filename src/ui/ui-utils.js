@@ -572,6 +572,19 @@
         return 'high';
     }
 
+    function ratingColorsEnabled() {
+        var storage = window.Lampa && window.Lampa.Storage;
+        if (!storage || !storage.get) return true;
+        var value = storage.get('yani_rating_colors', true);
+        return value !== false && value !== 'false';
+    }
+
+    // The band to colour a YummyAnime rating with, or '' when the viewer
+    // turned rating colours off.
+    function ratingColorTier(value) {
+        return ratingColorsEnabled() ? ratingTier(value) : '';
+    }
+
     // Ordinary episodes count as finished when only a short credits tail is
     // left. Long-form content keeps the percentage rule. This is the single
     // definition of "watched"
@@ -758,6 +771,7 @@
         isEpisodeFinished: isEpisodeFinished,
         isEpisodeProgressCounted: isEpisodeProgressCounted,
         ratingTier: ratingTier,
+        ratingColorTier: ratingColorTier,
         EPISODE_FINISHED_RATIO: EPISODE_FINISHED_RATIO,
         EPISODE_FINISHED_MIN_RATIO: EPISODE_FINISHED_MIN_RATIO,
         EPISODE_FINISHED_REMAINING_SECONDS: EPISODE_FINISHED_REMAINING_SECONDS,

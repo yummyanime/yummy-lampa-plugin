@@ -94,4 +94,14 @@ assert.strictEqual(tier(5), 'mid', 'the band boundary belongs to the higher band
 assert.strictEqual(tier(6.9), 'mid');
 assert.strictEqual(tier(7), 'high');
 assert.strictEqual(tier(10), 'high');
+// The colours can be turned off, and they reach every YummyAnime rating.
+const colorTier = ratingCtx.window.LampaYaniUiUtils.ratingColorTier;
+assert.strictEqual(colorTier(8), 'high');
+ratingCtx.window.Lampa = {Storage: {get: function (key, fallback) { return key === 'yani_rating_colors' ? 'false' : fallback; }}};
+assert.strictEqual(colorTier(8), '', 'no colour when the setting is off');
+delete ratingCtx.window.Lampa;
+assert.match(fs.readFileSync('src/cards/ui-standard-card.js', 'utf8'), /if \(tier\) block\.addClass\('yani-rating--' \+ tier\);/,
+    'the YummyAnime rating on Lampa\'s own full card is coloured too');
+assert.match(fs.readFileSync('src/screens/ui-detail.js', 'utf8'), /'yani-rating--' \+ LampaYaniUiUtils\.ratingColorTier\(value\)/);
+assert.match(fs.readFileSync('style.css', 'utf8'), /\.full-start__rate\.yani-rating--high > div:first-child \{ color: #3CCE7B; \}/);
 console.log('unified ratings panel contract checks passed');

@@ -732,9 +732,24 @@
                     if (!result) return;
                     externalLaunch += 1;
                     updatePlaybackProgress(context, result.position, result.duration, true);
+                    if (result.finished && openNextAfterExternal(context)) return;
                     finishPlaybackBrowserReturn(context);
                 }
             };
+        }
+
+        // Auto-next (or marathon) for the external player: an episode it
+        // played to the very end is followed by the next one in that player.
+        function openNextAfterExternal(context) {
+            if (!playbackWatcherApi.autoNextEnabled || !playbackWatcherApi.autoNextEnabled()) return false;
+            var next = playbackWatcherApi.nextEpisodeVideo ? playbackWatcherApi.nextEpisodeVideo(context) : null;
+            if (!next) return false;
+            Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+            // Lampa is still coming back from the player app: let it settle.
+            setTimeout(function () {
+                launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, externalAdvance: true});
+            }, 400);
+            return true;
         }
 
         /**

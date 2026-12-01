@@ -63,6 +63,7 @@
             if (!(value > 0)) return false;
             var text = value.toFixed(1);
             host.append($('<span class="yani-rating-ya yani-schedule__rating"></span>')
+                .addClass(window.LampaYaniUiUtils && LampaYaniUiUtils.ratingColorTier && LampaYaniUiUtils.ratingColorTier(value) ? 'yani-rating--' + LampaYaniUiUtils.ratingColorTier(value) : '')
                 .attr({title: 'YummyAnime ' + text, 'aria-label': 'YummyAnime ' + text})
                 .append($('<b></b>').text('YA'))
                 .append(document.createTextNode(text)));

@@ -100,20 +100,37 @@
      * data resolves to an empty object rather than rejecting: skip timestamps
      * are a convenience and must never interrupt playback.
      */
-    function times(malId, episode, episodeLength) {
+    function times(malId, episode, episodeLength, report) {
+        // `report`, when given, learns how the lookup went (diagnostics).
+        report = report || {};
         malId = Number(malId) || 0;
         episode = Number(episode) || 0;
-        if (!malId || !episode) return Promise.resolve({});
+        if (!malId || !episode) {
+            report.status = 'no_id';
+            return Promise.resolve({});
+        }
         var length = Math.max(0, Math.round(Number(episodeLength) || 0));
         var key = malId + ':' + episode + ':' + length;
         var hit = cached(key);
-        if (hit) return Promise.resolve(hit);
+        if (hit) {
+            report.status = hit.op || hit.ed ? 'ok' : 'empty';
+            report.cached = true;
+            return Promise.resolve(hit);
+        }
         var url = API_BASE + '/skip-times/' + malId + '/' + episode +
             '?types[]=op&types[]=ed&episodeLength=' + length;
+        var started = Date.now();
+        report.transport = 'browser';
         return requestText(url).then(function (text) {
-            return remember(key, parse(text));
+            var result = remember(key, parse(text));
+            report.ms = Date.now() - started;
+            report.status = result.op || result.ed ? 'ok' : 'empty';
+            return result;
         }).catch(function (error) {
             console.warn('[YummyAnime] AniSkip lookup failed', error);
+            report.ms = Date.now() - started;
+            report.status = 'error';
+            report.error = String(error && error.message || error || '');
             return {};
         });
     }

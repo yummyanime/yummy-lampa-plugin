@@ -913,7 +913,9 @@
         function showDirectPlaybackOptions(card, current, playlist, options) {
             // An automatic episode change must never interrupt viewing with a
             // dialog: playback simply continues where it already was.
-            var target = options && options.autoAdvance ? 'internal' : playbackTargetPreference();
+            // After the external player finished an episode the next one goes
+            // back to that player.
+            var target = options && options.externalAdvance ? 'external' : options && options.autoAdvance ? 'internal' : playbackTargetPreference();
             var canExternal = androidExternalPlayerAvailable();
             if (target === 'external' && !canExternal) target = 'internal';
             if (target === 'external') return openExternalPlayer(current, playlist, card);

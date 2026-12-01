@@ -126,6 +126,18 @@
                 field: {name: t('translation_team_badges'), description: t('translation_team_badges_description')}
             });
 
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_rating_colors', type: 'trigger', default: true},
+                field: {name: t('rating_colors'), description: t('rating_colors_description')}
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_hide_spoilers', type: 'trigger', default: true},
+                field: {name: t('hide_spoilers'), description: t('hide_spoilers_description')}
+            });
+
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_playback_title', t('settings_playback_section'), 'playback'));
 
             if (externalPlayerAvailable()) {
@@ -178,10 +190,20 @@
                 param: {
                     name: 'yani_skip_trust',
                     type: 'select',
-                    values: {all: t('skip_trust_all'), own: t('skip_trust_own')},
+                    values: {all: t('skip_trust_all'), confirmed: t('skip_trust_confirmed'), own: t('skip_trust_own')},
                     default: 'all'
                 },
                 field: {name: t('skip_trust'), description: t('skip_trust_description')}
+            });
+
+            // Openings and endings wait on their own delays, counting down on
+            // the skip button.
+            [['yani_skip_op_delay', 'skip_op_delay'], ['yani_skip_ed_delay', 'skip_ed_delay']].forEach(function (pair) {
+                Lampa.SettingsApi.addParam({
+                    component: 'yani',
+                    param: {name: pair[0], type: 'select', values: skipDelayValues(), default: '0'},
+                    field: {name: t(pair[1]), description: t('skip_delay_description')}
+                });
             });
 
             Lampa.SettingsApi.addParam({
@@ -192,8 +214,21 @@
 
             Lampa.SettingsApi.addParam({
                 component: 'yani',
+                param: {name: 'yani_skip_diagnostics', type: 'button'},
+                field: {name: t('skip_diagnostics'), description: t('skip_diagnostics_description')},
+                onChange: showSkipDiagnostics
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
                 param: {name: 'yani_auto_next', type: 'trigger', default: false},
                 field: {name: t('auto_next'), description: t('auto_next_description')}
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_marathon', type: 'trigger', default: false},
+                field: {name: t('marathon'), description: t('marathon_description')}
             });
 
             Lampa.SettingsApi.addParam({
@@ -269,6 +304,17 @@
                     }
                 });
             }
+
+            var corsProxy = window.LampaYaniCorsProxy ? LampaYaniCorsProxy.current() : '';
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_cors_proxy_edit', type: 'button'},
+                field: {
+                    name: t('cors_proxy'),
+                    description: t('cors_proxy_description') + ': ' + (corsProxy || t('not_configured'))
+                },
+                onChange: editCorsProxy
+            });
 
             var lampacUrl = window.LampaYaniLampacResolver ? LampaYaniLampacResolver.baseUrl() : '';
             Lampa.SettingsApi.addParam({
@@ -498,6 +544,86 @@
                 var saved = LampaYaniLampacResolver.setBaseUrl(value);
                 if (value && !saved) return Lampa.Noty.show(t('lampac_server_invalid'));
                 Lampa.Noty.show(saved ? t('lampac_server_saved') : t('lampac_server_disabled'));
+            });
+        }
+
+        function skipDelayValues() {
+            var values = {'0': t('skip_delay_none')};
+            [3, 5, 10].forEach(function (seconds) {
+                values[String(seconds)] = t('skip_delay_seconds').replace('{seconds}', String(seconds));
+            });
+            return values;
+        }
+
+        function formatSkipTime(seconds) {
+            seconds = Math.max(0, Math.round(Number(seconds) || 0));
+            var minutes = Math.floor(seconds / 60);
+            var rest = seconds % 60;
+            return minutes + ':' + (rest < 10 ? '0' : '') + rest;
+        }
+
+        function describeSkipIntervals(intervals) {
+            var parts = [];
+            [['op', 'skip_diag_opening'], ['ed', 'skip_diag_ending']].forEach(function (pair) {
+                var item = intervals && intervals[pair[0]];
+                if (!item) return;
+                var text = t(pair[1]) + ' ' + formatSkipTime(item.start) + '–' + formatSkipTime(item.end);
+                var notes = [];
+                if (item.source && SKIP_SOURCE_NAMES[item.source]) notes.push(SKIP_SOURCE_NAMES[item.source]);
+                if (Number(item.votes) > 0) notes.push(t('skip_diag_votes').replace('{votes}', String(item.votes)));
+                if (item.confirmed) notes.push(t('skip_diag_confirmed'));
+                parts.push(text + (notes.length ? ' (' + notes.join(', ') + ')' : ''));
+            });
+            return parts.join(' · ') || t('skip_diag_nothing');
+        }
+
+        var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip', theintrodb: 'TheIntroDB', introdb: 'IntroDB'};
+
+        // What each source of skip marks answered for the last episode.
+        function showSkipDiagnostics() {
+            var report = window.LampaYaniSkipSources ? LampaYaniSkipSources.lastReport() : null;
+            var items = [];
+            if (!report) {
+                items.push({title: t('skip_diag_none')});
+            } else {
+                items.push({
+                    title: t('skip_diag_episode').replace('{title}', report.title || '—').replace('{episode}', report.episode || '—'),
+                    subtitle: new Date(report.time).toLocaleTimeString(window.LampaYaniI18n ? LampaYaniI18n.locale() : undefined) + (report.length ? ' · ' + formatSkipTime(report.length) : '')
+                });
+                items.push({title: t('skip_diag_chosen'), subtitle: describeSkipIntervals(Object.assign({}, report.local, report.chosen))});
+                items.push({title: t('skip_diag_local'), subtitle: describeSkipIntervals(report.local)});
+                (report.sources || []).forEach(function (row) {
+                    var notes = [t('skip_diag_' + row.status)];
+                    if (row.transport === 'android') notes.push(t('skip_diag_android'));
+                    if (row.transport === 'proxy') notes.push(t('skip_diag_proxy'));
+                    if (row.cached) notes.push(t('skip_diag_cached'));
+                    else if (row.ms >= 0) notes.push(row.ms + ' ms');
+                    if (row.error) notes.push(row.error);
+                    items.push({
+                        title: SKIP_SOURCE_NAMES[row.id] + ': ' + notes.join(' · '),
+                        subtitle: row.status === 'ok' ? describeSkipIntervals(row.result) : ''
+                    });
+                });
+            }
+            Lampa.Select.show({
+                title: t('skip_diagnostics'),
+                items: items,
+                onSelect: function () { Lampa.Controller.toggle('settings'); },
+                onBack: function () { Lampa.Controller.toggle('settings'); }
+            });
+        }
+
+        function editCorsProxy() {
+            if (!window.LampaYaniCorsProxy) return;
+            showYummyInput({
+                title: t('cors_proxy_prompt'),
+                value: LampaYaniCorsProxy.current(),
+                nosave: true
+            }, function (value) {
+                value = String(value || '').trim();
+                var saved = LampaYaniCorsProxy.set(value);
+                if (value && !saved) return Lampa.Noty.show(t('cors_proxy_invalid'));
+                Lampa.Noty.show(saved ? t('cors_proxy_saved') : t('cors_proxy_disabled'));
             });
         }
 

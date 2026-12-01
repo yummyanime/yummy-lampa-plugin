@@ -20,7 +20,8 @@ assert.match(watcher, /function confirmSkipPrompt/);
 assert.match(watcher, /yani_player_skip/);
 assert.match(watcher, /function focusSkipPrompt/);
 assert.match(watcher, /ensurePlayerSkipUpHook/);
-assert.match(watcher, /if \(!skipPromptState\.focused\) focusSkipPrompt\(\)/);
+// The prompt takes focus when it appears, not on every repaint of a countdown.
+assert.match(watcher, /if \(fresh && !skipPromptState\.focused\) focusSkipPrompt\(\)/);
 assert.match(watcher, /Math\.abs\(\(state\.skipLength \|\| 0\) - rounded\) > 15/);
 assert.match(css, /\.yani-skip-prompt--visible/);
 

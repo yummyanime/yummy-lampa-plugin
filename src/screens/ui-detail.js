@@ -199,6 +199,7 @@
         if (!(value > 0) || !host) return;
         var text = value.toFixed(1);
         host.append($('<span class="yani-rating-ya ' + (className || '') + '"></span>')
+            .addClass(window.LampaYaniUiUtils && LampaYaniUiUtils.ratingColorTier && LampaYaniUiUtils.ratingColorTier(value) ? 'yani-rating--' + LampaYaniUiUtils.ratingColorTier(value) : '')
             .attr({title: 'YummyAnime ' + text, 'aria-label': 'YummyAnime ' + text})
             .append($('<b></b>').text('YA'))
             .append(document.createTextNode(text)));
@@ -303,6 +304,7 @@
         var showYummySelect = deps.showYummySelect;
         var openYummyDetail = deps.openYummyDetail;
         var commentItem = deps.commentItem;
+        var revealCommentSpoiler = deps.revealCommentSpoiler || function () { return false; };
         var commentReplies = deps.commentReplies;
         var commentsMenu = deps.commentsMenu;
         var transientNavigationSnapshot = deps.transientNavigationSnapshot;
@@ -1231,10 +1233,20 @@
                     var item = commentItem(comment);
                     var row = $('<div class="yani-detail__comment selector"></div>')
                         .attr('data-yani-focus-key', 'comment:' + String(comment.id || comment.comment_id || comment.date || ''));
-                    row.append($('<div class="yani-detail__comment-title"></div>').text(item.title));
-                    if (item.subtitle) row.append($('<div class="yani-detail__comment-stats"></div>').text(item.subtitle));
+                    var titleNode = $('<div class="yani-detail__comment-title"></div>').text(item.title);
+                    var statsNode = $('<div class="yani-detail__comment-stats"></div>').text(item.subtitle || '');
+                    row.append(titleNode);
+                    if (item.subtitle) row.append(statsNode);
                     row.on('hover:focus', function () { row.addClass('focus'); });
                     row.on('hover:enter click.yaniComment', function () {
+                        // The first OK on a comment with a spoiler opens it in place.
+                        if (item.spoiler && revealCommentSpoiler(comment)) {
+                            item = commentItem(comment);
+                            titleNode.text(item.title);
+                            statsNode.text(item.subtitle || '');
+                            if (!item.subtitle) statsNode.remove();
+                            return;
+                        }
                         var navigation = transientNavigationSnapshot();
                         if (Number(comment.children_count) > 0) commentReplies(comment, 0, [], null, navigation);
                         else commentsMenu(cardData.yani_id, 0, [], navigation);

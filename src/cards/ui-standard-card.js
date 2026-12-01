@@ -792,6 +792,8 @@
                         var className = 'rate--yummyanime-' + rating.key;
                         if ($('.' + className, render).length) return;
                         var block = $('<div class="full-start__rate ' + className + '"><div>' + formatRating(rating.value) + '</div><div class="yani-full-rating-label" title="' + rating.title + '" aria-label="' + rating.title + '">YA</div></div>');
+                        var tier = window.LampaYaniUiUtils && LampaYaniUiUtils.ratingColorTier ? LampaYaniUiUtils.ratingColorTier(rating.value) : '';
+                        if (tier) block.addClass('yani-rating--' + tier);
                         line.append(block);
                     });
                     addYummyFullButton(render, movie, anime);

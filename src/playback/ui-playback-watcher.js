@@ -41,17 +41,47 @@
         var PLAYER_CLOSE_SETTLE_MS = 120;
         var PLAYER_CLOSE_TIMEOUT_MS = 3500;
 
+        function storedFlag(name) {
+            if (!Lampa.Storage || !Lampa.Storage.get) return false;
+            var value = Lampa.Storage.get(name, false);
+            return value === true || value === 'true';
+        }
+
+        // Marathon: episode after episode with openings and endings skipped
+        // at once, whatever the separate settings say.
+        function marathonEnabled() {
+            return storedFlag('yani_marathon');
+        }
+
         function skipPreference() {
+            if (marathonEnabled()) return 'op_ed';
             var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
             return value === 'op' || value === 'ed' || value === 'op_ed' || value === 'suggest' ? value : 'off';
         }
 
-        // How far the marks are trusted for an automatic skip: 'all' sources,
-        // or 'own' - only YummyAnime's marks on this very video. Marks below
-        // the threshold are offered as a button instead.
+        // How far the marks are trusted for an automatic skip: 'all' sources;
+        // 'confirmed' - YummyAnime's marks, or community marks another source
+        // agrees with or enough people voted for; 'own' - only YummyAnime's
+        // marks on this very video. Marks below the threshold are offered as
+        // a button instead.
         function skipTrust() {
             var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_trust', 'all') : 'all';
-            return value === 'own' ? 'own' : 'all';
+            return value === 'own' || value === 'confirmed' ? value : 'all';
+        }
+
+        function trustedSegment(trust, segment) {
+            if (trust === 'own') return segment.source === 'own';
+            if (trust === 'confirmed') return segment.source === 'own' || segment.source === 'borrowed' || Boolean(segment.interval.confirmed);
+            return true;
+        }
+
+        // Seconds an automatic skip waits, counting down on its button, so it
+        // can still be cancelled. Openings and endings have their own delay.
+        var SKIP_DELAYS = [0, 3, 5, 10];
+        function skipDelay(type) {
+            if (marathonEnabled() || !Lampa.Storage || !Lampa.Storage.get) return 0;
+            var value = Number(Lampa.Storage.get(type === 'ed' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
+            return SKIP_DELAYS.indexOf(value) >= 0 ? value : 0;
         }
 
         function skipMarksVisible() {
@@ -78,9 +108,7 @@
         }
 
         function autoNextEnabled() {
-            if (!Lampa.Storage || !Lampa.Storage.get) return false;
-            var value = Lampa.Storage.get('yani_auto_next', false);
-            return value === true || value === 'true';
+            return marathonEnabled() || storedFlag('yani_auto_next');
         }
 
         // Current Lampa builds may wrap the media element (native TV engines do not
@@ -175,6 +203,7 @@
                 timer: 0,
                 segments: [],
                 skipped: {},
+                countdowns: {},
                 skipMode: skipMode,
                 skipPrompt: skipMode === 'suggest',
                 skipReady: false,
@@ -254,14 +283,23 @@
                     return skip.merge(own, tagSource(skip.borrowed(selected, pool, length), 'borrowed'));
                 }, function () { return own; });
             return withSiblings.then(function (intervals) {
-                if (complete(intervals)) return intervals;
                 var ids = (context.card && context.card.yani_remote_ids) || {};
                 var malId = Number(ids.myanimelist_id || ids.mal_id || 0);
                 var episode = Number(selected.number || selected.index || 0);
-                if (!malId || !episode) return intervals;
-                return skip.times(malId, episode, length).then(function (aniskip) {
-                    var tagged = tagSource(aniskip, 'aniskip');
-                    return skip.merge ? skip.merge(intervals, tagged) : tagged;
+                var sources = window.LampaYaniSkipSources;
+                var report = sources ? sources.beginReport({
+                    title: context.card && (context.card.title || context.card.name) || '',
+                    episode: selected.number || selected.index || '',
+                    length: length
+                }, intervals) : null;
+                if (complete(intervals) || !malId || !episode) return intervals;
+                // AniSkip, TheIntroDB and IntroDB together: each fills what
+                // the others miss and confirms what they agree on.
+                var lookup = sources
+                    ? sources.community(malId, episode, length, report)
+                    : skip.times(malId, episode, length).then(function (aniskip) { return tagSource(aniskip, 'aniskip'); });
+                return lookup.then(function (found) {
+                    return skip.merge ? skip.merge(intervals, found) : found;
                 });
             });
         }
@@ -284,7 +322,8 @@
                 segments.forEach(function (segment) {
                     segment.source = segment.interval.source || 'aniskip';
                     // Below the trust threshold an automatic mode asks instead.
-                    segment.prompt = mode === 'suggest' || trust === 'own' && segment.source !== 'own';
+                    segment.prompt = mode === 'suggest' || !trustedSegment(trust, segment);
+                    segment.delay = segment.prompt ? 0 : skipDelay(segment.type);
                 });
                 state.segments = segments;
                 state.marksDrawn = '';
@@ -296,6 +335,9 @@
         var skipPromptState = {root: null, panel: null, segment: null, video: null, focused: false};
 
         function skipPromptLabel(segment) {
+            if (segment && segment.countdown > 0) {
+                return t(segment.type === 'ed' ? 'skip_ending_in' : 'skip_opening_in').replace('{seconds}', String(segment.countdown));
+            }
             if (segment && segment.type === 'ed') return t('aniskip_skip_ending');
             if (segment && segment.type === 'op') return t('aniskip_skip_opening');
             return t('aniskip_skip');
@@ -357,6 +399,14 @@
                     if (skipPromptState.root) $(skipPromptState.root).removeClass('focus');
                 },
                 back: function () {
+                    // Back during a countdown cancels that skip, not playback.
+                    var segment = skipPromptState.segment;
+                    if (segment && segment.countdown > 0 && playbackWatcher) {
+                        playbackWatcher.skipped[segment.type] = 'cancelled';
+                        Lampa.Noty.show(t('skip_cancelled'));
+                        hideSkipPrompt();
+                        return;
+                    }
                     if (Lampa.Player && Lampa.Player.close) Lampa.Player.close();
                     else returnSkipFocusToPlayer();
                 }
@@ -418,15 +468,19 @@
             var button = ensureSkipPrompt();
             var host = skipPromptHost();
             if (button.parentNode !== host) host.appendChild(button);
+            var fresh = skipPromptState.segment !== segment;
             button.textContent = skipPromptLabel(segment);
             button.classList.add('yani-skip-prompt--visible');
+            button.classList.toggle('yani-skip-prompt--countdown', segment.countdown > 0);
             skipPromptState.segment = segment;
             skipPromptState.video = video;
             syncSkipPanelButton(segment);
             ensurePlayerSkipUpHook();
             // Match Lampa's native player-skip: take remote focus while the
-            // prompt is active so Enter can confirm without a mouse.
-            if (!skipPromptState.focused) focusSkipPrompt();
+            // prompt is active so Enter can confirm without a mouse. Only when
+            // it appears: the countdown repaints it every second, and a remote
+            // that moved away must not be pulled back each time.
+            if (fresh && !skipPromptState.focused) focusSkipPrompt();
         }
 
         function hideSkipPrompt() {
@@ -718,14 +772,29 @@
             var activePrompt = null;
             var prompting = state.skipPrompt;
             state.segments.forEach(function (segment) {
-                if (segment.prompt) prompting = true;
+                if (segment.prompt || segment.delay > 0) prompting = true;
                 if (state.skipped[segment.type]) return;
                 var inside = position >= segment.interval.start && position < segment.interval.end - 1;
                 if (state.skipPrompt || segment.prompt) {
                     if (inside) activePrompt = segment;
                     return;
                 }
-                if (!inside) return;
+                if (!inside) {
+                    delete state.countdowns[segment.type];
+                    return;
+                }
+                // A delayed skip counts down in playing time on its button
+                // (a pause holds it) and can be cancelled with Back.
+                if (segment.delay > 0) {
+                    var countdown = state.countdowns[segment.type] || (state.countdowns[segment.type] = {from: position});
+                    var left = Math.ceil(countdown.from + segment.delay - position);
+                    if (left > 0) {
+                        segment.countdown = left;
+                        activePrompt = segment;
+                        return;
+                    }
+                    segment.countdown = 0;
+                }
                 applySkip(video, segment, state);
             });
             if (prompting) {
@@ -894,6 +963,8 @@
             setContext: function (context) { playbackContext = context; },
             context: function () { return playbackContext; },
             autoNextEnabled: autoNextEnabled,
+            marathonEnabled: marathonEnabled,
+            nextEpisodeVideo: nextEpisodeVideo,
             startPlaybackWatcher: startPlaybackWatcher,
             stopPlaybackWatcher: stopPlaybackWatcher,
             flushPlaybackProgress: flushPlaybackProgress,

@@ -157,8 +157,8 @@
                 item.attr('aria-label', label);
                 item.append(createRatingLogo(rating, 'yani-ratings__logo'));
                 var value = $('<span class="yani-ratings__value"></span>').text(formatRating(rating.value));
-                var tier = rating.key === 'yummy' && window.LampaYaniUiUtils && window.LampaYaniUiUtils.ratingTier
-                    ? window.LampaYaniUiUtils.ratingTier(rating.value)
+                var tier = rating.key === 'yummy' && window.LampaYaniUiUtils && window.LampaYaniUiUtils.ratingColorTier
+                    ? window.LampaYaniUiUtils.ratingColorTier(rating.value)
                     : '';
                 if (tier) value.addClass('yani-ratings__value--' + tier);
                 item.append(value);

@@ -2403,6 +2403,15 @@ body.yani-player-open .head--simple {
     color: #3CCE7B;
 }
 
+/* The same bands on the YummyAnime rating of Lampa's own full card and of
+   the plugin's detail and schedule screens. */
+.yani-rating-ya.yani-rating--low,
+.full-start__rate.yani-rating--low > div:first-child { color: #F66; }
+.yani-rating-ya.yani-rating--mid,
+.full-start__rate.yani-rating--mid > div:first-child { color: #F2B800; }
+.yani-rating-ya.yani-rating--high,
+.full-start__rate.yani-rating--high > div:first-child { color: #3CCE7B; }
+
 .yani-ratings__votes {
     margin-left: 0.1em;
     color: rgba(255, 255, 255, 0.58);
@@ -3615,7 +3624,16 @@ body.yani-player-open .head--simple {
     .yani-schedule__release { min-width: 5em; }
     .yani-schedule__timezone { display: none; }
     .yani-ratings { gap: 0.35em; }
-    .yani-ratings__votes { display: none; }
+    /* The same bands on the YummyAnime rating of Lampa's own full card and of
+   the plugin's detail and schedule screens. */
+.yani-rating-ya.yani-rating--low,
+.full-start__rate.yani-rating--low > div:first-child { color: #F66; }
+.yani-rating-ya.yani-rating--mid,
+.full-start__rate.yani-rating--mid > div:first-child { color: #F2B800; }
+.yani-rating-ya.yani-rating--high,
+.full-start__rate.yani-rating--high > div:first-child { color: #3CCE7B; }
+
+.yani-ratings__votes { display: none; }
     .yani-account__content { padding: 1em; }
     .yani-account__grid,
     .yani-account__lists { grid-template-columns: repeat(2, minmax(8em, 1fr)); }
@@ -3937,3 +3955,6 @@ body.yani-player-open .head--simple {
 @media (prefers-reduced-motion: reduce) {
     .yani-playback-browser__source, .yani-playback-browser__translation, .yani-playback-browser__episode { transition: none; }
 }
+
+/* A delayed automatic skip counts down on its button. */
+.yani-skip-prompt--countdown { opacity: .92; }

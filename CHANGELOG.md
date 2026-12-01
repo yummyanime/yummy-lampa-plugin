@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-01
+
+### Added
+
+- Skip marks from TheIntroDB and IntroDB next to AniSkip, a "confirmed marks" threshold and a diagnostics screen
+- Separate opening and ending skip delays with a countdown on the skip button; Back cancels
+- Marathon mode: episodes back to back with openings and endings skipped; the external Android player moves on to the next episode too
+- Spoilers in comments are hidden until selected; replies show as a tree
+- Rating colours on every YummyAnime rating, with a setting
+- A CORS proxy setting for services that do not answer browsers
+
 ## [0.60.10] - 2026-12-01
 
 ### Fixed
