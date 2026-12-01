@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.61.1] - 2026-12-01
+
+### Added
+
+- Recaps and next-episode previews are skipped along with openings and endings (TheIntroDB, AniSkip, IntroDB marks), with a setting; always on in marathon mode
+- Skip statistics on the skip marks diagnostics screen: skipped openings, endings, recaps, previews and the time saved, with a reset
+- README: the Anime4K upscaling plugin for Lampa works next to the extension
+
+### Fixed
+
+- The skip marks diagnostics summary shows YummyAnime's own marks first, as the player uses them
+
 ## [0.61.0] - 2026-12-01
 
 ### Added

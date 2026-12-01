@@ -1365,6 +1365,8 @@
    .player-panel__timeline-segment itself; older builds get the same look. */
 .player-panel__timeline .yani-skip-mark { position: absolute; top: 0; height: 100%; border-radius: 5em; background-color: rgba(110, 219, 255, .5); pointer-events: none; }
 .player-panel__timeline .yani-skip-mark--ed { background-color: rgba(255, 104, 113, .55); }
+.player-panel__timeline .yani-skip-mark--recap { background-color: rgba(255, 210, 122, .5); }
+.player-panel__timeline .yani-skip-mark--preview { background-color: rgba(190, 150, 255, .5); }
 
 .yani-policy-layer .yani-policy { margin: 0; max-height: calc(100vh - 4em); overflow-y: auto; }
 

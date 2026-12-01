@@ -2,7 +2,7 @@
 
 The official YummyAnime plugin for Lampa. It adds an anime catalog, schedule, ratings, personal lists, and playback from available sources. The interface is designed for TV remotes.
 
-Current version: `0.61.0`
+Current version: `0.61.1`
 
 Official website: [yummyani.me](https://yummyani.me)
 
@@ -95,6 +95,10 @@ The optional YummyTV integration is shown only on Android TV and is disabled by 
 
 
 Moon iframe pages are resolved to HLS/MP4 on Android through Lampa's native request layer, which can send the required request headers. Browser and WebOS builds keep the original embedded player because browser CORS rules prevent the same direct resolution. Mikai catalog discovery is not bundled: its availability endpoint belongs to YummyTV and requires an application signature that must not be exposed in a JavaScript plugin.
+
+## Anime4K upscaling
+
+The [Anime4K plugin for Lampa](https://github.com/k1gs/lampa--anime4k-plugin) (`https://plugin.keggs.ru/lampa-anime4k.js`) can be installed next to this extension. It upscales the picture of Lampa's internal player on the GPU and does not touch playback itself: it draws over the video on its own canvas and only reads the video's position, so skipping openings, endings, recaps and previews, the countdown, the timeline marks, auto-next and marathon mode work as usual; while the extension seeks, Anime4K shows the original picture for a moment. It needs WebGL2 and leaves 1080p and larger sources as they are. It does not apply to external Android players or to embedded web players such as Alloha.
 
 ## Additional information
 

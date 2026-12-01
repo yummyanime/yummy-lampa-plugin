@@ -164,7 +164,7 @@
             result.mismatch = true;
             return result;
         }
-        [['op', payload.intro], ['ed', payload.credits]].forEach(function (pair) {
+        [['op', payload.intro], ['ed', payload.credits], ['recap', payload.recap], ['preview', payload.preview]].forEach(function (pair) {
             var list = Array.isArray(pair[1]) ? pair[1] : [];
             var picked = best(list.map(function (item) {
                 if (!item) return null;
@@ -184,7 +184,7 @@
     function parseIntroDb(payload, length) {
         var result = {};
         if (!payload || typeof payload !== 'object') return result;
-        [['op', payload.intro], ['ed', payload.outro]].forEach(function (pair) {
+        [['op', payload.intro], ['ed', payload.outro], ['recap', payload.recap]].forEach(function (pair) {
             var item = pair[1];
             if (!item || typeof item !== 'object') return;
             var start = item.start_sec !== undefined && item.start_sec !== null ? item.start_sec : Number(item.start_ms) / 1000;
@@ -198,8 +198,10 @@
         return result;
     }
 
+    var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
+
     function found(intervals) {
-        return Boolean(intervals && (intervals.op || intervals.ed));
+        return Boolean(intervals && SEGMENT_TYPES.some(function (type) { return intervals[type]; }));
     }
 
     function theIntroDbUrl(map, episode, length) {
@@ -283,7 +285,7 @@
      */
     function combine(answers) {
         var result = {};
-        ['op', 'ed'].forEach(function (type) {
+        SEGMENT_TYPES.forEach(function (type) {
             var chosen = null;
             (answers || []).forEach(function (answer) {
                 var item = answer && answer.intervals && answer.intervals[type];

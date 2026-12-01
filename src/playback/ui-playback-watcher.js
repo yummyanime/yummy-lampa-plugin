@@ -80,7 +80,8 @@
         var SKIP_DELAYS = [0, 3, 5, 10];
         function skipDelay(type) {
             if (marathonEnabled() || !Lampa.Storage || !Lampa.Storage.get) return 0;
-            var value = Number(Lampa.Storage.get(type === 'ed' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
+            // A recap waits like an opening, a preview like an ending.
+            var value = Number(Lampa.Storage.get(type === 'ed' || type === 'preview' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
             return SKIP_DELAYS.indexOf(value) >= 0 ? value : 0;
         }
 
@@ -92,20 +93,41 @@
 
         // Each interval remembers where it came from: 'own', 'borrowed'
         // (another dubbing of the same cut) or 'aniskip'.
+        var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
+
+        // Recaps and next-episode previews go with the openings and endings
+        // unless the viewer turned them off; marathon always skips them.
+        function skipExtrasEnabled() {
+            if (marathonEnabled()) return true;
+            if (!Lampa.Storage || !Lampa.Storage.get) return true;
+            var value = Lampa.Storage.get('yani_skip_extras', true);
+            return value !== false && value !== 'false';
+        }
+
         function tagSource(intervals, source) {
             var result = {};
-            ['op', 'ed'].forEach(function (type) {
+            SEGMENT_TYPES.forEach(function (type) {
                 if (intervals && intervals[type]) result[type] = Object.assign({}, intervals[type], {source: intervals[type].source || source});
             });
             return result;
         }
 
         function skipTypesForMode(mode) {
+            var extras = mode !== 'off' && skipExtrasEnabled();
             return {
                 op: mode === 'op' || mode === 'op_ed' || mode === 'suggest',
-                ed: mode === 'ed' || mode === 'op_ed' || mode === 'suggest'
+                ed: mode === 'ed' || mode === 'op_ed' || mode === 'suggest',
+                recap: extras,
+                preview: extras
             };
         }
+
+        var SKIP_LABELS = {
+            op: {done: 'aniskip_opening_skipped', button: 'aniskip_skip_opening', countdown: 'skip_opening_in'},
+            ed: {done: 'aniskip_ending_skipped', button: 'aniskip_skip_ending', countdown: 'skip_ending_in'},
+            recap: {done: 'skip_recap_skipped', button: 'skip_recap', countdown: 'skip_recap_in'},
+            preview: {done: 'skip_preview_skipped', button: 'skip_preview', countdown: 'skip_preview_in'}
+        };
 
         function autoNextEnabled() {
             return marathonEnabled() || storedFlag('yani_auto_next');
@@ -273,7 +295,7 @@
             var types = skipTypesForMode(mode);
             var selected = context.selected || {};
             function complete(intervals) {
-                return (!types.op || intervals.op) && (!types.ed || intervals.ed);
+                return SEGMENT_TYPES.every(function (type) { return !types[type] || intervals[type]; });
             }
             var own = tagSource(skip.fromVideo ? skip.fromVideo(selected, length) : {}, 'own');
             var withSiblings = complete(own) || !skip.borrowed ? Promise.resolve(own) : Promise.resolve()
@@ -317,8 +339,9 @@
                 var types = skipTypesForMode(mode);
                 var trust = skipTrust();
                 var segments = [];
-                if (types.op && intervals.op) segments.push({type: 'op', interval: intervals.op, label: t('aniskip_opening_skipped')});
-                if (types.ed && intervals.ed) segments.push({type: 'ed', interval: intervals.ed, label: t('aniskip_ending_skipped')});
+                SEGMENT_TYPES.forEach(function (type) {
+                    if (types[type] && intervals[type]) segments.push({type: type, interval: intervals[type], label: t(SKIP_LABELS[type].done)});
+                });
                 segments.forEach(function (segment) {
                     segment.source = segment.interval.source || 'aniskip';
                     // Below the trust threshold an automatic mode asks instead.
@@ -335,11 +358,9 @@
         var skipPromptState = {root: null, panel: null, segment: null, video: null, focused: false};
 
         function skipPromptLabel(segment) {
-            if (segment && segment.countdown > 0) {
-                return t(segment.type === 'ed' ? 'skip_ending_in' : 'skip_opening_in').replace('{seconds}', String(segment.countdown));
-            }
-            if (segment && segment.type === 'ed') return t('aniskip_skip_ending');
-            if (segment && segment.type === 'op') return t('aniskip_skip_opening');
+            var labels = segment && SKIP_LABELS[segment.type];
+            if (labels && segment.countdown > 0) return t(labels.countdown).replace('{seconds}', String(segment.countdown));
+            if (labels) return t(labels.button);
             return t('aniskip_skip');
         }
 
@@ -503,6 +524,7 @@
         function applySkip(video, segment, state) {
             if (!video || !segment || !state || state.skipped[segment.type]) return;
             state.skipped[segment.type] = true;
+            var from = Number(video.currentTime) || segment.interval.start;
             try {
                 video.currentTime = segment.interval.end;
             } catch (error) {
@@ -510,8 +532,26 @@
                 state.skipped[segment.type] = false;
                 return;
             }
+            recordSkip(segment.type, segment.interval.end - from);
             Lampa.Noty.show(segment.label);
             hideSkipPrompt();
+        }
+
+        // Kept on the device: how many segments of each type were skipped
+        // and how many seconds that saved. Shown on the diagnostics screen.
+        var SKIP_STATS_KEY = 'yani_skip_stats';
+
+        function recordSkip(type, seconds) {
+            if (!Lampa.Storage || !Lampa.Storage.get || !Lampa.Storage.set) return;
+            var stats = Lampa.Storage.get(SKIP_STATS_KEY, {});
+            if (typeof stats === 'string') {
+                try { stats = JSON.parse(stats); } catch (error) { stats = {}; }
+            }
+            if (!stats || typeof stats !== 'object') stats = {};
+            stats[type] = (Number(stats[type]) || 0) + 1;
+            stats.seconds = (Number(stats.seconds) || 0) + Math.max(0, Math.round(Number(seconds) || 0));
+            if (!stats.since) stats.since = Date.now();
+            Lampa.Storage.set(SKIP_STATS_KEY, stats);
         }
 
         function confirmSkipPrompt() {

@@ -196,6 +196,12 @@
                 field: {name: t('skip_trust'), description: t('skip_trust_description')}
             });
 
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_skip_extras', type: 'trigger', default: true},
+                field: {name: t('skip_extras'), description: t('skip_extras_description')}
+            });
+
             // Openings and endings wait on their own delays, counting down on
             // the skip button.
             [['yani_skip_op_delay', 'skip_op_delay'], ['yani_skip_ed_delay', 'skip_ed_delay']].forEach(function (pair) {
@@ -564,7 +570,7 @@
 
         function describeSkipIntervals(intervals) {
             var parts = [];
-            [['op', 'skip_diag_opening'], ['ed', 'skip_diag_ending']].forEach(function (pair) {
+            [['op', 'skip_diag_opening'], ['ed', 'skip_diag_ending'], ['recap', 'skip_diag_recap'], ['preview', 'skip_diag_preview']].forEach(function (pair) {
                 var item = intervals && intervals[pair[0]];
                 if (!item) return;
                 var text = t(pair[1]) + ' ' + formatSkipTime(item.start) + '–' + formatSkipTime(item.end);
@@ -579,10 +585,37 @@
 
         var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip', theintrodb: 'TheIntroDB', introdb: 'IntroDB'};
 
+        function skipStats() {
+            var stats = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_stats', {}) : {};
+            if (typeof stats === 'string') {
+                try { stats = JSON.parse(stats); } catch (error) { stats = {}; }
+            }
+            return stats && typeof stats === 'object' ? stats : {};
+        }
+
+        function formatSaved(seconds) {
+            seconds = Math.max(0, Math.round(Number(seconds) || 0));
+            var hours = Math.floor(seconds / 3600);
+            var minutes = Math.round((seconds % 3600) / 60);
+            if (hours) return t('skip_stats_hours').replace('{hours}', String(hours)).replace('{minutes}', String(minutes));
+            return t('skip_stats_minutes').replace('{minutes}', String(minutes));
+        }
+
+        // Skips counted on this device and the time they saved.
+        function skipStatsItems() {
+            var stats = skipStats();
+            var counts = [['op', 'skip_stats_openings'], ['ed', 'skip_stats_endings'], ['recap', 'skip_stats_recaps'], ['preview', 'skip_stats_previews']]
+                .map(function (pair) { return t(pair[1]).replace('{count}', String(Number(stats[pair[0]]) || 0)); });
+            return [
+                {title: t('skip_stats_saved').replace('{time}', formatSaved(stats.seconds)), subtitle: counts.join(' · ')},
+                {title: t('skip_stats_reset'), reset_stats: true}
+            ];
+        }
+
         // What each source of skip marks answered for the last episode.
         function showSkipDiagnostics() {
             var report = window.LampaYaniSkipSources ? LampaYaniSkipSources.lastReport() : null;
-            var items = [];
+            var items = skipStatsItems();
             if (!report) {
                 items.push({title: t('skip_diag_none')});
             } else {
@@ -590,7 +623,8 @@
                     title: t('skip_diag_episode').replace('{title}', report.title || '—').replace('{episode}', report.episode || '—'),
                     subtitle: new Date(report.time).toLocaleTimeString(window.LampaYaniI18n ? LampaYaniI18n.locale() : undefined) + (report.length ? ' · ' + formatSkipTime(report.length) : '')
                 });
-                items.push({title: t('skip_diag_chosen'), subtitle: describeSkipIntervals(Object.assign({}, report.local, report.chosen))});
+                // YummyAnime's own marks win over the community ones, as in the player.
+                items.push({title: t('skip_diag_chosen'), subtitle: describeSkipIntervals(Object.assign({}, report.chosen, report.local))});
                 items.push({title: t('skip_diag_local'), subtitle: describeSkipIntervals(report.local)});
                 (report.sources || []).forEach(function (row) {
                     var notes = [t('skip_diag_' + row.status)];
@@ -608,7 +642,13 @@
             Lampa.Select.show({
                 title: t('skip_diagnostics'),
                 items: items,
-                onSelect: function () { Lampa.Controller.toggle('settings'); },
+                onSelect: function (item) {
+                    if (item && item.reset_stats && Lampa.Storage && Lampa.Storage.set) {
+                        Lampa.Storage.set('yani_skip_stats', {});
+                        Lampa.Noty.show(t('skip_stats_cleared'));
+                    }
+                    Lampa.Controller.toggle('settings');
+                },
                 onBack: function () { Lampa.Controller.toggle('settings'); }
             });
         }

@@ -174,3 +174,32 @@ const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
         assert.ok(i18n.indexOf('messages.' + lang + '.' + key + ' = ') >= 0, lang + ' ' + key);
     });
 });
+
+// 0.61.1: recaps and next-episode previews, statistics.
+const extras = sources.parseTheIntroDb({
+    group_duration_ms: 1435000,
+    recap: [{start_ms: 0, end_ms: 41000, confidence: 0.9, submission_count: 1}],
+    preview: [{start_ms: 1425022, end_ms: null, confidence: 0.99, submission_count: 3}]
+}, 1435);
+assert.strictEqual(extras.recap.end, 41);
+assert.strictEqual(extras.preview.end, 1435, 'a preview without an end runs to the end of the file');
+assert.strictEqual(sources.parseIntroDb({recap: {start_sec: 0.5, end_sec: 41.6}}, 1435).recap.start, 0.5);
+assert.strictEqual(sources.combine([{source: 'theintrodb', intervals: {preview: {start: 1425, end: 1435, votes: 3, confidence: 0.99}}}]).preview.confirmed, true);
+assert.strictEqual(context.LampaYaniAniSkip.parse(JSON.stringify({results: [{interval: {startTime: 0, endTime: 40}, skipType: 'recap'}]})).recap.end, 40);
+assert.strictEqual(Object.keys(context.LampaYaniAniSkip.merge({op: {start: 1, end: 2}}, {recap: {start: 0, end: 1}, preview: {start: 3, end: 4}})).join(','), 'op,recap,preview');
+assert.match(watcher, /recap: extras,\s*preview: extras/);
+assert.match(watcher, /var extras = mode !== 'off' && skipExtrasEnabled\(\);/);
+assert.match(watcher, /if \(marathonEnabled\(\)\) return true;\s*if \(!Lampa\.Storage/, 'marathon always skips recaps and previews');
+assert.match(watcher, /type === 'ed' \|\| type === 'preview' \? 'yani_skip_ed_delay' : 'yani_skip_op_delay'/);
+assert.match(watcher, /recordSkip\(segment\.type, segment\.interval\.end - from\);/);
+assert.match(settings, /name: 'yani_skip_extras', type: 'trigger', default: true/);
+assert.match(settings, /var items = skipStatsItems\(\);/, 'statistics open the diagnostics screen');
+assert.match(settings, /Lampa\.Storage\.set\('yani_skip_stats', \{\}\);/);
+assert.match(fs.readFileSync('style.css', 'utf8'), /\.yani-skip-mark--preview \{/);
+['skip_extras', 'skip_recap_in', 'skip_preview_skipped', 'skip_stats_saved', 'skip_stats_reset'].forEach(function (key) {
+    ['ru', 'en', 'uk'].forEach(function (lang) {
+        assert.ok(i18n.indexOf('messages.' + lang + '.' + key + ' = ') >= 0, lang + ' ' + key);
+    });
+});
+assert.match(settings, /describeSkipIntervals\(Object\.assign\(\{\}, report\.chosen, report\.local\)\)/,
+    'the summary shows what the player uses: YummyAnime marks first');

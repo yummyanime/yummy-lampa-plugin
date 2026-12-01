@@ -86,7 +86,7 @@
         results.forEach(function (result) {
             var interval = result && result.interval;
             var type = String(result && result.skipType || '').toLowerCase();
-            if (!interval || (type !== 'op' && type !== 'ed')) return;
+            if (!interval || (type !== 'op' && type !== 'ed' && type !== 'recap')) return;
             var start = Number(interval.startTime);
             var end = Number(interval.endTime);
             if (!isFinite(start) || !isFinite(end) || end <= start) return;
@@ -113,18 +113,18 @@
         var key = malId + ':' + episode + ':' + length;
         var hit = cached(key);
         if (hit) {
-            report.status = hit.op || hit.ed ? 'ok' : 'empty';
+            report.status = hit.op || hit.ed || hit.recap ? 'ok' : 'empty';
             report.cached = true;
             return Promise.resolve(hit);
         }
         var url = API_BASE + '/skip-times/' + malId + '/' + episode +
-            '?types[]=op&types[]=ed&episodeLength=' + length;
+            '?types[]=op&types[]=ed&types[]=recap&episodeLength=' + length;
         var started = Date.now();
         report.transport = 'browser';
         return requestText(url).then(function (text) {
             var result = remember(key, parse(text));
             report.ms = Date.now() - started;
-            report.status = result.op || result.ed ? 'ok' : 'empty';
+            report.status = result.op || result.ed || result.recap ? 'ok' : 'empty';
             return result;
         }).catch(function (error) {
             console.warn('[YummyAnime] AniSkip lookup failed', error);
@@ -190,10 +190,13 @@
         return intervals;
     }
 
+    // Opening, ending, the "previously" recap and the next-episode preview.
+    var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
+
     // Fills the types missing from `base` with those found in `extra`.
     function merge(base, extra) {
         var result = {};
-        ['op', 'ed'].forEach(function (type) {
+        SEGMENT_TYPES.forEach(function (type) {
             if (base && base[type]) result[type] = base[type];
             else if (extra && extra[type]) result[type] = extra[type];
         });
@@ -206,6 +209,7 @@
         parse: parse,
         fromVideo: fromVideo,
         borrowed: borrowed,
-        merge: merge
+        merge: merge,
+        SEGMENT_TYPES: SEGMENT_TYPES
     };
 }(window));

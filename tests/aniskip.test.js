@@ -45,7 +45,7 @@ assert.deepEqual(Object.keys(aniskip.parse('not json')), []);
 
 nextBody = payload;
 aniskip.times(20, 3, 1440).then((intervals) => {
-    assert.strictEqual(requested[0], 'https://api.aniskip.com/v2/skip-times/20/3?types[]=op&types[]=ed&episodeLength=1440');
+    assert.strictEqual(requested[0], 'https://api.aniskip.com/v2/skip-times/20/3?types[]=op&types[]=ed&types[]=recap&episodeLength=1440');
     assert.strictEqual(intervals.op.end, 151.5);
 
     // The second lookup for the same episode must be served from the cache.
