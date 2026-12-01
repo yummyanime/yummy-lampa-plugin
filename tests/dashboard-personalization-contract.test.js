@@ -24,7 +24,7 @@ assert.equal(insights.dashboardInitialFocus('', 'hidden', ['catalog', 'genres'])
 assert.equal(insights.dashboardInitialFocus('', '', []), '');
 
 assert.match(homeScreen, /function setArtwork\(button, poster\)/);
-assert.match(homeScreen, /reducedMotion \|\| lowMemoryDevice \|\| lowCpuDevice/);
+assert.match(homeScreen, /if \(lightHome \|\| !\/\^https/);
 assert.match(homeScreen, /setArtwork\(homeButtons\.continue_watching, resume\.poster\)/);
 assert.match(homeScreen, /setArtwork\(homeButtons\.schedule, schedule\.preview\.poster\)/);
 assert.match(homeScreen, /setArtwork\(homeButtons\.new_translations, translation\.poster\)/);

@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.61.3] - 2026-12-02
+
+### Added
+
+- Self-check in the settings (every service the plugin uses, checked from the device), light mode for weak TV boxes (no blur, animation, artwork or episode previews; on Auto it follows Lampa's Lite version and weak devices, and can be switched by hand)
+
 ## [0.61.2] - 2026-12-01
 
 ### Added

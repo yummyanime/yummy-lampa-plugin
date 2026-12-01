@@ -410,6 +410,15 @@
                     lampaTimelineImport.start();
                     // New notifications arrive over YummyAnime's live socket.
                     if (window.LampaYaniRealtime) LampaYaniRealtime.start();
+                    if (window.LampaYaniUiUtils && LampaYaniUiUtils.applyLightMode) {
+                        LampaYaniUiUtils.applyLightMode();
+                        // "Auto" follows Lampa's own Lite version as it changes.
+                        if (Lampa.Storage && Lampa.Storage.listener && Lampa.Storage.listener.follow) {
+                            Lampa.Storage.listener.follow('change', function (event) {
+                                if (event && (event.name === 'light_version' || event.name === 'yani_light_mode')) LampaYaniUiUtils.applyLightMode();
+                            });
+                        }
+                    }
                     registerOnlineSource();
                     registerSearchSource();
                     registerAndroidDirectVideoTube();

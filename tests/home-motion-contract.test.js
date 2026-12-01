@@ -6,8 +6,8 @@ const homeScreen = fs.readFileSync('src/home/ui-home.js', 'utf8');
 const css = fs.readFileSync('style.css', 'utf8');
 
 assert.match(homeScreen, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
-assert.match(homeScreen, /navigatorInfo\.deviceMemory/);
-assert.match(homeScreen, /navigatorInfo\.hardwareConcurrency/);
+assert.match(homeScreen, /var lightHome = reducedMotion \|\| Boolean\(window\.LampaYaniUiUtils/);
+assert.match(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), /info\.deviceMemory\) <= 2[\s\S]*info\.hardwareConcurrency\) <= 2/, 'weak devices are still detected');
 assert.match(homeScreen, /yani-home--reduced-motion/);
 assert.match(homeScreen, /yani-home--motion/);
 assert.match(css, /@keyframes yani-home-reveal/);

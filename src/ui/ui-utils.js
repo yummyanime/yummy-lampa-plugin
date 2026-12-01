@@ -572,6 +572,55 @@
         return 'high';
     }
 
+    // Light mode for weak TV boxes: no blur, animation, artwork or episode
+    // previews. 'auto' follows Lampa's own "Lite version" and turns it on for
+    // devices that report reduced motion, 2 GB of memory or less, or 2 cores
+    // or less; 'on' and 'off' are the viewer's own choice.
+    function lightModeSetting() {
+        var storage = window.Lampa && window.Lampa.Storage;
+        var value = storage && storage.get ? String(storage.get('yani_light_mode', 'auto')) : 'auto';
+        return value === 'on' || value === 'off' ? value : 'auto';
+    }
+
+    // Lampa's own "Lite version" interface setting.
+    function lampaLiteVersion() {
+        var storage = window.Lampa && window.Lampa.Storage;
+        if (!storage) return false;
+        try {
+            var value = storage.field ? storage.field('light_version') : storage.get('light_version', false);
+            return value === true || value === 'true';
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function weakDeviceReason() {
+        if (lampaLiteVersion()) return 'lampa_lite';
+        var info = window.navigator || {};
+        if (Number(info.deviceMemory) > 0 && Number(info.deviceMemory) <= 2) return 'memory';
+        if (Number(info.hardwareConcurrency) > 0 && Number(info.hardwareConcurrency) <= 2) return 'cores';
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'reduced_motion';
+        return '';
+    }
+
+    function lightModeState() {
+        var setting = lightModeSetting();
+        var reason = setting === 'auto' ? weakDeviceReason() : '';
+        return {setting: setting, on: setting === 'on' || Boolean(reason), reason: reason};
+    }
+
+    function lightMode() {
+        return lightModeState().on;
+    }
+
+    // The body class the light-mode styles hang on.
+    function applyLightMode() {
+        var body = typeof document !== 'undefined' && document.body;
+        if (!body || !body.classList) return;
+        if (lightMode()) body.classList.add('yani-light');
+        else body.classList.remove('yani-light');
+    }
+
     function ratingColorsEnabled() {
         var storage = window.Lampa && window.Lampa.Storage;
         if (!storage || !storage.get) return true;
@@ -750,6 +799,9 @@
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
         isAndroidPlatform: isAndroidPlatform,
+        lightMode: lightMode,
+        lightModeState: lightModeState,
+        applyLightMode: applyLightMode,
         isAndroidTvPlatform: isAndroidTvPlatform,
         isWebOsPlatform: isWebOsPlatform,
         stripSeasonSuffix: stripSeasonSuffix,

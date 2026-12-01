@@ -3960,3 +3960,16 @@ body.yani-player-open .head--simple {
 
 /* A delayed automatic skip counts down on its button. */
 .yani-skip-prompt--countdown { opacity: .92; }
+
+/* Light mode (weak TV boxes): no blur, animation or transition anywhere in
+   the plugin's own screens. Blurred artwork layers are hidden outright. */
+body.yani-light [class*="yani-"],
+body.yani-light [class*="yani-"]:before,
+body.yani-light [class*="yani-"]:after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.yani-light .yani-card-view--editorial-art:before,
+body.yani-light .yani-notification__visual--poster:before { display: none; }

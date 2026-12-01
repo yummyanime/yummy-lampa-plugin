@@ -134,11 +134,11 @@
             }
             if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('yani:auth-changed', onHomeAuthorizationChanged);
             if (window.$ && typeof document !== 'undefined') $(document).on('yani:watch-progress.yaniHome', onHomeWatchProgress);
-            var navigatorInfo = window.navigator || {};
+            // Light mode (or a reduced-motion request) keeps the home screen
+            // still and without artwork.
             var reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            var lowMemoryDevice = Number(navigatorInfo.deviceMemory || 0) > 0 && Number(navigatorInfo.deviceMemory) <= 2;
-            var lowCpuDevice = Number(navigatorInfo.hardwareConcurrency || 0) > 0 && Number(navigatorInfo.hardwareConcurrency) <= 2;
-            html.addClass(reducedMotion || lowMemoryDevice || lowCpuDevice ? 'yani-home--reduced-motion' : 'yani-home--motion');
+            var lightHome = reducedMotion || Boolean(window.LampaYaniUiUtils && LampaYaniUiUtils.lightMode && LampaYaniUiUtils.lightMode());
+            html.addClass(lightHome ? 'yani-home--reduced-motion' : 'yani-home--motion');
 
             function homeRequestControl() {
                 return homeAbortController ? {signal: homeAbortController.signal} : {};
@@ -629,7 +629,7 @@
                         intro.find('.yani-home__intro-subtitle').text(subtitle);
                     }
                     var art = intro.find('.yani-home__intro-context-art');
-                    var showArt = !reducedMotion && !lowMemoryDevice && !lowCpuDevice && /^https?:\/\//i.test(poster);
+                    var showArt = !lightHome && /^https?:\/\//i.test(poster);
                     if (!showArt) {
                         if (lastIntroPoster) {
                             lastIntroPoster = '';
@@ -794,7 +794,7 @@
                     button.removeClass('yani-home__item--artwork');
                     poster = String(poster || '');
                     button.data('yani-home-poster', /^https?:\/\//i.test(poster) ? poster : '');
-                    if (reducedMotion || lowMemoryDevice || lowCpuDevice || !/^https?:\/\//i.test(poster)) {
+                    if (lightHome || !/^https?:\/\//i.test(poster)) {
                         refreshIntroContext(button);
                         return;
                     }
@@ -977,7 +977,7 @@
                 var listNeedsRefresh = Boolean(LampaYaniAuth.token() && Number(account && account.user_id || 0) && !homeListCountsFresh(account.user_id) && (homeButtons.user_lists || homeButtons.personal_feed));
                 var libraryRefreshPending = (playbackNeedsRefresh ? 1 : 0) + (listNeedsRefresh ? 1 : 0);
                 var libraryRefreshFailed = false;
-                var homeDelayScale = lowMemoryDevice || lowCpuDevice ? 2.4 : 1;
+                var homeDelayScale = lightHome ? 2.4 : 1;
 
                 function finishLibraryRefresh(failed) {
                     if (destroyed) return;

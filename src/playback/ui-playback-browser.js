@@ -265,7 +265,13 @@
                 element.on('hover:blur', function (event) { $(event.currentTarget || event.target).removeClass('focus'); });
             }
 
+            // Light mode shows no episode previews and asks nobody for them.
+            function previewsAllowed() {
+                return !(window.LampaYaniUiUtils && LampaYaniUiUtils.lightMode && LampaYaniUiUtils.lightMode());
+            }
+
             function loadEpisodeThumbnails() {
+                if (!previewsAllowed()) return;
                 var remote = card.yani_remote_ids || {};
                 var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist || card.mal_id;
                 if (thumbnailsLoading || !malId || !window.LampaYaniApi || !window.LampaYaniApi.episodeThumbnails) return;
@@ -340,7 +346,7 @@
 
             function loadKodikFrames() {
                 var Kodik = window.LampaYaniKodikFrames;
-                if (!Kodik || !Kodik.available()) return;
+                if (!Kodik || !Kodik.available() || !previewsAllowed()) return;
                 var pages = kodikPages();
                 var items = content.find('.yani-playback-browser__episode').toArray();
                 var resume = Math.max(0, items.findIndex ? items.findIndex(function (node) { return $(node).hasClass('yani-playback-browser__episode--resume'); }) : 0);
@@ -358,6 +364,7 @@
             }
 
             function addPreview(item, preview) {
+                if (!previewsAllowed()) return;
                 item.addClass('yani-playback-browser__episode--preview');
                 var image = $('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">');
                 image.toggleClass('yani-playback-browser__episode-preview--banner', Boolean(banner) && preview === banner);

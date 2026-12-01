@@ -144,6 +144,21 @@
                 field: {name: t('hide_spoilers'), description: t('hide_spoilers_description')}
             });
 
+            // Weak TV boxes: no blur, animation, artwork or episode previews.
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {
+                    name: 'yani_light_mode',
+                    type: 'select',
+                    values: {auto: t('light_mode_auto'), on: t('light_mode_on'), off: t('light_mode_off')},
+                    default: 'auto'
+                },
+                field: {name: t('light_mode'), description: t('light_mode_description')},
+                onChange: function () {
+                    if (window.LampaYaniUiUtils && LampaYaniUiUtils.applyLightMode) LampaYaniUiUtils.applyLightMode();
+                }
+            });
+
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_playback_title', t('settings_playback_section'), 'playback'));
 
             if (externalPlayerAvailable()) {
@@ -415,6 +430,13 @@
 
             Lampa.SettingsApi.addParam({
                 component: 'yani',
+                param: {name: 'yani_self_check', type: 'button'},
+                field: {name: t('self_check'), description: t('self_check_description')},
+                onChange: showSelfCheck
+            });
+
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
                 param: {name: 'yani_usage_policy', type: 'button'},
                 field: {name: t('usage_policy_title'), description: t('usage_policy_settings_description')},
                 onChange: showUsagePolicy
@@ -509,6 +531,71 @@
                 ],
                 onSelect: function (item) { Lampa.Noty.show(item.subtitle); },
                 onBack: function () { Lampa.Controller.toggle('settings'); }
+            });
+        }
+
+        var SELF_CHECK_MARKS = {ok: '✓', warn: '!', fail: '✕', off: '–', info: 'ⓘ'};
+        var selfCheckRunning = false;
+
+        function selfCheckSubtitle(row) {
+            var notes = [];
+            if (row.id === 'device') {
+                if (row.plugin) notes.push(t('version_label') + ' ' + row.plugin);
+                (row.parts || []).forEach(function (part) {
+                    var pair = String(part).split(':');
+                    notes.push(pair.length > 1 ? t('self_check_' + pair[0]).replace('{value}', pair[1]) : part);
+                });
+                if (row.light) {
+                    notes.push(t('light_mode') + ': ' + t(row.light.on ? 'light_mode_on' : 'light_mode_off').toLowerCase() +
+                        (row.light.setting === 'auto' ? ' (' + t('light_mode_auto').toLowerCase() + (row.light.reason ? ', ' + t('self_check_reason_' + row.light.reason) : '') + ')' : ''));
+                }
+                return notes.join(' · ');
+            }
+            if (row.status === 'ok' && row.value !== undefined && row.value !== '') {
+                if (row.id === 'aniliberty' || row.id === 'animevost') notes.push(t('self_check_found').replace('{count}', String(row.value)));
+                else if (row.id === 'resolver') notes.push(t('version_label') + ' ' + row.value);
+                else notes.push(String(row.value));
+            }
+            if (row.id === 'yummystatus' && row.value) {
+                notes = [t('self_check_status_' + row.value) + (row.uptime ? ' · ' + row.uptime + '%' : '')];
+            }
+            if (row.id === 'resolver' && row.status === 'warn') notes.push(t('version_label') + ' ' + (row.value || '?'));
+            if (row.note) notes.push(t('self_check_' + row.note));
+            if (row.disabled) notes.push(t('self_check_source_off'));
+            if (row.error) notes.push(row.error === 'timeout' ? t('self_check_timeout') : row.error);
+            if (row.status !== 'off' && row.status !== 'info' && row.ms >= 0 && row.id !== 'live' && row.id !== 'kodik_frames') notes.push(row.ms + ' ms');
+            return notes.join(' · ');
+        }
+
+        // Settings → Self-check: every service the plugin talks to, checked
+        // from this device at once.
+        function showSelfCheck() {
+            if (!window.LampaYaniSelfCheck || selfCheckRunning) return;
+            selfCheckRunning = true;
+            Lampa.Noty.show(t('self_check_running'));
+            LampaYaniSelfCheck.run().then(function (rows) {
+                selfCheckRunning = false;
+                var problems = rows.filter(function (row) { return row.status === 'fail' || row.status === 'warn'; }).length;
+                var items = [{title: problems ? t('self_check_problems').replace('{count}', String(problems)) : t('self_check_all_ok'), subtitle: new Date().toLocaleTimeString(window.LampaYaniI18n ? LampaYaniI18n.locale() : undefined), again: true}];
+                rows.forEach(function (row) {
+                    items.push({
+                        title: (SELF_CHECK_MARKS[row.status] || '') + ' ' + t('self_check_' + row.id),
+                        subtitle: selfCheckSubtitle(row)
+                    });
+                });
+                items.push({title: t('self_check_again'), again: true});
+                Lampa.Select.show({
+                    title: t('self_check'),
+                    items: items,
+                    onSelect: function (item) {
+                        if (item && item.again) return showSelfCheck();
+                        Lampa.Controller.toggle('settings');
+                    },
+                    onBack: function () { Lampa.Controller.toggle('settings'); }
+                });
+            }).catch(function (error) {
+                selfCheckRunning = false;
+                console.error('[YummyAnime Self-check]', error);
             });
         }
 

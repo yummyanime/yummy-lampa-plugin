@@ -19,7 +19,7 @@ assert.match(homeScreen, /html\.attr\('data-yani-section', activeGroup\)/);
 assert.match(homeScreen, /intro\.attr\('data-yani-section', activeGroup\)/);
 assert.match(homeScreen, /intro\.find\('\.yani-home__intro-brand em'\)\.text\(activeTitle\)/);
 assert.match(homeScreen, /yani-home__ambient--episode_flow/);
-assert.match(homeScreen, /reducedMotion && !lowMemoryDevice && !lowCpuDevice/);
+assert.match(homeScreen, /var showArt = !lightHome && /);
 assert.match(css, /\.yani-home__intro-context-art--visible/);
 assert.match(css, /data-yani-context="schedule"/);
 assert.match(css, /data-yani-context="continue_watching"/);

@@ -99,11 +99,9 @@
         }
 
         function cardMediaMotionAllowed() {
-            var navigatorInfo = window.navigator || {};
             var reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            var lowMemory = Number(navigatorInfo.deviceMemory || 0) > 0 && Number(navigatorInfo.deviceMemory) <= 2;
-            var lowCpu = Number(navigatorInfo.hardwareConcurrency || 0) > 0 && Number(navigatorInfo.hardwareConcurrency) <= 2;
-            return !reduced && !lowMemory && !lowCpu;
+            var light = Boolean(window.LampaYaniUiUtils && LampaYaniUiUtils.lightMode && LampaYaniUiUtils.lightMode());
+            return !reduced && !light;
         }
 
         function genreTopPosition(card) {
