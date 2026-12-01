@@ -155,11 +155,26 @@
             return frames;
         }
 
+        // The title's own picture: a wide backdrop when the card has one,
+        // otherwise its full-size poster.
+        function titleBanner(card) {
+            card = card || {};
+            var backdrop = card.yani_backdrop || card.background_image || card.backdrop || '';
+            if (!backdrop && card.backdrop_path) {
+                var path = String(card.backdrop_path);
+                if (/^https?:/.test(path)) backdrop = path;
+                else if (window.Lampa && Lampa.Api && typeof Lampa.Api.img === 'function') {
+                    try { backdrop = Lampa.Api.img(path, 'w780') || ''; } catch (error) { backdrop = ''; }
+                }
+            }
+            return String(backdrop || card.yani_poster_full || card.poster || card.img || '');
+        }
+
         // MyAnimeList (Tenrai) first, then the episode's own frame, then one
-        // from another source.
-        function episodeThumbnail(video, thumbnails, shared) {
+        // from another source, and the title's banner when no frame is known.
+        function episodeThumbnail(video, thumbnails, shared, banner) {
             var key = episodeKey(video);
-            return thumbnails && thumbnails[key] || ownFrame(video) || shared && shared[key] || '';
+            return thumbnails && thumbnails[key] || ownFrame(video) || shared && shared[key] || banner || '';
         }
 
         function Component(object) {
@@ -179,6 +194,7 @@
             var latestEpisode = latestAvailableEpisode(voices);
             var thumbnails = options.episodeThumbnails || {};
             var frames = sharedFrames(voices);
+            var banner = titleBanner(card);
             var thumbnailsLoading = false;
             // Presses of the remote: a deferred focus must not undo one.
             var moves = 0;
@@ -260,7 +276,7 @@
                     // page here took the focus away from wherever it was.
                     content.find('.yani-playback-browser__episode').each(function () {
                         var item = $(this);
-                        var preview = episodeThumbnail(item.data('yaniVideo'), thumbnails, frames);
+                        var preview = episodeThumbnail(item.data('yaniVideo'), thumbnails, frames, banner);
                         var image = item.find('.yani-playback-browser__episode-preview');
                         if (!preview || image.attr('src') === preview) return;
                         image.remove();
@@ -271,7 +287,14 @@
 
             function addPreview(item, preview) {
                 item.addClass('yani-playback-browser__episode--preview');
-                item.prepend($('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">').attr('src', preview).on('error', function () {
+                var image = $('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">');
+                image.toggleClass('yani-playback-browser__episode-preview--banner', Boolean(banner) && preview === banner);
+                item.prepend(image.attr('src', preview).on('error', function () {
+                    // A broken frame falls back to the title's banner once.
+                    if (banner && $(this).attr('src') !== banner) {
+                        $(this).addClass('yani-playback-browser__episode-preview--banner').attr('src', banner);
+                        return;
+                    }
                     $(this).remove();
                     item.removeClass('yani-playback-browser__episode--preview');
                 }));
@@ -482,7 +505,7 @@
                         .toggleClass('yani-playback-browser__episode--resume', Boolean(resume) && key === resume)
                         .attr('data-episode-key', key)
                         .data('yaniVideo', video);
-                    var preview = episodeThumbnail(video, thumbnails, frames);
+                    var preview = episodeThumbnail(video, thumbnails, frames, banner);
                     if (preview) addPreview(item, preview);
                     item.append($('<div class="yani-playback-browser__episode-number"></div>').text(String(number)));
                     var title = String(video.yani_episode_title || '').trim();
@@ -605,7 +628,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};

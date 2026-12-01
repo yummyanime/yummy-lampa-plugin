@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.60.10] - 2026-12-01
+
+### Fixed
+
+- Playback browser: title banner shown when an episode has no preview
+
 ## [0.60.9] - 2026-11-30
 
 ### Fixed

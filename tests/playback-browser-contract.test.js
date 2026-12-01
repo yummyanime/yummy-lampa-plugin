@@ -138,6 +138,16 @@ assert.strictEqual(browser.episodeThumbnail({number: 4, data: {thumbnail: 'https
 // Another source's frame of the same episode fills in when MyAnimeList has none.
 assert.strictEqual(browser.episodeThumbnail({number: 4}, {}, {'4': 'https://img.example/shared.jpg'}), 'https://img.example/shared.jpg');
 assert.strictEqual(browser.episodeThumbnail({number: 5}, {}, {'4': 'https://img.example/shared.jpg'}), '');
+// Without any frame the title's banner fills the card.
+assert.strictEqual(browser.episodeThumbnail({number: 5}, {}, {}, 'https://img.example/banner.jpg'), 'https://img.example/banner.jpg');
+assert.strictEqual(browser.episodeThumbnail({number: 4}, {}, {'4': 'https://img.example/shared.jpg'}, 'https://img.example/banner.jpg'), 'https://img.example/shared.jpg');
+assert.strictEqual(browser.titleBanner({yani_poster_full: 'https://img.example/full.jpg', poster: 'https://img.example/small.jpg'}), 'https://img.example/full.jpg');
+assert.strictEqual(browser.titleBanner({backdrop_path: 'https://img.example/wide.jpg', poster: 'https://img.example/small.jpg'}), 'https://img.example/wide.jpg');
+assert.strictEqual(browser.titleBanner({poster: 'https://img.example/small.jpg'}), 'https://img.example/small.jpg');
+assert.strictEqual(browser.titleBanner(null), '');
+assert.match(source, /var banner = titleBanner\(card\);/);
+assert.match(source, /episodeThumbnail\(item\.data\('yaniVideo'\), thumbnails, frames, banner\)/, 'loaded frames replace the banner');
+assert.match(css, /\.yani-playback-browser__episode-preview--banner \{ object-position: center 25%; \}/);
 // YummyAnime keeps the MyAnimeList id as remote_ids.myanimelist_id.
 assert.match(source, /var malId = remote\.myanimelist_id \|\| remote\.mal_id/);
 assert.match(fs.readFileSync('src/ui.js', 'utf8').match(/function episodeFlagsFor[\s\S]*?\n    \}/)[0], /remote\.myanimelist_id/,
