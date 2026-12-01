@@ -17,8 +17,9 @@ const {URL} = require('url');
 const {AllohaSession, SourceUnavailableError} = require('./alloha-session');
 const {createSourceRoutes, SITES: SOURCE_SITES} = require('./sources');
 const {createAksorRoute} = require('./aksor');
+const {createKodikRoute} = require('./kodik');
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const PORT = Number(process.env.YANI_RESOLVER_PORT || 8790);
 const HOST = process.env.YANI_RESOLVER_HOST || '0.0.0.0';
 const IDLE_TIMEOUT_MS = Number(process.env.YANI_RESOLVER_IDLE_MS || 5 * 60 * 1000);
@@ -376,6 +377,7 @@ const sourceRoutes = createSourceRoutes({
 });
 const SOURCE_IDS = SOURCE_SITES.map((site) => site.id);
 const aksorRoute = createAksorRoute({sendJson, log});
+const kodikRoute = createKodikRoute({sendJson, log});
 
 const server = http.createServer((request, response) => {
     const parsed = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
@@ -390,9 +392,10 @@ const server = http.createServer((request, response) => {
         return response.end();
     }
 
-    if (path === '/health') return sendJson(response, 200, {ok: true, version: VERSION, sessions: sessions.size, sources: SOURCE_IDS, players: ['aksor']});
+    if (path === '/health') return sendJson(response, 200, {ok: true, version: VERSION, sessions: sessions.size, sources: SOURCE_IDS, players: ['aksor'], features: ['kodik-thumbnails']});
     if (path.indexOf('/sources/') === 0 && sourceRoutes(request, response, path, parsed.searchParams)) return undefined;
     if (path.indexOf('/aksor/') === 0 && aksorRoute(request, response, path)) return undefined;
+    if (path.indexOf('/kodik/') === 0 && kodikRoute(request, response, path, parsed.searchParams)) return undefined;
     if (path === '/resolve') return handleResolve(request, response, parsed.searchParams);
     if (path === '/release') {
         const id = parsed.searchParams.get('session') || '';

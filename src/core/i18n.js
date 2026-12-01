@@ -1460,6 +1460,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.skip_stats_reset = 'Скинути статистику';
     messages.uk.skip_stats_cleared = 'Статистику пропусків скинуто';
 
+    // 0.61.2: live notifications.
+    messages.ru.live_notifications = 'Мгновенные уведомления';
+    messages.ru.live_notifications_description = 'Держать с YummyAnime постоянное соединение, как сайт: новое уведомление сразу появляется на экране, счётчик обновляется сам. Если соединения нет, счётчик проверяется раз в 5 минут';
+    messages.ru.live_notification = 'Новое уведомление';
+    messages.ru.live_notifications_new = 'Новых уведомлений: {count}';
+    messages.en.live_notifications = 'Instant notifications';
+    messages.en.live_notifications_description = 'Keep a live connection to YummyAnime, as the website does: a new notification shows at once and the counter updates itself. Without the connection the counter is checked every 5 minutes';
+    messages.en.live_notification = 'New notification';
+    messages.en.live_notifications_new = 'New notifications: {count}';
+    messages.uk.live_notifications = 'Миттєві сповіщення';
+    messages.uk.live_notifications_description = 'Тримати з YummyAnime постійне зʼєднання, як сайт: нове сповіщення одразу зʼявляється на екрані, лічильник оновлюється сам. Якщо зʼєднання немає, лічильник перевіряється раз на 5 хвилин';
+    messages.uk.live_notification = 'Нове сповіщення';
+    messages.uk.live_notifications_new = 'Нових сповіщень: {count}';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

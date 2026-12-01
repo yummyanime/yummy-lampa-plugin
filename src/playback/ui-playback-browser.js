@@ -285,6 +285,78 @@
                 }).catch(function () {}).then(function () { thumbnailsLoading = false; });
             }
 
+            // Kodik frames for episodes that have no frame of their own. One
+            // Kodik page per episode number is read (a frame suits every
+            // dubbing of it), nearest to the resume episode first, a couple at
+            // a time and no more than KODIK_FRAME_LIMIT per visit.
+            var KODIK_FRAME_LIMIT = 60;
+            var kodikRequested = {};
+            var kodikQueue = [];
+            var kodikRunning = 0;
+            var kodikStarted = 0;
+
+            function kodikPages() {
+                var pages = {};
+                var Kodik = window.LampaYaniKodikFrames;
+                voices.forEach(function (voice) {
+                    (voice && (voice.episodes || voice.group && voice.group.videos) || []).forEach(function (video) {
+                        var key = episodeKey(video);
+                        if (!pages[key] && Kodik.videoPage(video)) pages[key] = video;
+                    });
+                });
+                return pages;
+            }
+
+            function showSharedFrame(key) {
+                content.find('.yani-playback-browser__episode[data-episode-key="' + key + '"]').each(function () {
+                    var item = $(this);
+                    var preview = episodeThumbnail(item.data('yaniVideo'), thumbnails, frames, banner);
+                    var image = item.find('.yani-playback-browser__episode-preview');
+                    if (!preview || image.attr('src') === preview) return;
+                    image.remove();
+                    addPreview(item, preview);
+                });
+            }
+
+            function nextKodikFrame() {
+                while (kodikRunning < 2 && kodikQueue.length && kodikStarted < KODIK_FRAME_LIMIT) {
+                    var job = kodikQueue.shift();
+                    if (frames[job.key]) continue;
+                    kodikRunning += 1;
+                    kodikStarted += 1;
+                    (function (job) {
+                        window.LampaYaniKodikFrames.frame(job.video).then(function (frame) {
+                            if (frame && !frames[job.key]) {
+                                frames[job.key] = frame;
+                                showSharedFrame(job.key);
+                            }
+                        }).then(function () {
+                            kodikRunning -= 1;
+                            nextKodikFrame();
+                        });
+                    }(job));
+                }
+            }
+
+            function loadKodikFrames() {
+                var Kodik = window.LampaYaniKodikFrames;
+                if (!Kodik || !Kodik.available()) return;
+                var pages = kodikPages();
+                var items = content.find('.yani-playback-browser__episode').toArray();
+                var resume = Math.max(0, items.findIndex ? items.findIndex(function (node) { return $(node).hasClass('yani-playback-browser__episode--resume'); }) : 0);
+                items.map(function (node, index) { return {node: node, distance: Math.abs(index - resume)}; })
+                    .sort(function (a, b) { return a.distance - b.distance; })
+                    .forEach(function (entry) {
+                        var item = $(entry.node);
+                        var video = item.data('yaniVideo');
+                        var key = episodeKey(video);
+                        if (kodikRequested[key] || frames[key] || thumbnails[key] || ownFrame(video) || !pages[key]) return;
+                        kodikRequested[key] = true;
+                        kodikQueue.push({key: key, video: pages[key]});
+                    });
+                nextKodikFrame();
+            }
+
             function addPreview(item, preview) {
                 item.addClass('yani-playback-browser__episode--preview');
                 var image = $('<img class="yani-playback-browser__episode-preview" alt="" loading="lazy">');
@@ -547,6 +619,7 @@
                 if (voicesSection) content.append(voicesSection);
                 if (subtitlesSection) content.append(subtitlesSection);
                 content.append(renderEpisodes());
+                loadKodikFrames();
             }
 
             function leaveToTitle() {

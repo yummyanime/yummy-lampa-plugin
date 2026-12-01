@@ -408,6 +408,8 @@
                     // already finished.
                     ensureRemoteHistory();
                     lampaTimelineImport.start();
+                    // New notifications arrive over YummyAnime's live socket.
+                    if (window.LampaYaniRealtime) LampaYaniRealtime.start();
                     registerOnlineSource();
                     registerSearchSource();
                     registerAndroidDirectVideoTube();

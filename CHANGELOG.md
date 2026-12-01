@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.61.2] - 2026-12-01
+
+### Added
+
+- Kodik frames as episode previews when nothing else has one: read on Android directly, elsewhere through the resolver server 1.4.0 or a CORS proxy
+- Instant notifications over YummyAnime's live connection, with a setting; the count is polled every 5 minutes without it
+
+### Changed
+
+- Team logos refreshed: new AnimeVost and AniVolume artwork, 2x2 added
+
 ## [0.61.1] - 2026-12-01
 
 ### Added

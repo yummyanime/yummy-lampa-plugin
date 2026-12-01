@@ -98,6 +98,12 @@
             });
             Lampa.SettingsApi.addParam({
                 component: 'yani',
+                param: {name: 'yani_live_notifications', type: 'trigger', default: true},
+                field: {name: t('live_notifications'), description: t('live_notifications_description')},
+                onChange: function () { if (window.LampaYaniRealtime) LampaYaniRealtime.check(); }
+            });
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
                 param: {name: 'yani_after_watch_prompts', type: 'trigger', default: true},
                 field: {name: t('after_watch_setting'), description: t('after_watch_setting_description')}
             });

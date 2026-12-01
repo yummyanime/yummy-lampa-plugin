@@ -25,6 +25,8 @@ Screenshots for catalogs and the public README:
 - rating anime from 1 to 10;
 - favorites and user lists;
 - a dedicated My Lists section with recent horizontal rows for signed-in users;
+- instant notifications over YummyAnime's live connection (the one its website keeps open), with the unread count checked every 5 minutes when it is unavailable;
+- Kodik frames as episode previews when nothing else has one: read directly on Android, elsewhere through the resolver server (1.4.0) or your own CORS proxy;
 - viewing comments, with spoilers hidden until a comment is selected and replies shown as a tree;
 - dubbing and source selection, then playback in the internal Lampa player or an external Android player;
 - per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;

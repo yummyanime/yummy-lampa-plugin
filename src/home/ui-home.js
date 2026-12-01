@@ -94,6 +94,8 @@
             var homeButtons = {};
             var homeFocusStorageKey = 'yani_home_last_focus';
             var destroyed = false;
+            // Stops the live notification counter of this home screen.
+            var stopLiveNotifications = null;
             var homeAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
             var homeTimers = [];
             var currentEpisodeFlow;
@@ -1044,6 +1046,16 @@
                     refreshPriority();
                 }
                 if (notificationCache.available) renderNotifications(notificationCache.count);
+                // A notification that arrives while the home screen is open
+                // updates its counter at once.
+                if (stopLiveNotifications) stopLiveNotifications();
+                stopLiveNotifications = window.LampaYaniRealtime ? LampaYaniRealtime.onCount(function (count) {
+                    if (destroyed) return;
+                    cacheHomeNotificationCount(notificationUserKey, count);
+                    queueHomeRender('notifications', function () {
+                        renderNotifications(count);
+                    });
+                }) : null;
                 if (LampaYaniAuth.token() && homeButtons.notifications && (!notificationCache.fresh || notificationCache.count === 0)) scheduleHomeTask(function () {
                     LampaYaniApi.notificationCounts(homeRequestControl()).then(function (payload) {
                         var count = LampaYaniHomeInsights.notificationCount(payload);
@@ -1255,6 +1267,8 @@
             this.render = function (js) { return js ? html[0] : html; };
             this.destroy = function () {
                 destroyed = true;
+                if (stopLiveNotifications) stopLiveNotifications();
+                stopLiveNotifications = null;
                 if (homeFocusFrame) cancelAnimationFrame(homeFocusFrame);
                 homeFocusFrame = 0;
                 homeTimers.forEach(function (timer) { clearTimeout(timer); });
