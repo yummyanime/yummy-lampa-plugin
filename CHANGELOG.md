@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.1] - 2026-12-02
+
+### Fixed
+
+- Sign-in errors: a captcha request gets its own explanation, other refusals show YummyAnime's own message (user not found, wrong password) instead of a general error
+
 ## [0.62.0] - 2026-12-02
 
 ### Added

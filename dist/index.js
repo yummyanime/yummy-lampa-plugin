@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.0',
-        build: {hash: '0b61d9c385', date: '2026-12-02', type: 'test'},
+        version: '0.62.1',
+        build: {hash: 'bb997bf2cb', date: '2026-12-02', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1662,6 +1662,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.live_title_updated = 'Changed on another device: list and rating updated';
     messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
 
+    // 0.62.1: sign-in captcha.
+    messages.ru.login_captcha = 'YummyAnime просит пройти капчу, а Lampa не умеет её показывать. Подождите несколько минут и повторите вход; пройти капчу можно только на сайте yummyani.me';
+    messages.en.login_captcha = 'YummyAnime asks for a captcha, which Lampa cannot show. Wait a few minutes and try again; the captcha itself can only be passed on yummyani.me';
+    messages.uk.login_captcha = 'YummyAnime просить пройти капчу, а Lampa не вміє її показувати. Зачекайте кілька хвилин і повторіть вхід; пройти капчу можна лише на сайті yummyani.me';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';
@@ -1889,6 +1894,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return status === 401 || status === 403;
     }
 
+    // A failed sign-in. The server explains it in the viewer's language
+    // (`error`); 420 or error_code 5 means it wants an hCaptcha first, which
+    // only works on the YummyAnime website itself.
+    function loginFailure(status, body) {
+        var failure = new Error('Login failed: ' + status);
+        failure.status = status;
+        failure.code = body && Number(body.error_code) || 0;
+        failure.captcha = status === 420 || failure.code === 5;
+        var text = body && typeof body.error === 'string' ? body.error.replace(/<[^>]*>/g, '').trim() : '';
+        failure.serverMessage = text.length > 160 ? text.slice(0, 157) + '…' : text;
+        return failure;
+    }
+
     function expireSession(error) {
         console.warn('[YummyAnime] The server no longer accepts this session; signing out', error);
         var previous = LampaYaniAuth.get();
@@ -1906,6 +1924,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Auth = window.LampaYaniAuth = {
+        loginFailure: loginFailure,
         get: function () {
             var stored = readStored();
             return tokenFrom(stored) ? stored : memory;
@@ -2004,7 +2023,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 headers: {'Content-Type': 'application/json', 'X-Application': applicationToken(), Accept: 'application/json'},
                 body: JSON.stringify({login: login, password: password, need_json: true})
             }).then(function (response) {
-                if (!response.ok) throw new Error('Login failed: ' + response.status);
+                if (!response.ok) {
+                    return response.json().catch(function () { return null; }).then(function (body) {
+                        throw loginFailure(response.status, body);
+                    });
+                }
                 return response.json();
             }).then(function (payload) {
                 var data = payload.response || payload;
@@ -19029,10 +19052,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
         function field(parent, key, title, value, handler) { var item = focus($('<div class="yani-auth__field selector"></div>'), key); item.append($('<div class="yani-auth__field-title"></div>').text(title), $('<div class="yani-auth__field-value"></div>').text(value)); item.on('hover:enter', handler); parent.append(item); }
         function action(parent, key, title, kind, handler) { var item = focus($('<div class="yani-auth__button selector ' + (kind ? 'yani-auth__button--' + kind : '') + '"></div>').text(title), key); item.on('hover:enter', handler); parent.append(item); }
+        // A captcha cannot be solved in Lampa: the viewer signs in once on
+        // the website, which clears it. Other refusals use the server's own text.
+        function loginErrorText(error) {
+            if (error && error.captcha) return deps.t('login_captcha');
+            return error && error.serverMessage ? error.serverMessage : deps.t('login_error');
+        }
         function submit() {
             if (!login) return Lampa.Noty.show(deps.t('email_required')); if (!password) return Lampa.Noty.show(deps.t('password_required'));
             Lampa.Loading && Lampa.Loading.start && Lampa.Loading.start();
-            LampaYaniAuth.login(login, password).then(function () { return LampaYaniApi.profile().then(function (payload) { var profile = payload && payload.response ? payload.response : payload, current = LampaYaniAuth.get(); LampaYaniAuth.save({token: current.token, login: current.login, display_name: profile && (profile.nickname || profile.name) || current.login}); }).catch(function () {}); }).then(function () { password = ''; Lampa.Noty.show(deps.t('login_ok')); if (deps.onAuthChanged) deps.onAuthChanged(); if (deps.onAuthorized) deps.onAuthorized(); deps.goBack(); }).catch(function (error) { console.error('[YummyAnime Auth]', error); Lampa.Noty.show(deps.t('login_error')); }).then(function () { Lampa.Loading && Lampa.Loading.stop && Lampa.Loading.stop(); });
+            LampaYaniAuth.login(login, password).then(function () { return LampaYaniApi.profile().then(function (payload) { var profile = payload && payload.response ? payload.response : payload, current = LampaYaniAuth.get(); LampaYaniAuth.save({token: current.token, login: current.login, display_name: profile && (profile.nickname || profile.name) || current.login}); }).catch(function () {}); }).then(function () { password = ''; Lampa.Noty.show(deps.t('login_ok')); if (deps.onAuthChanged) deps.onAuthChanged(); if (deps.onAuthorized) deps.onAuthorized(); deps.goBack(); }).catch(function (error) { console.error('[YummyAnime Auth]', error); Lampa.Noty.show(loginErrorText(error)); }).then(function () { Lampa.Loading && Lampa.Loading.stop && Lampa.Loading.stop(); });
         }
         function refresh() {
             LampaYaniAuth.refresh().then(function () {

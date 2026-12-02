@@ -91,6 +91,19 @@
         return status === 401 || status === 403;
     }
 
+    // A failed sign-in. The server explains it in the viewer's language
+    // (`error`); 420 or error_code 5 means it wants an hCaptcha first, which
+    // only works on the YummyAnime website itself.
+    function loginFailure(status, body) {
+        var failure = new Error('Login failed: ' + status);
+        failure.status = status;
+        failure.code = body && Number(body.error_code) || 0;
+        failure.captcha = status === 420 || failure.code === 5;
+        var text = body && typeof body.error === 'string' ? body.error.replace(/<[^>]*>/g, '').trim() : '';
+        failure.serverMessage = text.length > 160 ? text.slice(0, 157) + '…' : text;
+        return failure;
+    }
+
     function expireSession(error) {
         console.warn('[YummyAnime] The server no longer accepts this session; signing out', error);
         var previous = LampaYaniAuth.get();
@@ -108,6 +121,7 @@
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Auth = window.LampaYaniAuth = {
+        loginFailure: loginFailure,
         get: function () {
             var stored = readStored();
             return tokenFrom(stored) ? stored : memory;
@@ -206,7 +220,11 @@
                 headers: {'Content-Type': 'application/json', 'X-Application': applicationToken(), Accept: 'application/json'},
                 body: JSON.stringify({login: login, password: password, need_json: true})
             }).then(function (response) {
-                if (!response.ok) throw new Error('Login failed: ' + response.status);
+                if (!response.ok) {
+                    return response.json().catch(function () { return null; }).then(function (body) {
+                        throw loginFailure(response.status, body);
+                    });
+                }
                 return response.json();
             }).then(function (payload) {
                 var data = payload.response || payload;

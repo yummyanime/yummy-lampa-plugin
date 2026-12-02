@@ -1625,6 +1625,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.live_title_updated = 'Changed on another device: list and rating updated';
     messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
 
+    // 0.62.1: sign-in captcha.
+    messages.ru.login_captcha = 'YummyAnime просит пройти капчу, а Lampa не умеет её показывать. Подождите несколько минут и повторите вход; пройти капчу можно только на сайте yummyani.me';
+    messages.en.login_captcha = 'YummyAnime asks for a captcha, which Lampa cannot show. Wait a few minutes and try again; the captcha itself can only be passed on yummyani.me';
+    messages.uk.login_captcha = 'YummyAnime просить пройти капчу, а Lampa не вміє її показувати. Зачекайте кілька хвилин і повторіть вхід; пройти капчу можна лише на сайті yummyani.me';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';
