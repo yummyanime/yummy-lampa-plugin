@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.61.3',
-        build: {hash: 'd48f107cc7', date: '2026-12-02', type: 'test'},
+        version: '0.62.0',
+        build: {hash: '0b61d9c385', date: '2026-12-02', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1657,6 +1657,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.self_check_frames_need = 'потрібен Android, сервер 1.4.0 або CORS-проксі';
     messages.uk.self_check_light_mode = 'вимкнено легким режимом';
 
+    // 0.62.0: live updates of the open title.
+    messages.ru.live_title_updated = 'Изменения с другого устройства: список и оценка обновлены';
+    messages.en.live_title_updated = 'Changed on another device: list and rating updated';
+    messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';
@@ -2949,6 +2954,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     // socket cannot be reached the count is polled now and then instead.
     //
     // The socket address carries the account token, so it is never logged.
+    //
+    // The same socket carries live updates of single objects, as on the
+    // website (undocumented): {event: 'subscribe-global', objectType,
+    // objectId, key} asks for them, and every change arrives as
+    // {event: 'update-<type>', object_id, data} with the changed fields only.
 
     var HOSTS = ['socket1.yani.tv', 'socket2.yani.tv', 'socket3.yani.tv', 'socket1.yummyani.me', 'socket2.yummyani.me', 'socket3.yummyani.me'];
     var PING_MS = 30 * 1000;
@@ -2973,6 +2983,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var lastCount = null;
     var seen = {};
     var listeners = [];
+    // Live object updates: 'type:id' -> {type, id, key, callbacks}.
+    var watched = {};
 
     function t(key) {
         return window.LampaYaniI18n ? LampaYaniI18n.t(key) : key;
@@ -3060,6 +3072,42 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return;
         }
         if (payload.event === 'notification') handleNotification(payload.message);
+        else if (payload.event.indexOf('update-') === 0) handleUpdate(payload);
+    }
+
+    function handleUpdate(payload) {
+        var entry = watched[payload.event.slice(7) + ':' + String(payload.object_id)];
+        if (!entry) return;
+        entry.callbacks.slice().forEach(function (callback) {
+            try { callback(payload.data || {}); } catch (error) { console.warn('[YummyAnime] Live update listener failed', error); }
+        });
+    }
+
+    function subscribeMessage(entry, subscribe) {
+        return {event: subscribe ? 'subscribe-global' : 'unsubscribe-global', objectType: entry.type, objectId: entry.id, key: entry.key};
+    }
+
+    // Calls `callback(changedFields)` whenever the object changes on the
+    // server, from any device; returns the function that stops it.
+    function watch(type, id, callback) {
+        type = String(type || '');
+        id = Number(id);
+        if (!type || !(id > 0) || typeof callback !== 'function') return function () {};
+        var name = type + ':' + id;
+        var entry = watched[name];
+        if (!entry) {
+            entry = watched[name] = {type: type, id: id, key: 'lampa' + Math.random().toString(36).slice(2), callbacks: []};
+            send(subscribeMessage(entry, true));
+        }
+        entry.callbacks.push(callback);
+        return function () {
+            var current = watched[name];
+            if (!current) return;
+            current.callbacks = current.callbacks.filter(function (item) { return item !== callback; });
+            if (current.callbacks.length) return;
+            delete watched[name];
+            send(subscribeMessage(current, false));
+        };
     }
 
     function send(message) {
@@ -3113,6 +3161,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             connected = true;
             attempt = 0;
             send({event: 'subscribe-events'});
+            // A new connection knows nothing of earlier subscriptions.
+            Object.keys(watched).forEach(function (name) { send(subscribeMessage(watched[name], true)); });
             pingTimer = setInterval(function () {
                 send({event: 'ping'});
                 if (pongTimer) return;
@@ -3191,6 +3241,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             listeners.push(listener);
             return function () { listeners = listeners.filter(function (item) { return item !== listener; }); };
         },
+        watch: watch,
         status: function () { return connected ? 'connected' : socket || retryTimer ? 'connecting' : denied ? 'denied' : 'off'; },
         notificationText: notificationText,
         handleMessage: handleMessage
@@ -25284,8 +25335,55 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             }
         };
 
+        // Changes made to this title on another device (the website, the
+        // phone app) come over YummyAnime's live connection; the title is
+        // then read again and the viewer's list, favourite and rating follow.
+        var stopLiveUpdates = null;
+        var liveUpdateTimer = 0;
+        var LIVE_UPDATE_DELAY = 1500;
+
+        function watchLiveUpdates() {
+            if (stopLiveUpdates) stopLiveUpdates();
+            stopLiveUpdates = null;
+            if (!window.LampaYaniRealtime || !LampaYaniRealtime.watch || !data || !data.yani_id) return;
+            stopLiveUpdates = LampaYaniRealtime.watch('anime', data.yani_id, function () {
+                if (destroyed) return;
+                // Several fields change in one burst; read the title once.
+                if (liveUpdateTimer) clearTimeout(liveUpdateTimer);
+                liveUpdateTimer = setTimeout(applyLiveUpdate, LIVE_UPDATE_DELAY);
+            });
+        }
+
+        function applyLiveUpdate() {
+            liveUpdateTimer = 0;
+            var current = data;
+            if (destroyed || !current || !current.yani_id) return;
+            LampaYaniApi.detail(current.yani_id).then(function (payload) {
+                if (destroyed || data !== current) return;
+                var item = payload && payload.response ? payload.response : payload;
+                if (!item) return;
+                var fresh = toCard(item);
+                var changed = false;
+                ['yani_list_id', 'yani_is_favorite', 'yani_user_rating'].forEach(function (key) {
+                    var before = current[key] === undefined ? null : current[key];
+                    var after = fresh[key] === undefined ? null : fresh[key];
+                    if (before === after) return;
+                    current[key] = after;
+                    changed = true;
+                });
+                if (!changed) return;
+                var panel = html.find('.yani-detail__list-panel');
+                if (panel.length) updateDetailListPanel(panel, current);
+                html.find('.yani-detail__rating-action').trigger('yani:refresh');
+                Lampa.Noty.show(t('live_title_updated'));
+            }).catch(function (error) {
+                console.warn('[YummyAnime Live update]', error);
+            });
+        }
+
         function renderDetail(cardData) {
             data = cardData;
+            watchLiveUpdates();
             var malId = data.yani_remote_ids && (data.yani_remote_ids.myanimelist_id || data.yani_remote_ids.mal_id);
             if (malId) LampaYaniApi.episodeInfo(malId).catch(function () {});
             var poster = $('<img class="yani-detail__poster selector" role="button" aria-expanded="false">')
@@ -25676,6 +25774,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 action.find('.yani-detail__rating-label').text(value > 0 ? t('my_rating') + ': ' + value + '/10' : t('set_rating'));
             }
 
+            // A rating set on another device (live update).
+            action.on('yani:refresh', update);
             action.on('hover:enter click.yaniDetailRating', function () {
                 if (!LampaYaniAuth.token()) {
                     Lampa.Noty.show(t('login_required'));
@@ -26059,6 +26159,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             destroyed = true;
             $(document).off('.yaniDetail');
             closePosterViewer();
+            if (stopLiveUpdates) stopLiveUpdates();
+            stopLiveUpdates = null;
+            if (liveUpdateTimer) clearTimeout(liveUpdateTimer);
             if (remoteListShortcutHandler) document.removeEventListener('keydown', remoteListShortcutHandler, true);
             remoteListShortcutHandler = null;
             if (videosAbort) videosAbort.abort();

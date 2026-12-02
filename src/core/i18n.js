@@ -1620,6 +1620,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.self_check_frames_need = 'потрібен Android, сервер 1.4.0 або CORS-проксі';
     messages.uk.self_check_light_mode = 'вимкнено легким режимом';
 
+    // 0.62.0: live updates of the open title.
+    messages.ru.live_title_updated = 'Изменения с другого устройства: список и оценка обновлены';
+    messages.en.live_title_updated = 'Changed on another device: list and rating updated';
+    messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

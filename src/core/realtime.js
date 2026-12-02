@@ -8,6 +8,11 @@
     // socket cannot be reached the count is polled now and then instead.
     //
     // The socket address carries the account token, so it is never logged.
+    //
+    // The same socket carries live updates of single objects, as on the
+    // website (undocumented): {event: 'subscribe-global', objectType,
+    // objectId, key} asks for them, and every change arrives as
+    // {event: 'update-<type>', object_id, data} with the changed fields only.
 
     var HOSTS = ['socket1.yani.tv', 'socket2.yani.tv', 'socket3.yani.tv', 'socket1.yummyani.me', 'socket2.yummyani.me', 'socket3.yummyani.me'];
     var PING_MS = 30 * 1000;
@@ -32,6 +37,8 @@
     var lastCount = null;
     var seen = {};
     var listeners = [];
+    // Live object updates: 'type:id' -> {type, id, key, callbacks}.
+    var watched = {};
 
     function t(key) {
         return window.LampaYaniI18n ? LampaYaniI18n.t(key) : key;
@@ -119,6 +126,42 @@
             return;
         }
         if (payload.event === 'notification') handleNotification(payload.message);
+        else if (payload.event.indexOf('update-') === 0) handleUpdate(payload);
+    }
+
+    function handleUpdate(payload) {
+        var entry = watched[payload.event.slice(7) + ':' + String(payload.object_id)];
+        if (!entry) return;
+        entry.callbacks.slice().forEach(function (callback) {
+            try { callback(payload.data || {}); } catch (error) { console.warn('[YummyAnime] Live update listener failed', error); }
+        });
+    }
+
+    function subscribeMessage(entry, subscribe) {
+        return {event: subscribe ? 'subscribe-global' : 'unsubscribe-global', objectType: entry.type, objectId: entry.id, key: entry.key};
+    }
+
+    // Calls `callback(changedFields)` whenever the object changes on the
+    // server, from any device; returns the function that stops it.
+    function watch(type, id, callback) {
+        type = String(type || '');
+        id = Number(id);
+        if (!type || !(id > 0) || typeof callback !== 'function') return function () {};
+        var name = type + ':' + id;
+        var entry = watched[name];
+        if (!entry) {
+            entry = watched[name] = {type: type, id: id, key: 'lampa' + Math.random().toString(36).slice(2), callbacks: []};
+            send(subscribeMessage(entry, true));
+        }
+        entry.callbacks.push(callback);
+        return function () {
+            var current = watched[name];
+            if (!current) return;
+            current.callbacks = current.callbacks.filter(function (item) { return item !== callback; });
+            if (current.callbacks.length) return;
+            delete watched[name];
+            send(subscribeMessage(current, false));
+        };
     }
 
     function send(message) {
@@ -172,6 +215,8 @@
             connected = true;
             attempt = 0;
             send({event: 'subscribe-events'});
+            // A new connection knows nothing of earlier subscriptions.
+            Object.keys(watched).forEach(function (name) { send(subscribeMessage(watched[name], true)); });
             pingTimer = setInterval(function () {
                 send({event: 'ping'});
                 if (pongTimer) return;
@@ -250,6 +295,7 @@
             listeners.push(listener);
             return function () { listeners = listeners.filter(function (item) { return item !== listener; }); };
         },
+        watch: watch,
         status: function () { return connected ? 'connected' : socket || retryTimer ? 'connecting' : denied ? 'denied' : 'off'; },
         notificationText: notificationText,
         handleMessage: handleMessage

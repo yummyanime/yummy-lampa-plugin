@@ -544,8 +544,55 @@
             }
         };
 
+        // Changes made to this title on another device (the website, the
+        // phone app) come over YummyAnime's live connection; the title is
+        // then read again and the viewer's list, favourite and rating follow.
+        var stopLiveUpdates = null;
+        var liveUpdateTimer = 0;
+        var LIVE_UPDATE_DELAY = 1500;
+
+        function watchLiveUpdates() {
+            if (stopLiveUpdates) stopLiveUpdates();
+            stopLiveUpdates = null;
+            if (!window.LampaYaniRealtime || !LampaYaniRealtime.watch || !data || !data.yani_id) return;
+            stopLiveUpdates = LampaYaniRealtime.watch('anime', data.yani_id, function () {
+                if (destroyed) return;
+                // Several fields change in one burst; read the title once.
+                if (liveUpdateTimer) clearTimeout(liveUpdateTimer);
+                liveUpdateTimer = setTimeout(applyLiveUpdate, LIVE_UPDATE_DELAY);
+            });
+        }
+
+        function applyLiveUpdate() {
+            liveUpdateTimer = 0;
+            var current = data;
+            if (destroyed || !current || !current.yani_id) return;
+            LampaYaniApi.detail(current.yani_id).then(function (payload) {
+                if (destroyed || data !== current) return;
+                var item = payload && payload.response ? payload.response : payload;
+                if (!item) return;
+                var fresh = toCard(item);
+                var changed = false;
+                ['yani_list_id', 'yani_is_favorite', 'yani_user_rating'].forEach(function (key) {
+                    var before = current[key] === undefined ? null : current[key];
+                    var after = fresh[key] === undefined ? null : fresh[key];
+                    if (before === after) return;
+                    current[key] = after;
+                    changed = true;
+                });
+                if (!changed) return;
+                var panel = html.find('.yani-detail__list-panel');
+                if (panel.length) updateDetailListPanel(panel, current);
+                html.find('.yani-detail__rating-action').trigger('yani:refresh');
+                Lampa.Noty.show(t('live_title_updated'));
+            }).catch(function (error) {
+                console.warn('[YummyAnime Live update]', error);
+            });
+        }
+
         function renderDetail(cardData) {
             data = cardData;
+            watchLiveUpdates();
             var malId = data.yani_remote_ids && (data.yani_remote_ids.myanimelist_id || data.yani_remote_ids.mal_id);
             if (malId) LampaYaniApi.episodeInfo(malId).catch(function () {});
             var poster = $('<img class="yani-detail__poster selector" role="button" aria-expanded="false">')
@@ -936,6 +983,8 @@
                 action.find('.yani-detail__rating-label').text(value > 0 ? t('my_rating') + ': ' + value + '/10' : t('set_rating'));
             }
 
+            // A rating set on another device (live update).
+            action.on('yani:refresh', update);
             action.on('hover:enter click.yaniDetailRating', function () {
                 if (!LampaYaniAuth.token()) {
                     Lampa.Noty.show(t('login_required'));
@@ -1319,6 +1368,9 @@
             destroyed = true;
             $(document).off('.yaniDetail');
             closePosterViewer();
+            if (stopLiveUpdates) stopLiveUpdates();
+            stopLiveUpdates = null;
+            if (liveUpdateTimer) clearTimeout(liveUpdateTimer);
             if (remoteListShortcutHandler) document.removeEventListener('keydown', remoteListShortcutHandler, true);
             remoteListShortcutHandler = null;
             if (videosAbort) videosAbort.abort();

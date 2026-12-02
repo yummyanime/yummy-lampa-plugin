@@ -28,6 +28,7 @@ Screenshots for catalogs and the public README:
 - a self-check in the settings: every service the plugin uses (API, sign-in, AniLiberty, AnimeVost, skip marks, resolver server, CORS proxy, live notifications, Kodik frames) is checked from the device itself;
 - light mode for weak TV boxes: no blur, animation, background artwork or episode previews; on "Auto" it follows Lampa's own Lite version and the device's memory and cores;
 - instant notifications over YummyAnime's live connection (the one its website keeps open), with the unread count checked every 5 minutes when it is unavailable;
+- live updates of the open title page: a list, favourite or rating changed on the website or another device shows at once over the same connection;
 - Kodik frames as episode previews when nothing else has one: read directly on Android, elsewhere through the resolver server (1.4.0) or your own CORS proxy;
 - viewing comments, with spoilers hidden until a comment is selected and replies shown as a tree;
 - dubbing and source selection, then playback in the internal Lampa player or an external Android player;

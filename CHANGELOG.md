@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-02
+
+### Added
+
+- Live updates of the open title: a list, favourite or rating changed on another device shows at once (over YummyAnime's live connection)
+
 ## [0.61.3] - 2026-12-02
 
 ### Added
