@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.1',
-        build: {hash: '64483c293a', date: '2026-12-02', type: 'test'},
+        version: '0.62.2',
+        build: {hash: '2ea0ef71b9', date: '2026-12-03', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
