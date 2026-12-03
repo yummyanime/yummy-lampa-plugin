@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.3] - 2026-12-04
+
+### Fixed
+
+- The offer of the next episode in another dubbing comes after every such episode instead of once per title, no longer replaces the rating or subscription question, also works when continuing from the saved place and without signing in
+- Subscribing is not offered for episodes that have no YummyAnime video
+
 ## [0.62.2] - 2026-12-03
 
 ### Added

@@ -6,12 +6,16 @@
      *
      * A finished title without a rating asks for one; an ongoing title whose
      * dubbing the viewer is not subscribed to offers new-episode
-     * notifications. The question waits until the player is closed, comes
-     * once per title, only for a signed-in viewer, and can be turned off in
-     * the settings.
+     * notifications. Both come once per title and only for a signed-in viewer.
+     * When the dubbing has run out but another one has a later episode, that
+     * one is offered instead: once per episode, signed in or not. The question
+     * waits until the player is closed and can be turned off in the settings.
      */
 
     var ASKED_KEY = 'yani_after_watch_asked';
+    // Title id -> {number, at}: the episode after which another dubbing was last
+    // offered. Kept apart so that the offer never uses up the one question above.
+    var OFFERED_KEY = 'yani_after_watch_offered';
     var ASKED_LIMIT = 500;
     var SETTING_KEY = 'yani_after_watch_prompts';
 
@@ -108,6 +112,24 @@
             store.set(ASKED_KEY, asked);
         }
 
+        function offeredBefore(id, number) {
+            var store = storage();
+            var offered = store && store.get ? store.get(OFFERED_KEY, {}) : {};
+            var last = offered && typeof offered === 'object' && offered[String(id)];
+            return Boolean(last && Number(last.number) === number);
+        }
+
+        function rememberOffered(id, number) {
+            var store = storage();
+            if (!store || !store.set) return;
+            var offered = store.get(OFFERED_KEY, {});
+            offered = offered && typeof offered === 'object' ? offered : {};
+            offered[String(id)] = {number: number, at: Date.now()};
+            var keys = Object.keys(offered).sort(function (a, b) { return offered[b].at - offered[a].at; });
+            keys.slice(ASKED_LIMIT).forEach(function (key) { delete offered[key]; });
+            store.set(OFFERED_KEY, offered);
+        }
+
         function askRating(card) {
             var items = [];
             for (var value = 10; value >= 1; value--) items.push({title: value + '/10', value: value});
@@ -151,15 +173,17 @@
 
         function askAlternative(card, video, dubbing, alternative) {
             var alternativeTitle = alternative && alternative.entry && alternative.entry.title || '';
-            var waitingSubscribed = Boolean(video && video.subscribed);
+            // Subscribing needs an account and a YummyAnime video; episodes of
+            // the extra sources have no video id.
+            var canSubscribe = Boolean(authorized() && video && !video.subscribed && positive(video.video_id || video.id));
             var items = [
                 {
                     title: t('after_watch_alternative_watch').replace('{dubbing}', alternativeTitle),
                     watch: true
                 },
-                waitingSubscribed
-                    ? {title: t('after_watch_alternative_wait').replace('{dubbing}', dubbing || ''), later: true}
-                    : {title: t('after_watch_alternative_wait_subscribe').replace('{dubbing}', dubbing || ''), subscribe: true},
+                canSubscribe
+                    ? {title: t('after_watch_alternative_wait_subscribe').replace('{dubbing}', dubbing || ''), subscribe: true}
+                    : {title: t('after_watch_alternative_wait').replace('{dubbing}', dubbing || ''), later: true},
                 {title: t('after_watch_later'), later: true}
             ];
             showSelect({
@@ -204,13 +228,21 @@
             });
         }
 
-        // Called with every progress update; asks at most once per title.
+        // Called with every progress update, so each question is remembered as
+        // soon as it is queued.
         function episodeProgress(card, group, video, aired, finished, context) {
-            if (!enabled() || !authorized()) return '';
+            if (!enabled()) return '';
             var alternative = alternativeFor(group, video, context);
             var kind = questionFor(card, video, aired, finished, alternative);
-            if (!kind || askedBefore(card.yani_id)) return '';
-            rememberAsked(card.yani_id);
+            if (!kind) return '';
+            if (kind === 'alternative') {
+                var number = episodeNumber(video);
+                if (offeredBefore(card.yani_id, number)) return '';
+                rememberOffered(card.yani_id, number);
+            } else {
+                if (!authorized() || askedBefore(card.yani_id)) return '';
+                rememberAsked(card.yani_id);
+            }
             var data = window.LampaYaniUiUtils && LampaYaniUiUtils.videoData ? LampaYaniUiUtils.videoData(video) : {};
             pending = {kind: kind, card: card, video: video, dubbing: group && group.title || data.dubbing || '', alternative: alternative};
             whenPlayerClosed();

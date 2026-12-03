@@ -554,30 +554,6 @@
                 });
                 if (voices.length && playerMatchesPreference(voices[0].group, preferredPlayer)) voices[0].title = '★ ' + voices[0].title;
 
-                if (resume) {
-                    var playback = card.yani_resume || getPlayback(card.yani_id);
-                    var resumeVoice = playback && voices.filter(function (voice) {
-                        if (voice.unavailable) return false;
-                        if (playback.video_id && voice.group.videos.some(function (video) {
-                            return String(video.video_id || video.id || '') === String(playback.video_id);
-                        })) return true;
-                        return playerMatchesPreference(voice.group, playback.player);
-                    })[0];
-                    var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
-                    var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
-                        if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
-                        return window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
-                    })[0];
-                    if (resumeVideo) {
-                        resumeVideo.watched = resumeVideo.watched || {};
-                        resumeVideo.watched.end_time = Math.max(Number(resumeVideo.watched.end_time || 0), Number(playback.time || 0));
-                        if (!resumeVideo.duration && playback.duration) resumeVideo.duration = Number(playback.duration);
-                        rememberPlayer(resumeVoice.group);
-                        return launchVideo(card, resumeVoice.group, resumePlaylist, resumeVideo);
-                    }
-                }
-
-                var selectedVoice = markLastWatchedVoice(voices, card);
                 voices.forEach(function (voice) {
                     var sourceId = playbackSourceId(voice.group);
                     voice.sourceId = sourceId || String(voice.group.player || voice.group.source || 'other').toLowerCase();
@@ -604,6 +580,33 @@
                         };
                     });
                 }
+
+                if (resume) {
+                    var playback = card.yani_resume || getPlayback(card.yani_id);
+                    var resumeVoice = playback && voices.filter(function (voice) {
+                        if (voice.unavailable) return false;
+                        if (playback.video_id && voice.group.videos.some(function (video) {
+                            return String(video.video_id || video.id || '') === String(playback.video_id);
+                        })) return true;
+                        return playerMatchesPreference(voice.group, playback.player);
+                    })[0];
+                    var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
+                    var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
+                        if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
+                        return window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
+                    })[0];
+                    if (resumeVideo) {
+                        resumeVideo.watched = resumeVideo.watched || {};
+                        resumeVideo.watched.end_time = Math.max(Number(resumeVideo.watched.end_time || 0), Number(playback.time || 0));
+                        if (!resumeVideo.duration && playback.duration) resumeVideo.duration = Number(playback.duration);
+                        rememberPlayer(resumeVoice.group);
+                        return launchVideo(card, resumeVoice.group, resumePlaylist, resumeVideo, {
+                            alternatives: playbackAlternatives(resumeVoice)
+                        });
+                    }
+                }
+
+                var selectedVoice = markLastWatchedVoice(voices, card);
                 if (openPlaybackBrowser({
                     card: card,
                     voices: voices,

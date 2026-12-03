@@ -53,6 +53,10 @@ assert.match(menu, /voice\.kind = window\.LampaYaniUiUtils/);
 assert.match(menu, /voice\.episodes = browserEpisodes\(voice\.group\)/);
 assert.match(menu, /function playbackAlternatives\(selected\)/);
 assert.match(menu, /alternatives: playbackAlternatives\(item\)/);
+assert.match(menu, /launchVideo\(card, resumeVoice\.group, resumePlaylist, resumeVideo, \{\s*alternatives: playbackAlternatives\(resumeVoice\)/,
+    'continuing from the saved place must offer other dubbings too');
+assert.ok(menu.indexOf('voice.episodes = browserEpisodes(voice.group)') < menu.indexOf('if (resume) {'),
+    'the episodes of every dubbing must be ready before a resumed launch');
 assert.match(css, /\.yani-playback-browser__sources/);
 assert.match(css, /--yani-source-color/);
 assert.match(css, /\.yani-playback-browser__source--azure/);

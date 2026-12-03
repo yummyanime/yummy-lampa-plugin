@@ -163,7 +163,7 @@ assert.match(watcher, /if \(marathonEnabled\(\) \|\| !Lampa\.Storage \|\| !Lampa
 assert.match(watcher, /return marathonEnabled\(\) \|\| storedFlag\('yani_auto_next'\);/);
 const launch = fs.readFileSync('src/playback/ui-playback-launch.js', 'utf8');
 assert.match(launch, /if \(result\.finished && openNextAfterExternal\(context\)\) return;/, 'a finished external episode is followed by the next');
-assert.match(launch, /\{autoAdvance: true, externalAdvance: true\}/);
+assert.match(launch, /\{autoAdvance: true, externalAdvance: true, alternatives: context\.alternatives \|\| \[\]\}/);
 const settings = fs.readFileSync('src/ui/ui-settings.js', 'utf8');
 ['yani_skip_op_delay', 'yani_skip_ed_delay', 'yani_marathon', 'yani_skip_diagnostics', 'yani_cors_proxy_edit', 'yani_hide_spoilers', 'yani_rating_colors'].forEach(function (name) {
     assert.ok(settings.indexOf("'" + name + "'") >= 0, name + ' is in the settings');

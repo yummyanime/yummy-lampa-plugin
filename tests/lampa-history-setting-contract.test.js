@@ -12,7 +12,7 @@ assert.match(playbackLaunch, /function lampaHistoryEnabled\(\)/);
 assert.match(playbackLaunch, /findStandardLampaCard\(card\)/,
     'history must use a native Lampa card instead of treating a YummyAnime id as TMDB');
 assert.match(playbackLaunch, /Lampa\.Favorite\.add\('history', nativeCard\)/);
-assert.match(playbackLaunch, /function launchResolvedVideo[\s\S]{0,1100}addToLampaHistory\(card\)/,
+assert.match(playbackLaunch, /function launchResolvedVideo[\s\S]{0,1400}addToLampaHistory\(card\)/,
     'internal and external playback must update Lampa history');
 assert.match(playbackLaunch, /function openEmbeddedEpisode[\s\S]{0,500}addToLampaHistory\(card\)/,
     'embedded playback must update Lampa history');

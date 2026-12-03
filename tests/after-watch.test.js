@@ -5,6 +5,7 @@ const vm = require('vm');
 // After the last released episode: a finished title without a rating asks
 // for one, an ongoing title without a subscription offers new-episode
 // notifications. Once per title, never over the player, signed-in only.
+// Another dubbing with a later episode is offered once per episode, to anyone.
 
 const storage = {};
 const timers = [];
@@ -83,11 +84,26 @@ assert.strictEqual(AfterWatch.questionFor(ongoing, video(11), 12, true, alternat
     shown[2].onSelect(shown[2].items[0]);
     assert.strictEqual(calls[2], 'watch:512');
 
+    assert.strictEqual(prompts.episodeProgress(alternativeTitle, {title: 'AniLibria'}, video(11), 12, true, alternativeContext), '', 'offered once per episode');
+    const laterContext = {videos: [video(12)], alternatives: [{title: 'AniBaza · CVH', group: {}, videos: [video(13)], launch() {}}]};
+    assert.strictEqual(prompts.episodeProgress(alternativeTitle, {title: 'AniLibria'}, video(12), 13, true, laterContext), 'alternative', 'offered again after the next episode');
+    flush();
+    assert.strictEqual(prompts.episodeProgress(alternativeTitle, {title: 'AniLibria'}, video(13), 13, true, {videos: [video(13)]}), 'subscribe', 'the offer does not use up the question of the title');
+    flush();
+
     storage.yani_after_watch_prompts = false;
     assert.strictEqual(prompts.episodeProgress({yani_id: 3, yani_status: {alias: 'released'}}, null, video(1), 1, true), '', 'the setting turns it off');
     storage.yani_after_watch_prompts = true;
     const anonymous = AfterWatch.create({api, authorized: () => false, playerOpen: () => false, showSelect: (params) => shown.push(params)});
     assert.strictEqual(anonymous.episodeProgress({yani_id: 4, yani_status: {alias: 'released'}}, null, video(1), 1, true), '', 'signed-in viewers only');
+
+    const guestTitle = {yani_id: 6, title: 'Гость', yani_status: {alias: 'ongoing'}};
+    assert.strictEqual(anonymous.episodeProgress(guestTitle, {title: 'AniLibria'}, video(11), 12, true, alternativeContext), 'alternative', 'no account is needed to switch dubbing');
+    flush();
+    assert.ok(!shown[shown.length - 1].items.some((item) => item.subscribe), 'no subscription without an account');
+    assert.strictEqual(prompts.episodeProgress({yani_id: 7, yani_status: {alias: 'ongoing'}}, {title: 'AniDub'}, video(11, {video_id: ''}), 12, true, alternativeContext), 'alternative');
+    flush();
+    assert.ok(!shown[shown.length - 1].items.some((item) => item.subscribe), 'no subscription for an episode without a YummyAnime id');
 
     const history = fs.readFileSync('src/playback/ui-playback-history.js', 'utf8');
     assert.match(history, /onEpisodeProgress\(context\.card, context\.group, video, aired, episodeFinished\(position, duration, video\.watched\), context\)/);
