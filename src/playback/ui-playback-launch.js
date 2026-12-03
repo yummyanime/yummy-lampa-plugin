@@ -150,7 +150,7 @@
                 selected.yani_resume_seek = Math.max(0, Math.floor(Number(selected.watched && selected.watched.end_time || 0)));
                 selected.yani_resume_kind = 'history';
             }
-            playbackWatcherApi.setContext({card: card, group: group, videos: videos, selected: selected});
+            playbackWatcherApi.setContext({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives || []});
             rememberPlayback(card, group, selected);
             addToLampaHistory(card);
             syncServerProgress(selected);
@@ -613,7 +613,7 @@
             function switched(slot) {
                 var video = slot.entry.source;
                 entries.forEach(function (other) { if (other !== slot) arm(other); });
-                var next = {card: context.card, group: context.group, videos: context.videos, selected: video};
+                var next = {card: context.card, group: context.group, videos: context.videos, selected: video, alternatives: context.alternatives || []};
                 video.yani_internal_recovery = 0;
                 video.yani_internal_recovery_total = 0;
                 video.yani_resume_seek = Math.max(0, Math.floor(Number(video.watched && video.watched.end_time || 0)));
@@ -747,7 +747,7 @@
             Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
             // Lampa is still coming back from the player app: let it settle.
             setTimeout(function () {
-                launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, externalAdvance: true});
+                launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, externalAdvance: true, alternatives: context.alternatives || []});
             }, 400);
             return true;
         }

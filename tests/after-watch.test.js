@@ -29,6 +29,13 @@ assert.strictEqual(AfterWatch.questionFor(finishedTitle, video(28), 0, true), ''
 assert.strictEqual(AfterWatch.questionFor(ongoing, video(10), 10, true), 'subscribe');
 assert.strictEqual(AfterWatch.questionFor(ongoing, video(10, {subscribed: true}), 10, true), '', 'already subscribed');
 assert.strictEqual(AfterWatch.questionFor(ongoing, video(10, {video_id: ''}), 10, true), '', 'no video id, nothing to subscribe to');
+const alternativeEpisode = video(12, {video_id: 412});
+const alternative = AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {
+    videos: [video(11)],
+    alternatives: [{title: 'AniBaza · CVH', group: {title: 'AniBaza'}, videos: [alternativeEpisode]}]
+});
+assert.strictEqual(alternative.video, alternativeEpisode, 'finds a later episode in another dubbing');
+assert.strictEqual(AfterWatch.questionFor(ongoing, video(11), 12, true, alternative), 'alternative');
 
 (async () => {
     const shown = [];
@@ -63,6 +70,19 @@ assert.strictEqual(AfterWatch.questionFor(ongoing, video(10, {video_id: ''}), 10
     await Promise.resolve();
     assert.strictEqual(calls[1], 'subscribe:110');
 
+    const alternativeTitle = {yani_id: 5, title: 'Другая озвучка', yani_status: {alias: 'ongoing'}};
+    const alternativeVideo = video(12, {video_id: 512});
+    const alternativeContext = {
+        videos: [video(11)],
+        alternatives: [{title: 'AniBaza · CVH', group: {title: 'AniBaza'}, videos: [alternativeVideo], launch: (picked) => calls.push('watch:' + picked.video_id)}]
+    };
+    assert.strictEqual(prompts.episodeProgress(alternativeTitle, {title: 'AniLibria'}, video(11), 12, true, alternativeContext), 'alternative');
+    flush();
+    assert.strictEqual(shown.length, 3, 'a single alternative prompt replaces the generic subscription prompt');
+    assert.strictEqual(shown[2].items[1].subscribe, true, 'waiting also offers a subscription');
+    shown[2].onSelect(shown[2].items[0]);
+    assert.strictEqual(calls[2], 'watch:512');
+
     storage.yani_after_watch_prompts = false;
     assert.strictEqual(prompts.episodeProgress({yani_id: 3, yani_status: {alias: 'released'}}, null, video(1), 1, true), '', 'the setting turns it off');
     storage.yani_after_watch_prompts = true;
@@ -70,8 +90,8 @@ assert.strictEqual(AfterWatch.questionFor(ongoing, video(10, {video_id: ''}), 10
     assert.strictEqual(anonymous.episodeProgress({yani_id: 4, yani_status: {alias: 'released'}}, null, video(1), 1, true), '', 'signed-in viewers only');
 
     const history = fs.readFileSync('src/playback/ui-playback-history.js', 'utf8');
-    assert.match(history, /onEpisodeProgress\(context\.card, context\.group, video, aired, episodeFinished\(position, duration, video\.watched\)\)/);
-    assert.match(fs.readFileSync('src/ui.js', 'utf8'), /onEpisodeProgress: function \(card, group, video, aired, finished\) \{ return afterWatch\.episodeProgress/);
+    assert.match(history, /onEpisodeProgress\(context\.card, context\.group, video, aired, episodeFinished\(position, duration, video\.watched\), context\)/);
+    assert.match(fs.readFileSync('src/ui.js', 'utf8'), /onEpisodeProgress: function \(card, group, video, aired, finished, context\) \{ return afterWatch\.episodeProgress/);
     assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_after_watch_prompts', type: 'trigger', default: true/);
     assert.match(fs.readFileSync('build.js', 'utf8'), /src\/playback\/ui-after-watch\.js/);
     console.log('After-watch prompt checks passed');

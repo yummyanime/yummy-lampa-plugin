@@ -584,7 +584,7 @@
                 };
                 refreshVisiblePlaybackProgress(context.card);
                 var aired = episodeCeiling(context.card) || positiveNumber(saved.episodes_aired);
-                onEpisodeProgress(context.card, context.group, video, aired, episodeFinished(position, duration, video.watched));
+                onEpisodeProgress(context.card, context.group, video, aired, episodeFinished(position, duration, video.watched), context);
             }
             if (remote) syncServerProgress(video);
         }

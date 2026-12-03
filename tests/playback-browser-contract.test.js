@@ -20,6 +20,8 @@ assert.match(source, /function singleAvailableVoice\(source\)/,
     'a source with one selectable translation must select it automatically');
 assert.match(source, /selectedVoice = singleAvailableVoice\(key\)/,
     'changing source must keep its sole translation selectable');
+assert.match(source, /function playbackDensity\(\)/);
+assert.match(source, /yani-playback-browser--compact/);
 assert.match(source, /translation-meta--primary/);
 assert.match(source, /translation-meta--secondary/);
 assert.match(source, /back_to_title/);
@@ -49,6 +51,8 @@ assert.ok(menu.indexOf('openPlaybackBrowser({') < menu.indexOf('showPlaybackSele
 assert.match(menu, /voice\.sourceId = sourceId/);
 assert.match(menu, /voice\.kind = window\.LampaYaniUiUtils/);
 assert.match(menu, /voice\.episodes = browserEpisodes\(voice\.group\)/);
+assert.match(menu, /function playbackAlternatives\(selected\)/);
+assert.match(menu, /alternatives: playbackAlternatives\(item\)/);
 assert.match(css, /\.yani-playback-browser__sources/);
 assert.match(css, /--yani-source-color/);
 assert.match(css, /\.yani-playback-browser__source--azure/);
@@ -57,12 +61,15 @@ assert.match(css, /\.yani-playback-browser__episodes/);
 assert.match(css, /\.yani-playback-browser__episode-progress/);
 assert.match(css, /\.yani-playback-browser__episode--series/);
 assert.match(css, /\.yani-playback-browser__episode-preview/);
+assert.match(css, /body\.yani-light \.yani-playback-browser__episodes/);
 assert.match(css, /episode\.focus \.yani-playback-browser__episode-preview \{ opacity: \.46;/,
     'episode preview must remain visible while the card has focus');
 assert.match(css, /\.yani-playback-browser__translation-meta--primary/);
 assert.match(css, /\.yani-playback-browser__translation-meta--secondary/);
 assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /yani_translation_team_badges/);
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /yani_playback_density/);
 assert.match(fs.readFileSync('src/core/i18n.js', 'utf8'), /translation_team_badges_description/);
+assert.match(fs.readFileSync('src/core/i18n.js', 'utf8'), /playback_density_description/);
 assert.match(source, /LampaYaniApi\.episodeThumbnails/);
 
 const pushed = [];

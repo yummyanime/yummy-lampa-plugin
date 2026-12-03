@@ -9,6 +9,11 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Added
+
+- After finishing the last available episode in a dubbing, the player offers an available next episode from another dubbing or source; viewers can instead wait for the chosen dubbing and subscribe to it
+- Playback browser density setting: comfortable or compact cards for sources, dubbings and episodes; Light mode always uses the compact layout
+
 ## [0.62.1] - 2026-12-02
 
 ### Fixed

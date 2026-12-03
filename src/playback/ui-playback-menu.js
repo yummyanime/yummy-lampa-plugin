@@ -588,6 +588,22 @@
                     voice.episodeCount = voice.group.episodeCount;
                     voice.episodes = browserEpisodes(voice.group);
                 });
+                function playbackAlternatives(selected) {
+                    return voices.filter(function (voice) { return voice !== selected && !voice.unavailable; }).map(function (voice) {
+                        return {
+                            title: String(voice.title || voice.group && voice.group.title || '').replace(/^[★▶]\s*/, ''),
+                            group: voice.group,
+                            videos: voice.episodes,
+                            unavailable: voice.unavailable,
+                            launch: function (video) {
+                                rememberPlayer(voice.group);
+                                launchVideo(card, voice.group, voice.episodes, applySavedPlaybackPosition(card, video), {
+                                    alternatives: playbackAlternatives(voice)
+                                });
+                            }
+                        };
+                    });
+                }
                 if (openPlaybackBrowser({
                     card: card,
                     voices: voices,
@@ -601,7 +617,9 @@
                     onEpisode: function (item, video, returnMeta) {
                         rememberPlayer(item.group);
                         setPlaybackBrowserReturn(returnMeta);
-                        launchVideo(card, item.group, item.episodes, applySavedPlaybackPosition(card, video));
+                        launchVideo(card, item.group, item.episodes, applySavedPlaybackPosition(card, video), {
+                            alternatives: playbackAlternatives(item)
+                        });
                     },
                     onUnavailable: unavailableNotice,
                     onBack: clearPlaybackReturn

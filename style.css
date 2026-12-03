@@ -3947,6 +3947,14 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__episode-progress { position: absolute; z-index: 2; right: 0; bottom: 0; left: 0; height: .28em; background: rgba(255,255,255,.09); }
 .yani-playback-browser__episode-progress i { display: block; width: 0; height: 100%; background: #ef6470; }
 .yani-playback-browser__episode.watched .yani-playback-browser__episode-progress i { background: #5fcc9c; }
+/* The normal interface may use this denser layout on large translation lists.
+   Light mode uses it unconditionally: it already omits frames and artwork. */
+.yani-playback-browser--compact .yani-playback-browser__translation { width: min(14.5em, calc(25% - .42em)); min-height: 4.75em; padding: .55em .68em; }
+.yani-playback-browser--compact .yani-translation-badge { width: 1.9em; height: 1.9em; flex-basis: 1.9em; }
+.yani-playback-browser--compact .yani-playback-browser__translation-meta { font-size: .61em; }
+.yani-playback-browser--compact .yani-playback-browser__episodes { grid-template-columns: repeat(auto-fill, minmax(8.1em, 1fr)); gap: .52em; }
+.yani-playback-browser--compact .yani-playback-browser__episode { min-height: 5.65em; padding: .65em .68em .88em; }
+.yani-playback-browser--compact .yani-playback-browser__episode--series .yani-playback-browser__episode-number { font-size: 1.42em; }
 @media (max-width: 720px) {
     .yani-playback-browser__content { padding: 1.5em 1.2em 4em; }
     .yani-playback-browser__hero h1 { font-size: 1.55em; }
@@ -3973,3 +3981,9 @@ body.yani-light [class*="yani-"]:after {
 }
 body.yani-light .yani-card-view--editorial-art:before,
 body.yani-light .yani-notification__visual--poster:before { display: none; }
+body.yani-light .yani-playback-browser__translation { width: min(14.5em, calc(25% - .42em)); min-height: 4.75em; padding: .55em .68em; }
+body.yani-light .yani-playback-browser__episodes { grid-template-columns: repeat(auto-fill, minmax(8.1em, 1fr)); gap: .52em; }
+body.yani-light .yani-playback-browser__episode { min-height: 5.65em; padding: .65em .68em .88em; }
+body.yani-light .yani-playback-browser__episode--series .yani-playback-browser__episode-number { font-size: 1.42em; }
+body.yani-light .yani-playback-browser .yani-translation-badge,
+body.yani-light .yani-playback-browser__translation-meta--secondary { display: none; }

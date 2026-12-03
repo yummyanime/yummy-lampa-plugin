@@ -29,16 +29,45 @@
     /**
      * What to ask after this episode, or '' for nothing: 'rate' for a
      * finished title without a rating, 'subscribe' for an ongoing one whose
-     * dubbing has no subscription. Only the last released episode counts.
+     * dubbing has no subscription, or 'alternative' when the next episode is
+     * already available in another dubbing. Only the last released episode
+     * counts for the rating and subscription cases.
      */
-    function questionFor(card, video, aired, finished) {
+    function questionFor(card, video, aired, finished, alternative) {
         if (!card || !card.yani_id || !video || !finished) return '';
+        if (alternative) return 'alternative';
         var number = positive(window.LampaYaniEpisode ? window.LampaYaniEpisode.number(window.LampaYaniEpisode.valueOf(video)) : video.number);
         if (!aired || !number || number < aired) return '';
         if (isOngoing(card)) {
             return positive(video.video_id || video.id) && !video.subscribed ? 'subscribe' : '';
         }
         return positive(card.yani_user_rating) ? '' : 'rate';
+    }
+
+    function episodeNumber(video) {
+        var Episode = window.LampaYaniEpisode;
+        var value = Episode && Episode.valueOf ? Episode.valueOf(video) : video && (video.number || video.episode || video.index);
+        return Episode && Episode.number ? Episode.number(value) : Number(String(value || '').replace(',', '.'));
+    }
+
+    // Keep the current dubbing when it has a next episode. When it does not,
+    // offer the earliest later episode from an already loaded alternative.
+    // The caller supplies these alternatives from the playback browser, so no
+    // extra API request or source discovery happens after the player closes.
+    function alternativeFor(group, video, context) {
+        var current = episodeNumber(video);
+        var own = context && context.videos || [];
+        if (!isFinite(current) || own.some(function (item) { return episodeNumber(item) > current && !item.yani_unavailable; })) return null;
+        var best = null;
+        (context && context.alternatives || []).forEach(function (entry) {
+            if (!entry || entry.unavailable || entry.group === group) return;
+            (entry.videos || []).forEach(function (item) {
+                var number = episodeNumber(item);
+                if (item.yani_unavailable || !isFinite(number) || number <= current) return;
+                if (!best || number < best.number) best = {entry: entry, video: item, number: number};
+            });
+        });
+        return best;
     }
 
     function create(deps) {
@@ -120,11 +149,45 @@
             });
         }
 
+        function askAlternative(card, video, dubbing, alternative) {
+            var alternativeTitle = alternative && alternative.entry && alternative.entry.title || '';
+            var waitingSubscribed = Boolean(video && video.subscribed);
+            var items = [
+                {
+                    title: t('after_watch_alternative_watch').replace('{dubbing}', alternativeTitle),
+                    watch: true
+                },
+                waitingSubscribed
+                    ? {title: t('after_watch_alternative_wait').replace('{dubbing}', dubbing || ''), later: true}
+                    : {title: t('after_watch_alternative_wait_subscribe').replace('{dubbing}', dubbing || ''), subscribe: true},
+                {title: t('after_watch_later'), later: true}
+            ];
+            showSelect({
+                title: t('after_watch_alternative').replace('{dubbing}', dubbing || '').replace('{alternative}', alternativeTitle),
+                items: items,
+                onSelect: function (item) {
+                    if (item.watch && alternative && alternative.entry && alternative.entry.launch) {
+                        alternative.entry.launch(alternative.video);
+                        return;
+                    }
+                    if (!item.subscribe || !api || !api.subscribeVideo) return;
+                    api.subscribeVideo(video.video_id || video.id).then(function () {
+                        video.subscribed = true;
+                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('after_watch_subscribed'));
+                    }).catch(function (error) {
+                        console.warn('[YummyAnime] Subscription after waiting choice failed', error);
+                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('subscription_error'));
+                    });
+                }
+            });
+        }
+
         function showPending() {
             var question = pending;
             pending = null;
             if (!question) return;
             if (question.kind === 'rate') askRating(question.card);
+            else if (question.kind === 'alternative') askAlternative(question.card, question.video, question.dubbing, question.alternative);
             else askSubscription(question.card, question.video, question.dubbing);
         }
 
@@ -142,20 +205,22 @@
         }
 
         // Called with every progress update; asks at most once per title.
-        function episodeProgress(card, group, video, aired, finished) {
+        function episodeProgress(card, group, video, aired, finished, context) {
             if (!enabled() || !authorized()) return '';
-            var kind = questionFor(card, video, aired, finished);
+            var alternative = alternativeFor(group, video, context);
+            var kind = questionFor(card, video, aired, finished, alternative);
             if (!kind || askedBefore(card.yani_id)) return '';
             rememberAsked(card.yani_id);
             var data = window.LampaYaniUiUtils && LampaYaniUiUtils.videoData ? LampaYaniUiUtils.videoData(video) : {};
-            pending = {kind: kind, card: card, video: video, dubbing: group && group.title || data.dubbing || ''};
+            pending = {kind: kind, card: card, video: video, dubbing: group && group.title || data.dubbing || '', alternative: alternative};
             whenPlayerClosed();
             return kind;
         }
 
         return {
             episodeProgress: episodeProgress,
-            showPending: showPending
+            showPending: showPending,
+            alternativeFor: alternativeFor
         };
     }
 
@@ -163,6 +228,7 @@
     window.LampaYani.AfterWatch = window.LampaYaniAfterWatch = {
         create: create,
         questionFor: questionFor,
+        alternativeFor: alternativeFor,
         isOngoing: isOngoing,
         SETTING_KEY: SETTING_KEY
     };

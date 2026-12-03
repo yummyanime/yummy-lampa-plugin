@@ -192,7 +192,7 @@
     });
 
     var playbackHistoryApi = LampaYaniPlaybackHistory.create({
-        onEpisodeProgress: function (card, group, video, aired, finished) { return afterWatch.episodeProgress(card, group, video, aired, finished); },
+        onEpisodeProgress: function (card, group, video, aired, finished, context) { return afterWatch.episodeProgress(card, group, video, aired, finished, context); },
         t: t,
         bindYummyCardRender: function (first, second, third, options) {
             return bindYummyCardRender(first, second, third, options);

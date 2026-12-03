@@ -131,6 +131,16 @@
                 param: {name: 'yani_translation_team_badges', type: 'trigger', default: true},
                 field: {name: t('translation_team_badges'), description: t('translation_team_badges_description')}
             });
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {
+                    name: 'yani_playback_density',
+                    type: 'select',
+                    values: {comfortable: t('playback_density_comfortable'), compact: t('playback_density_compact')},
+                    default: 'comfortable'
+                },
+                field: {name: t('playback_density'), description: t('playback_density_description')}
+            });
 
             Lampa.SettingsApi.addParam({
                 component: 'yani',

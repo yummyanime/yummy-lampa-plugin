@@ -22,7 +22,7 @@ assert.match(ui, /var flushPlaybackProgress = playbackWatcherApi\.flushPlaybackP
 // The playback context is owned by the watcher; the main UI only sets and
 // reads it through the module, never through a variable of its own.
 assert.doesNotMatch(ui, /^    var playbackContext\b/m);
-assert.match(playbackLaunch, /playbackWatcherApi\.setContext\(\{card: card, group: group, videos: videos, selected: selected\}\);/);
+assert.match(playbackLaunch, /playbackWatcherApi\.setContext\(\{card: card, group: group, videos: videos, selected: selected, alternatives: options\.alternatives \|\| \[\]\}\);/);
 
 const context = {window: {}};
 vm.runInNewContext(source, context);

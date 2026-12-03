@@ -177,11 +177,17 @@
             return thumbnails && thumbnails[key] || ownFrame(video) || shared && shared[key] || banner || '';
         }
 
+        function playbackDensity() {
+            var storage = window.Lampa && Lampa.Storage;
+            var value = storage && storage.get ? String(storage.get('yani_playback_density', 'comfortable')) : 'comfortable';
+            return value === 'compact' ? 'compact' : 'comfortable';
+        }
+
         function Component(object) {
             var options = object.playbackBrowser || {};
             var card = options.card || {};
             var voices = Array.isArray(options.voices) ? options.voices : [];
-            var html = $('<div class="yani-playback-browser"></div>');
+            var html = $('<div class="yani-playback-browser"></div>').toggleClass('yani-playback-browser--compact', playbackDensity() === 'compact');
             var scroll = new Lampa.Scroll({mask: true, over: true, step: 240});
             // Without minus() the scroll grows with its content and never moves,
             // so remote focus walks off the bottom of the screen.

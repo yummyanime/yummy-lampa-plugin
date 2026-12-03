@@ -995,7 +995,7 @@
             var handoffSession = playbackReturnState.session;
             closeInternalPlayer(closingVideo).then(function () {
                 if (playbackReturnState.session !== handoffSession || playbackContext !== context) return;
-                launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true});
+                launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, alternatives: context.alternatives || []});
             });
         }
 
