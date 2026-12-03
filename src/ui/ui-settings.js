@@ -407,6 +407,7 @@
                 ['top_rated', 'top_rated'],
                 ['personal_feed', 'personal_feed'],
                 ['collections', 'collections'],
+                ['news', 'site_news'],
                 ['account', 'account']
             ].forEach(function (section) {
                 Lampa.SettingsApi.addParam({

@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.9] - 2026-12-04
+
+### Added
+
+- YummyAnime rows in Lampa's Anime category (Continue watching, New episodes, Today in the schedule) and a Site news section
+
+### Fixed
+
+- The other-dubbing offer after the last episode: it never skips an episode and prefers the same team, then the dubbing with the most episodes
+
 ## [0.62.8] - 2026-12-04
 
 ### Changed

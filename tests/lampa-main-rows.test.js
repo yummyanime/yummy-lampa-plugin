@@ -25,8 +25,20 @@ const deps = {
     openContinue: () => opened.push('more')
 };
 assert.strictEqual(window.LampaYaniMainRows.create(deps).register(), true);
-assert.strictEqual(rows.map((row) => row.name).join(), 'yani_continue,yani_new_episodes');
-assert.ok(rows.every((row) => row.title && row.screen.join() === 'main'));
+assert.strictEqual(rows.map((row) => row.name).join(), 'yani_continue,yani_new_episodes', 'a row without a loader is left out');
+assert.ok(rows.every((row) => row.title && row.screen.join() === 'main,category'));
+assert.strictEqual(rows[0].call({url: 'movie'}, 'category'), undefined, 'film and series categories get no rows');
+assert.strictEqual(typeof rows[0].call({url: 'anime'}, 'category'), 'function', 'the Anime category does');
+
+// Today's releases from the schedule, in order of time.
+const now = new Date(2026, 11, 4, 12, 0).getTime();
+const at = (hour) => Math.floor(new Date(2026, 11, 4, hour, 0).getTime() / 1000);
+const today = window.LampaYaniMainRows.scheduleToday({response: [
+    {anime_id: 1, episodes: {aired: 3, next_date: at(20)}},
+    {anime_id: 2, episodes: {aired: 0, next_date: at(9)}},
+    {anime_id: 3, episodes: {aired: 5, next_date: at(9) + 86400}}
+]}, (item) => ({yani_id: item.anime_id}), now);
+assert.strictEqual(today.map((card) => card.yani_id + ':' + card.yani_release_episode).join(), '2:1,1:4');
 
 const ask = (row) => new Promise((resolve) => row.call({}, 'main')(resolve));
 (async () => {

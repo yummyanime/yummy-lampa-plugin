@@ -54,24 +54,41 @@
         return Episode && Episode.number ? Episode.number(value) : Number(String(value || '').replace(',', '.'));
     }
 
+    function teamName(value) {
+        return String(value || '').split('·')[0].replace(/^[★▶]\s*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     // Keep the current dubbing when it has a next episode. When it does not,
-    // offer the earliest later episode from an already loaded alternative.
-    // The caller supplies these alternatives from the playback browser, so no
-    // extra API request or source discovery happens after the player closes.
+    // offer the very next episode from an already loaded alternative: never
+    // one further on, which would skip an episode. The same team on another
+    // player comes first, then the dubbing with the most episodes. The caller
+    // supplies these alternatives from the playback browser, so no extra API
+    // request or source discovery happens after the player closes.
     function alternativeFor(group, video, context) {
         var current = episodeNumber(video);
         var own = context && context.videos || [];
         if (!isFinite(current) || own.some(function (item) { return episodeNumber(item) > current && !item.yani_unavailable; })) return null;
-        var best = null;
-        (context && context.alternatives || []).forEach(function (entry) {
+        var team = teamName(group && group.title);
+        var candidates = [];
+        (context && context.alternatives || []).forEach(function (entry, order) {
             if (!entry || entry.unavailable || entry.group === group) return;
+            var next = null;
+            var count = 0;
             (entry.videos || []).forEach(function (item) {
                 var number = episodeNumber(item);
-                if (item.yani_unavailable || !isFinite(number) || number <= current) return;
-                if (!best || number < best.number) best = {entry: entry, video: item, number: number};
+                if (item.yani_unavailable || !isFinite(number)) return;
+                count += 1;
+                if (number > current && number <= current + 1 && (!next || number < next.number)) next = {video: item, number: number};
             });
+            if (!next) return;
+            var sameTeam = Boolean(team) && teamName(entry.group && entry.group.title || entry.title) === team;
+            candidates.push({entry: entry, video: next.video, number: next.number, sameTeam: sameTeam, count: count, order: order});
         });
-        return best;
+        candidates.sort(function (a, b) {
+            return a.number - b.number || (b.sameTeam - a.sameTeam) || (b.count - a.count) || (a.order - b.order);
+        });
+        var best = candidates[0];
+        return best ? {entry: best.entry, video: best.video, number: best.number} : null;
     }
 
     function create(deps) {

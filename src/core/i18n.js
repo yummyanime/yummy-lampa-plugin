@@ -1684,6 +1684,23 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.main_row_new_episodes = 'New episodes';
     messages.uk.main_row_new_episodes = 'Нові серії';
 
+    // 0.62.9: Anime category rows and site news.
+    messages.ru.main_row_schedule_today = 'Сегодня по расписанию';
+    messages.ru.site_news = 'Новости сайта';
+    messages.ru.site_news_subtitle = 'Объявления и новости YummyAnime';
+    messages.ru.site_news_empty = 'Новостей пока нет';
+    messages.ru.site_news_error = 'Не удалось загрузить новости';
+    messages.en.main_row_schedule_today = 'Today in the schedule';
+    messages.en.site_news = 'Site news';
+    messages.en.site_news_subtitle = 'YummyAnime announcements and news';
+    messages.en.site_news_empty = 'No news yet';
+    messages.en.site_news_error = 'Could not load the news';
+    messages.uk.main_row_schedule_today = 'Сьогодні за розкладом';
+    messages.uk.site_news = 'Новини сайту';
+    messages.uk.site_news_subtitle = 'Оголошення та новини YummyAnime';
+    messages.uk.site_news_empty = 'Новин поки немає';
+    messages.uk.site_news_error = 'Не вдалося завантажити новини';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

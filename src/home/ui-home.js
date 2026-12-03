@@ -50,6 +50,7 @@
                 collections: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5 12 3l8 3.5-8 3.5-8-3.5Z"/><path d="m4 11 8 3.5 8-3.5M4 15.5 12 19l8-3.5"/></svg>',
                 user_lists: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v5H5zM5 11h14v9H5z"/><path d="M8 6.5h6M8 14h8M8 17h5"/></svg>',
                 notifications: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-1.5-2.2V10a4.5 4.5 0 0 0-9 0v4.8L6 17zM10 20h4"/><path d="M18.5 5.5 20 4M5.5 5.5 4 4"/></svg>',
+                news: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>',
                 account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4 3.3-6 8-6s7.3 2 8 6"/></svg>'
             };
             return icons[key] || icons.catalog;
@@ -232,6 +233,7 @@
                     Lampa.Activity.push({url: 'yani/personal-feed', title: 'YummyAnime ' + t('personal_feed'), component: 'yani_recommended'});
                 }},
                 {key: 'collections', title: t('collections'), group: 'discover', action: openCollections},
+                {key: 'news', title: t('site_news'), subtitle: t('site_news_subtitle'), group: 'service', action: deps.openNews},
                 {key: 'account', title: t('account'), group: 'service', action: openAccount},
                 {key: 'notifications', title: t('notifications'), group: 'service', authorized: true, action: openNotifications}
             ].filter(function (item) {

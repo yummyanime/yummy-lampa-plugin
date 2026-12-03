@@ -505,6 +505,16 @@
                 signal: control.signal
             });
         },
+        // Site news: published posts of one category, newest first.
+        posts: function (category, limit, offset) {
+            return request('/posts?category=' + encodeURIComponent(category) + '&limit=' + encodeURIComponent(limit || 20) + '&offset=' + encodeURIComponent(offset || 0), {
+                cacheTtl: 10 * 60 * 1000,
+                staleFallback: true
+            });
+        },
+        post: function (id) {
+            return request('/posts/' + encodeURIComponent(id), {cacheTtl: 10 * 60 * 1000, staleFallback: true});
+        },
         schedule: function (control) {
             control = control || {};
             return request('/anime/schedule', {

@@ -37,6 +37,17 @@ const alternative = AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {
 });
 assert.strictEqual(alternative.video, alternativeEpisode, 'finds a later episode in another dubbing');
 assert.strictEqual(AfterWatch.questionFor(ongoing, video(11), 12, true, alternative), 'alternative');
+assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {
+    videos: [video(11)],
+    alternatives: [{title: 'AniBaza', group: {title: 'AniBaza'}, videos: [video(13)]}]
+}), null, 'an episode further on is not offered: it would skip episode 12');
+const short = {title: 'Dream Cast', group: {title: 'Dream Cast'}, videos: [video(12)]};
+const long = {title: 'AniBaza', group: {title: 'AniBaza'}, videos: [video(10), video(11), video(12)]};
+const sameTeam = {title: 'AniLibria · Kodik', group: {title: 'AniLibria'}, videos: [video(12)]};
+assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {videos: [video(11)], alternatives: [short, long]}).entry, long,
+    'the dubbing with more episodes before the first in the list');
+assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {videos: [video(11)], alternatives: [short, long, sameTeam]}).entry, sameTeam,
+    'the same team on another player comes first');
 
 (async () => {
     const shown = [];

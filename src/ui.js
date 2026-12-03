@@ -456,6 +456,7 @@
             Lampa.Component.add('yani_user_lists', UserLists);
             Lampa.Component.add('yani_account_list', AccountList);
             Lampa.Component.add('yani_notifications', Notifications);
+            Lampa.Component.add('yani_news', News);
             Lampa.Component.add('yani_subscriptions', Subscriptions);
             Lampa.Component.add('yani_auth', AuthPage);
 
@@ -529,6 +530,7 @@
         goBack: goBack,
         yummyAnimeIcon: yummyAnimeIcon,
         openNotifications: openNotifications,
+        openNews: openNews,
         openUserLists: openUserLists,
         openContinueWatching: openContinueWatching,
         readHomePlaybackSnapshot: readHomePlaybackSnapshot,
@@ -862,6 +864,20 @@
         });
     }
 
+    function openNews() {
+        Lampa.Activity.push({url: 'yani/news', title: 'YummyAnime · ' + t('site_news'), component: 'yani_news'});
+    }
+
+    function News(object) {
+        return LampaYaniNews.create(object, {
+            t: t,
+            posts: function (limit, offset) { return LampaYaniApi.posts('site_news', limit, offset); },
+            post: LampaYaniApi.post,
+            formatDate: formatNotificationDate,
+            goBack: goBack
+        });
+    }
+
     function openNotifications() {
         Lampa.Activity.push({url: 'yani/notifications', title: t('notifications_title'), component: 'yani_notifications'});
     }
@@ -911,6 +927,18 @@
         },
         openNewEpisodes: function () {
             Lampa.Activity.push({url: 'yani/new-translations', title: 'YummyAnime ' + t('new_translations'), component: 'yani_new_translations'});
+        },
+        loadScheduleToday: function () {
+            return LampaYaniApi.schedule().then(function (payload) {
+                return LampaYaniMainRows.scheduleToday(payload, toCard).map(function (card) {
+                    var time = new Date(card.yani_release_at).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'});
+                    card.yani_update_label = t('episode') + ' ' + card.yani_release_episode + ' · ' + time;
+                    return card;
+                });
+            });
+        },
+        openSchedule: function () {
+            Lampa.Activity.push({url: 'yani/schedule', title: 'YummyAnime ' + t('schedule'), component: 'yani_schedule'});
         }
     });
 
