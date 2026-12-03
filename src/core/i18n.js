@@ -1679,6 +1679,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.mark_watched_short = 'Позначити переглянутими';
     messages.uk.clear_watched_short = 'Зняти позначки перегляду';
 
+    // 0.62.7: rows of Lampa's main screen.
+    messages.ru.main_row_new_episodes = 'Новые серии';
+    messages.en.main_row_new_episodes = 'New episodes';
+    messages.uk.main_row_new_episodes = 'Нові серії';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

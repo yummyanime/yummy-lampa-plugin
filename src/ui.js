@@ -466,6 +466,13 @@
             installUndefinedTmdbGuard();
             installFullRating();
 
+            // Before Lampa builds its main screen, hence not in addInterface.
+            try {
+                mainRows.register();
+            } catch (rowsError) {
+                console.error('[YummyAnime] Main screen rows registration failed', rowsError);
+            }
+
             if (window.appready) addInterface();
             else if (Lampa.Listener && Lampa.Listener.follow) {
                 Lampa.Listener.follow('app', function (event) {
@@ -878,6 +885,34 @@
             mode: 'continue'
         });
     }
+
+    // Rows of Lampa's own main screen.
+    var mainRows = LampaYaniMainRows.create({
+        t: t,
+        decorate: function (element, card) {
+            cardRenderers.decorate(element, card);
+            LampaYaniMedia.attachPosterFallback(element, card);
+        },
+        openCard: function (card) { openYummyDetail(card, false); },
+        showActions: showYummyActions,
+        loadContinue: function () {
+            return LampaYaniHomeSections.localContinueCards({
+                t: t,
+                history: playbackHistory,
+                toCard: toCard,
+                detail: LampaYaniApi.detail
+            }, 20);
+        },
+        openContinue: openWatchHistory,
+        loadNewEpisodes: function () {
+            return LampaYaniApi.feed({cacheFirst: true}).then(function (payload) {
+                return LampaYaniTranslations.normalize(payload, toCard);
+            });
+        },
+        openNewEpisodes: function () {
+            Lampa.Activity.push({url: 'yani/new-translations', title: 'YummyAnime ' + t('new_translations'), component: 'yani_new_translations'});
+        }
+    });
 
     function openContinueWatching() {
         openWatchHistory();

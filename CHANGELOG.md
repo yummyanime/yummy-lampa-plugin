@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.7] - 2026-12-04
+
+### Added
+
+- YummyAnime rows on Lampa's main screen: Continue watching and New episodes; they are turned on and off and moved in Lampa's Channels settings
+
 ## [0.62.6] - 2026-12-04
 
 ### Fixed

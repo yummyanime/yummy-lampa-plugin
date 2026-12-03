@@ -658,6 +658,75 @@
         }).catch(function () { return fallback; });
     }
 
+    // Episode-count lookups in flight at once while the list is built.
+    var CEILING_LOOKUPS = 4;
+
+    /**
+     * How many episodes each finished title has released, asked of the title
+     * itself. Without this the queue only knows a count for titles opened
+     * since the count started being stored, which is almost none of them —
+     * and an unknown count is what decides between "offer episode 6" and
+     * "this title is over".
+     */
+    function resolveCeilings(entries, loadDetail) {
+        if (!loadDetail) return Promise.resolve({ceilings: {}, titles: {}});
+        var wanted = {};
+        (entries || []).forEach(function (entry) {
+            if (!isFinishedEpisode(entry)) return;
+            var key = String(entry.anime_id || entry.animeId || '');
+            if (key) wanted[key] = true;
+        });
+        var known = cachedCeilings(Object.keys(wanted));
+        var ids = known.missing;
+        if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
+        var resolveOne = function (id) {
+            return loadDetail(id).then(function (payload) {
+                var value = payload && payload.response ? payload.response : payload;
+                var episodes = value && (value.episodes || {}) || {};
+                var count = Number(episodes.aired || episodes.released || episodes.count || episodes.total || 0);
+                return {id: id, count: count > 0 ? count : 0, release: titleReleaseInfo(value)};
+            }).catch(function () { return {id: id, count: 0, release: null}; });
+        };
+        // A long history opened for the first time holds dozens of titles
+        // with no stored count. Asking for all of them at once stalled
+        // low-end TVs and ran into the API's rate limit, so a few go at a
+        // time; later openings read the counts from storage.
+        var rails = window.LampaYaniCardRails;
+        var lookups = rails && rails.mapLimit
+            ? rails.mapLimit(ids, CEILING_LOOKUPS, resolveOne)
+            : Promise.all(ids.map(resolveOne));
+        return lookups.then(function (results) {
+            var ceilings = {};
+            var titles = {};
+            results.forEach(function (result) {
+                if (result.count) ceilings[result.id] = result.count;
+                if (result.release) titles[result.id] = result.release;
+            });
+            rememberCeilings(ceilings, titles);
+            return {
+                ceilings: Object.assign({}, known.ceilings, ceilings),
+                titles: Object.assign({}, known.titles, titles)
+            };
+        });
+    }
+
+    /**
+     * The newest titles of the local history that have something to watch, as
+     * cards: for a short row, without the account's paged history. Titles that
+     * are over or wait for their next episode are left out.
+     */
+    function localContinueCards(deps, limit) {
+        // Twice the row: finished titles among them drop out.
+        var entries = withoutHiddenTitles(normalizeLocalHistory(deps.history())).sort(function (a, b) {
+            return Number(b.updated_at || 0) - Number(a.updated_at || 0);
+        }).slice(0, limit * 2);
+        return resolveCeilings(entries, deps.detail).then(function (known) {
+            return Promise.all(continueWatchingEntries(entries, {}, known.ceilings, known.titles).filter(function (entry) {
+                return !entry.awaiting_next;
+            }).slice(0, limit).map(function (entry) { return historyCard(entry, deps, false, deps.detail); }));
+        });
+    }
+
     function history(object, deps) {
         var comp = new Lampa.InteractionCategory(object);
         var limit = HISTORY_PAGE_MAX;
@@ -670,8 +739,6 @@
         // are not on screen yet: a stretch of history can hold only titles the
         // queue already shows or ones that are finished.
         var continueBatchesPerPage = 3;
-        // Episode-count lookups in flight at once while the list is built.
-        var CEILING_LOOKUPS = 4;
         var offset = 0;
         var hasMore = false;
         var seen = {};
@@ -771,55 +838,6 @@
         }
 
         /**
-         * How many episodes each finished title has released, asked of the title
-         * itself. Without this the queue only knows a count for titles opened
-         * since the count started being stored, which is almost none of them —
-         * and an unknown count is what decides between "offer episode 6" and
-         * "this title is over".
-         */
-        function resolveCeilings(entries) {
-            if (!deps.detail) return Promise.resolve({ceilings: {}, titles: {}});
-            var wanted = {};
-            (entries || []).forEach(function (entry) {
-                if (!isFinishedEpisode(entry)) return;
-                var key = String(entry.anime_id || entry.animeId || '');
-                if (key) wanted[key] = true;
-            });
-            var known = cachedCeilings(Object.keys(wanted));
-            var ids = known.missing;
-            if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
-            var resolveOne = function (id) {
-                return loadDetail(id).then(function (payload) {
-                    var value = payload && payload.response ? payload.response : payload;
-                    var episodes = value && (value.episodes || {}) || {};
-                    var count = Number(episodes.aired || episodes.released || episodes.count || episodes.total || 0);
-                    return {id: id, count: count > 0 ? count : 0, release: titleReleaseInfo(value)};
-                }).catch(function () { return {id: id, count: 0, release: null}; });
-            };
-            // A long history opened for the first time holds dozens of titles
-            // with no stored count. Asking for all of them at once stalled
-            // low-end TVs and ran into the API's rate limit, so a few go at a
-            // time; later openings read the counts from storage.
-            var rails = window.LampaYaniCardRails;
-            var lookups = rails && rails.mapLimit
-                ? rails.mapLimit(ids, CEILING_LOOKUPS, resolveOne)
-                : Promise.all(ids.map(resolveOne));
-            return lookups.then(function (results) {
-                var ceilings = {};
-                var titles = {};
-                results.forEach(function (result) {
-                    if (result.count) ceilings[result.id] = result.count;
-                    if (result.release) titles[result.id] = result.release;
-                });
-                rememberCeilings(ceilings, titles);
-                return {
-                    ceilings: Object.assign({}, known.ceilings, ceilings),
-                    titles: Object.assign({}, known.titles, titles)
-                };
-            });
-        }
-
-        /**
          * The queue built from everything read so far, minus the titles that
          * are already on screen.
          *
@@ -830,7 +848,7 @@
          */
         function continueCards(page, local) {
             var entries = mergeHistory(deps.history() || local, remoteEntries);
-            return resolveCeilings(entries).then(function (known) {
+            return resolveCeilings(entries, deps.detail && loadDetail).then(function (known) {
                 var queue = continueWatchingEntries(entries, shownTitles, known.ceilings, known.titles, {includeFinished: true}).filter(function (entry) {
                     // The empty-queue fallback ignores exclusions on purpose,
                     // so titles already on screen are filtered here as well.
@@ -922,6 +940,7 @@
         isContinueEntry: isContinueEntry,
         continueWatchingEntries: continueWatchingEntries,
         hideHistoryTitle: hideHistoryTitle,
+        localContinueCards: localContinueCards,
         continueStats: continueStats,
         importRemoteIntoLocal: importRemoteIntoLocal,
         shouldReplaceLocal: shouldReplaceLocal
