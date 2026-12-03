@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.2',
-        build: {hash: '2ea0ef71b9', date: '2026-12-03', type: 'production'},
+        version: '0.62.3',
+        build: {hash: 'e5957d50dd', date: '2026-12-04', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -525,7 +525,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.ru.after_watch_alternative_wait = 'Ждать {dubbing}';
     messages.ru.after_watch_later = 'Не сейчас';
     messages.ru.after_watch_setting = 'Вопрос после последней серии';
-    messages.ru.after_watch_setting_description = 'После последней вышедшей серии предложить оценить тайтл или подписаться на новые серии онгоинга. Один раз на тайтл.';
+    messages.ru.after_watch_setting_description = 'После последней вышедшей серии предложить оценить тайтл или подписаться на новые серии онгоинга (один раз на тайтл). Если следующая серия есть только в другой озвучке, предложить её.';
     messages.ru.usage_policy_about_title = 'О расширении';
     messages.ru.usage_policy_data_title = 'Какие данные использует расширение';
     messages.ru.usage_policy_data_account = 'Для входа используются логин и пароль YummyAnime. Пароль не сохраняется: на устройстве хранится только токен доступа, который выдаёт YummyAnime.';
@@ -692,7 +692,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.after_watch_alternative_wait = 'Wait for {dubbing}';
     messages.en.after_watch_later = 'Not now';
     messages.en.after_watch_setting = 'Question after the last episode';
-    messages.en.after_watch_setting_description = 'After the last released episode, offer to rate the title or to subscribe to new episodes of an ongoing one. Once per title.';
+    messages.en.after_watch_setting_description = 'After the last released episode, offer to rate the title or to subscribe to new episodes of an ongoing one (once per title). When only another dubbing has the next episode, offer it.';
     messages.en.usage_policy_about_title = 'About the extension';
     messages.en.usage_policy_data_title = 'Data the extension uses';
     messages.en.usage_policy_data_account = 'You sign in with your YummyAnime login and password. The password is not saved: the device keeps only the access token YummyAnime issues.';
@@ -1190,7 +1190,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.after_watch_alternative_wait = 'Чекати {dubbing}';
     messages.uk.after_watch_later = 'Не зараз';
     messages.uk.after_watch_setting = 'Питання після останньої серії';
-    messages.uk.after_watch_setting_description = 'Після останньої серії, що вийшла, запропонувати оцінити тайтл або підписатися на нові серії онгоїнгу. Один раз на тайтл.';
+    messages.uk.after_watch_setting_description = 'Після останньої серії, що вийшла, запропонувати оцінити тайтл або підписатися на нові серії онгоїнгу (один раз на тайтл). Якщо наступна серія є лише в іншому озвученні, запропонувати її.';
     messages.uk.usage_policy_about_title = 'Про розширення';
     messages.uk.usage_policy_data_title = 'Які дані використовує розширення';
     messages.uk.usage_policy_data_account = 'Для входу використовуються логін і пароль YummyAnime. Пароль не зберігається: на пристрої зберігається лише токен доступу, який видає YummyAnime.';
@@ -11491,12 +11491,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
      *
      * A finished title without a rating asks for one; an ongoing title whose
      * dubbing the viewer is not subscribed to offers new-episode
-     * notifications. The question waits until the player is closed, comes
-     * once per title, only for a signed-in viewer, and can be turned off in
-     * the settings.
+     * notifications. Both come once per title and only for a signed-in viewer.
+     * When the dubbing has run out but another one has a later episode, that
+     * one is offered instead: once per episode, signed in or not. The question
+     * waits until the player is closed and can be turned off in the settings.
      */
 
     var ASKED_KEY = 'yani_after_watch_asked';
+    // Title id -> {number, at}: the episode after which another dubbing was last
+    // offered. Kept apart so that the offer never uses up the one question above.
+    var OFFERED_KEY = 'yani_after_watch_offered';
     var ASKED_LIMIT = 500;
     var SETTING_KEY = 'yani_after_watch_prompts';
 
@@ -11593,6 +11597,24 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             store.set(ASKED_KEY, asked);
         }
 
+        function offeredBefore(id, number) {
+            var store = storage();
+            var offered = store && store.get ? store.get(OFFERED_KEY, {}) : {};
+            var last = offered && typeof offered === 'object' && offered[String(id)];
+            return Boolean(last && Number(last.number) === number);
+        }
+
+        function rememberOffered(id, number) {
+            var store = storage();
+            if (!store || !store.set) return;
+            var offered = store.get(OFFERED_KEY, {});
+            offered = offered && typeof offered === 'object' ? offered : {};
+            offered[String(id)] = {number: number, at: Date.now()};
+            var keys = Object.keys(offered).sort(function (a, b) { return offered[b].at - offered[a].at; });
+            keys.slice(ASKED_LIMIT).forEach(function (key) { delete offered[key]; });
+            store.set(OFFERED_KEY, offered);
+        }
+
         function askRating(card) {
             var items = [];
             for (var value = 10; value >= 1; value--) items.push({title: value + '/10', value: value});
@@ -11636,15 +11658,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         function askAlternative(card, video, dubbing, alternative) {
             var alternativeTitle = alternative && alternative.entry && alternative.entry.title || '';
-            var waitingSubscribed = Boolean(video && video.subscribed);
+            // Subscribing needs an account and a YummyAnime video; episodes of
+            // the extra sources have no video id.
+            var canSubscribe = Boolean(authorized() && video && !video.subscribed && positive(video.video_id || video.id));
             var items = [
                 {
                     title: t('after_watch_alternative_watch').replace('{dubbing}', alternativeTitle),
                     watch: true
                 },
-                waitingSubscribed
-                    ? {title: t('after_watch_alternative_wait').replace('{dubbing}', dubbing || ''), later: true}
-                    : {title: t('after_watch_alternative_wait_subscribe').replace('{dubbing}', dubbing || ''), subscribe: true},
+                canSubscribe
+                    ? {title: t('after_watch_alternative_wait_subscribe').replace('{dubbing}', dubbing || ''), subscribe: true}
+                    : {title: t('after_watch_alternative_wait').replace('{dubbing}', dubbing || ''), later: true},
                 {title: t('after_watch_later'), later: true}
             ];
             showSelect({
@@ -11689,13 +11713,21 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             });
         }
 
-        // Called with every progress update; asks at most once per title.
+        // Called with every progress update, so each question is remembered as
+        // soon as it is queued.
         function episodeProgress(card, group, video, aired, finished, context) {
-            if (!enabled() || !authorized()) return '';
+            if (!enabled()) return '';
             var alternative = alternativeFor(group, video, context);
             var kind = questionFor(card, video, aired, finished, alternative);
-            if (!kind || askedBefore(card.yani_id)) return '';
-            rememberAsked(card.yani_id);
+            if (!kind) return '';
+            if (kind === 'alternative') {
+                var number = episodeNumber(video);
+                if (offeredBefore(card.yani_id, number)) return '';
+                rememberOffered(card.yani_id, number);
+            } else {
+                if (!authorized() || askedBefore(card.yani_id)) return '';
+                rememberAsked(card.yani_id);
+            }
             var data = window.LampaYaniUiUtils && LampaYaniUiUtils.videoData ? LampaYaniUiUtils.videoData(video) : {};
             pending = {kind: kind, card: card, video: video, dubbing: group && group.title || data.dubbing || '', alternative: alternative};
             whenPlayerClosed();
@@ -13956,30 +13988,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 });
                 if (voices.length && playerMatchesPreference(voices[0].group, preferredPlayer)) voices[0].title = '★ ' + voices[0].title;
 
-                if (resume) {
-                    var playback = card.yani_resume || getPlayback(card.yani_id);
-                    var resumeVoice = playback && voices.filter(function (voice) {
-                        if (voice.unavailable) return false;
-                        if (playback.video_id && voice.group.videos.some(function (video) {
-                            return String(video.video_id || video.id || '') === String(playback.video_id);
-                        })) return true;
-                        return playerMatchesPreference(voice.group, playback.player);
-                    })[0];
-                    var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
-                    var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
-                        if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
-                        return window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
-                    })[0];
-                    if (resumeVideo) {
-                        resumeVideo.watched = resumeVideo.watched || {};
-                        resumeVideo.watched.end_time = Math.max(Number(resumeVideo.watched.end_time || 0), Number(playback.time || 0));
-                        if (!resumeVideo.duration && playback.duration) resumeVideo.duration = Number(playback.duration);
-                        rememberPlayer(resumeVoice.group);
-                        return launchVideo(card, resumeVoice.group, resumePlaylist, resumeVideo);
-                    }
-                }
-
-                var selectedVoice = markLastWatchedVoice(voices, card);
                 voices.forEach(function (voice) {
                     var sourceId = playbackSourceId(voice.group);
                     voice.sourceId = sourceId || String(voice.group.player || voice.group.source || 'other').toLowerCase();
@@ -14006,6 +14014,33 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         };
                     });
                 }
+
+                if (resume) {
+                    var playback = card.yani_resume || getPlayback(card.yani_id);
+                    var resumeVoice = playback && voices.filter(function (voice) {
+                        if (voice.unavailable) return false;
+                        if (playback.video_id && voice.group.videos.some(function (video) {
+                            return String(video.video_id || video.id || '') === String(playback.video_id);
+                        })) return true;
+                        return playerMatchesPreference(voice.group, playback.player);
+                    })[0];
+                    var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
+                    var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
+                        if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
+                        return window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
+                    })[0];
+                    if (resumeVideo) {
+                        resumeVideo.watched = resumeVideo.watched || {};
+                        resumeVideo.watched.end_time = Math.max(Number(resumeVideo.watched.end_time || 0), Number(playback.time || 0));
+                        if (!resumeVideo.duration && playback.duration) resumeVideo.duration = Number(playback.duration);
+                        rememberPlayer(resumeVoice.group);
+                        return launchVideo(card, resumeVoice.group, resumePlaylist, resumeVideo, {
+                            alternatives: playbackAlternatives(resumeVoice)
+                        });
+                    }
+                }
+
+                var selectedVoice = markLastWatchedVoice(voices, card);
                 if (openPlaybackBrowser({
                     card: card,
                     voices: voices,
