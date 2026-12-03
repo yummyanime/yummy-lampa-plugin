@@ -5,6 +5,11 @@
         var t = deps.t, locale = deps.locale, toCard = deps.toCard;
         var playbackSourceId = deps.playbackSourceId || function () { return ''; };
         var isPlaybackSourceEnabled = deps.isPlaybackSourceEnabled || function () { return true; };
+        // Resolves to {<anime id>: true}: the viewer's lists and watch history.
+        var loadMine = deps.loadMine || function () { return Promise.resolve({}); };
+        var SCOPE_KEY = 'yani_schedule_scope';
+        var scope = Lampa.Storage && Lampa.Storage.get && Lampa.Storage.get(SCOPE_KEY, 'all') === 'mine' ? 'mine' : 'all';
+        var mineIds = null, currentItems = [], scopeRequest = 0;
         var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
         scroll.minus();
         var html = $('<div class="yani-schedule"></div>');
@@ -252,7 +257,7 @@
             var chip = dayChipNodes().removeClass('selected').eq(selectedDay).addClass('selected');
             content.find('.yani-schedule__selected-title').text(dayLabel(group.day, group.relativeOffset));
             var releases = content.find('.yani-schedule__releases').empty();
-            if (!group.releases.length) releases.append($('<div class="yani-schedule__empty"></div>').text(t('no_releases')));
+            if (!group.releases.length) releases.append($('<div class="yani-schedule__empty"></div>').text(t(scope === 'mine' ? 'schedule_mine_empty' : 'no_releases')));
             else group.releases.forEach(function (entry) { releases.append(createItem(entry)); });
             revealDayChip(chip);
             updateShortcutBadges();
@@ -289,7 +294,68 @@
             });
             return normalized;
         }
+        function visibleItems(items) {
+            if (scope !== 'mine' || !mineIds) return items || [];
+            return (items || []).filter(function (item) {
+                return Boolean(item && mineIds[String(item.anime_id || item.animeId || item.id)]);
+            });
+        }
+        // Reads the lists when "Only mine" is on. A failure shows the whole
+        // schedule this time and leaves the saved choice alone.
+        function prepareScope(fresh) {
+            if (scope !== 'mine') return Promise.resolve();
+            return Promise.resolve(loadMine(fresh)).then(function (ids) {
+                mineIds = ids || {};
+            }).catch(function (error) {
+                console.warn('[YummyAnime] Lists for the schedule failed', error);
+                scope = 'all';
+                if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('schedule_mine_error'));
+            });
+        }
+        function setScope(value) {
+            if (value === scope) return;
+            var request = ++scopeRequest;
+            scope = value;
+            if (Lampa.Storage && Lampa.Storage.set) Lampa.Storage.set(SCOPE_KEY, value);
+            paintScope();
+            prepareScope(true).then(function () {
+                if (destroyed || request !== scopeRequest) return;
+                var day = selectedDay;
+                var wasInside = html.is(':visible') && (!last || !document.documentElement.contains(last) || content[0].contains(last));
+                content.empty();
+                render(currentItems);
+                select(day, false);
+                var button = content.find('.yani-schedule__scope-button.active')[0];
+                if (wasInside && button) refreshFocus(button);
+            });
+        }
+        function paintScope() {
+            content.find('.yani-schedule__scope-button').each(function () {
+                $(this).toggleClass('active', $(this).attr('data-scope') === scope);
+            });
+        }
+        function createScopeSwitch() {
+            var box = $('<div class="yani-schedule__scope"></div>');
+            [['all', t('schedule_all')], ['mine', t('schedule_mine')]].forEach(function (option) {
+                var button = $('<div class="yani-schedule__scope-button selector"></div>')
+                    .attr({'data-scope': option[0], 'data-yani-focus-key': 'scope-' + option[0]})
+                    .toggleClass('active', option[0] === scope)
+                    .text(option[1]);
+                button.on('hover:focus', function () {
+                    content.find('.yani-schedule__scope-button.focus, .yani-schedule__day-chip.focus, .yani-schedule__item.focus').removeClass('focus');
+                    button.addClass('focus');
+                    last = button[0];
+                    scroll.update(button, true);
+                });
+                button.on('hover:blur', function () { button.removeClass('focus'); });
+                button.on('hover:enter click.yaniScheduleScope', function () { setScope(option[0]); });
+                box.append(button);
+            });
+            return box;
+        }
         function render(items) {
+            currentItems = items || [];
+            items = visibleItems(currentItems);
             var today = startOfDay(new Date()), currentWeek = startOfWeek(today), rangeStart = new Date(currentWeek.getTime()), releasesByDay = {}, scheduled = scheduleItems(items);
             rangeStart.setDate(rangeStart.getDate() - 7);
             scheduled.forEach(function (entry) {
@@ -329,7 +395,7 @@
                 chip.on('hover:enter click.yaniScheduleDay', function () { select(index, 'releases'); });
                 days.append(chip);
             });
-            content.append(days).append($('<div class="yani-schedule__selected-title"></div>')).append($('<div class="yani-schedule__releases"></div>'));
+            content.append(createScopeSwitch()).append(days).append($('<div class="yani-schedule__selected-title"></div>')).append($('<div class="yani-schedule__releases"></div>'));
             var todayIndex = dayGroups.findIndex(function (group) { return group.relativeOffset === 0; });
             select(todayIndex >= 0 ? todayIndex : 0, false);
         }
@@ -430,8 +496,9 @@
             state.show('loading', {skeleton: 'rows'});
             ensureMounted();
             last = state.focus(scroll.render()) || last;
-            LampaYaniApi.schedule({forceRefresh: forceRefresh === true}).then(function (payload) {
-                applyPayload(payload, false);
+            Promise.all([LampaYaniApi.schedule({forceRefresh: forceRefresh === true}), prepareScope(false)]).then(function (result) {
+                if (destroyed) return;
+                applyPayload(result[0], false);
             }).catch(function (error) {
                 console.error('[YummyAnime]', error);
                 content.empty();
@@ -485,11 +552,21 @@
                                 return;
                             }
                         }
+                        // The switch stands at the left, above a row of days
+                        // that scrolls sideways: it is reached explicitly.
+                        if (current.hasClass('yani-schedule__day-chip')) {
+                            var scopeButton = content.find('.yani-schedule__scope-button.active')[0];
+                            if (scopeButton) {
+                                refreshFocus(scopeButton);
+                                return;
+                            }
+                        }
                         if (Navigator.canmove('up')) Navigator.move('up');
                         else Lampa.Controller.toggle('head');
                     },
                     down: function () {
                         var current = $(last);
+                        if (current.hasClass('yani-schedule__scope-button') && focusSelectedChip()) return;
                         if (current.hasClass('yani-schedule__day-chip') && focusFirstRelease()) return;
                         if (Navigator.canmove('down')) Navigator.move('down');
                         else scroll.wheel(300);

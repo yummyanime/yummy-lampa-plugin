@@ -40,7 +40,7 @@ assert.match(source, /if \(titleButton && last !== titleButton\) return focusEle
 assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\)\) \{\s*return focusElement\(content\.find\('\.yani-playback-browser__source\.active'\)/);
 assert.match(source, /if \(last === titleButton && from && !\$\(from\)\.hasClass\('yani-playback-browser__source'\)\)/);
 // Returning from the player repaints the progress bars.
-assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*refreshProgress\(\);/);
+assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*followResume\(\);\s*refreshProgress\(\);/);
 // Loaded frames are added in place: a full re-render lost the focus.
 assert.ok(!/episodeThumbnails\(malId\)\.then\(function \(images\) \{[^}]*render\(\)/.test(source));
 assert.match(source, /Lampa\.Layer\.update\(html\)/, 'the scroll gets its height even when the first toggle came too early');
@@ -171,6 +171,26 @@ assert.strictEqual(browser.latestAvailableEpisode([
     {episodes: [{number: '11'}, {number: '12'}]},
     {episodes: [{number: '12.5'}, {number: '13', yani_unavailable: true}]}
 ]), 12.5);
+
+// Filler and recap marks on the episode cards.
+assert.strictEqual(browser.flagLabel({'4': {filler: true, recap: true}}, {number: '4'}), 'episode_filler · episode_recap');
+assert.strictEqual(browser.flagLabel({'4': {filler: true}}, {number: '5'}), '');
+assert.match(fs.readFileSync('src/ui.js', 'utf8'), /LampaYaniPlaybackBrowser\.create\(\{[\s\S]{0,400}episodeFlags: function \(card\) \{ return episodeFlagsFor\(card\); \}/);
+assert.match(css, /\.yani-playback-browser__episode-flag/);
+// Long lists are split into ranges; the resume episode picks the first shown.
+const numbered = (from, to) => Array.from({length: to - from + 1}, (_, index) => ({number: String(from + index)}));
+assert.strictEqual(browser.episodeRanges(numbered(1, 48)).length, 0, 'a short list stays whole');
+const ranges = browser.episodeRanges(numbered(1, 60));
+assert.strictEqual(ranges.map((range) => range.from + '-' + range.to).join(), '1-24,25-48,49-60');
+assert.strictEqual(browser.episodeRanges(numbered(1, 1150)).length, 12, 'a very long title has wider ranges');
+assert.strictEqual(browser.rangeIndexOf(ranges, '25'), 1);
+assert.strictEqual(browser.episodeRanges(numbered(1, 59).concat({number: '21-22'}))[2].to, '59', 'a joined episode at the end does not name the range');
+assert.strictEqual(browser.rangeIndexOf(ranges, 60), 2);
+assert.strictEqual(browser.rangeIndexOf(ranges, 900), 2, 'past the last episode of this dubbing');
+assert.strictEqual(browser.rangeIndexOf(ranges, null), 0);
+assert.strictEqual(browser.rangeIndexOf(browser.episodeRanges(numbered(100, 160)), 3), 0);
+assert.match(source, /if \(nextRange\(\)\) return;/);
+assert.match(css, /\.yani-playback-browser__range\.focus/);
 
 assert.strictEqual(browser.open({card: {yani_id: 42, title: 'Test'}, voices: []}), true);
 assert.strictEqual(pushed.length, 1);

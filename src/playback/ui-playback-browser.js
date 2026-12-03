@@ -5,6 +5,10 @@
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
         var getPlayback = deps.getPlayback || function () { return null; };
+        // Filler and recap marks: {<episode number>: {filler, recap}}.
+        var episodeFlags = deps.episodeFlags || function () { return Promise.resolve({}); };
+        // Longer lists are shown one range of episodes at a time.
+        var EPISODE_RANGE_THRESHOLD = 48;
         var SOURCE_COLOR_CLASSES = {
             kodik: 'coral',
             vk: 'azure',
@@ -183,6 +187,55 @@
             return value === 'compact' ? 'compact' : 'comfortable';
         }
 
+        function rangeSize(count) {
+            return count > 600 ? 100 : count > 240 ? 50 : 24;
+        }
+
+        // Ranges of a long episode list: {start, end, from, to} (end exclusive,
+        // from/to are the episode numbers to show). Empty for a short list.
+        function episodeRanges(episodes) {
+            var ranges = [];
+            var count = (episodes || []).length;
+            if (count <= EPISODE_RANGE_THRESHOLD) return ranges;
+            var size = rangeSize(count);
+            for (var start = 0; start < count; start += size) {
+                var end = Math.min(count, start + size);
+                // Joined episodes ("221-222") have no number and stand at the
+                // end of the list: they do not name a range.
+                var named = episodes.slice(start, end).filter(function (video) {
+                    var Episode = window.LampaYaniEpisode;
+                    return isFinite(Episode && Episode.number ? Episode.number(episodeNumber(video)) : Number(episodeNumber(video)));
+                });
+                if (!named.length) named = episodes.slice(start, end);
+                ranges.push({start: start, end: end, from: episodeNumber(named[0]), to: episodeNumber(named[named.length - 1])});
+            }
+            return ranges;
+        }
+
+        // The range with this episode. A dubbing that lacks the episode opens on
+        // the range where it would be; without a number, on the first one.
+        function rangeIndexOf(ranges, number) {
+            var Episode = window.LampaYaniEpisode;
+            function toNumber(value) {
+                return Episode && Episode.number ? Episode.number(value) : Number(String(value === undefined || value === null ? '' : value).replace(',', '.'));
+            }
+            if (number === undefined || number === null || number === '') return 0;
+            var wanted = toNumber(number);
+            if (!isFinite(wanted)) return 0;
+            var found = 0;
+            ranges.forEach(function (range, index) {
+                var first = toNumber(range.from);
+                if (isFinite(first) && first <= wanted) found = index;
+            });
+            return found;
+        }
+
+        function flagLabel(flags, video) {
+            var mark = flags && flags[episodeKey(video)];
+            if (!mark) return '';
+            return [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ');
+        }
+
         function Component(object) {
             var options = object.playbackBrowser || {};
             var card = options.card || {};
@@ -204,6 +257,10 @@
             var thumbnailsLoading = false;
             // Presses of the remote: a deferred focus must not undo one.
             var moves = 0;
+            var flags = {};
+            // The range on screen; -1 = the one with the resume episode.
+            var rangeIndex = -1;
+            var shownResume = '';
 
             voices.forEach(function (voice) {
                 var key = sourceKey(voice);
@@ -385,6 +442,23 @@
                 }));
             }
 
+            // The marks arrive after the page is drawn and are added in place.
+            function paintFlag(item, video) {
+                var label = flagLabel(flags, video);
+                item.find('.yani-playback-browser__episode-flag').remove();
+                if (label) item.append($('<div class="yani-playback-browser__episode-flag"></div>').text(label));
+            }
+
+            function loadEpisodeFlags() {
+                Promise.resolve(episodeFlags(card)).then(function (marks) {
+                    flags = marks || {};
+                    content.find('.yani-playback-browser__episode').each(function () {
+                        var item = $(this);
+                        paintFlag(item, item.data('yaniVideo'));
+                    });
+                }).catch(function () {});
+            }
+
             function history() {
                 return getPlayback(card.yani_id) || options.playback || null;
             }
@@ -517,6 +591,7 @@
                         }
                         selectedSource = key;
                         selectedVoice = singleAvailableVoice(key);
+                        rangeIndex = -1;
                         render();
                         focusLater('[data-source="' + key.replace(/"/g, '\\"') + '"]');
                     });
@@ -559,6 +634,7 @@
                             return;
                         }
                         selectedVoice = voice;
+                        rangeIndex = -1;
                         if (options.onVoice) options.onVoice(voice);
                         render();
                         focusLater('.yani-playback-browser__episode--resume, .yani-playback-browser__episode:not(.watched), .yani-playback-browser__episode');
@@ -569,6 +645,54 @@
                 return section;
             }
 
+            function voiceEpisodes() {
+                return selectedVoice && (selectedVoice.episodes || selectedVoice.group && selectedVoice.group.videos) || [];
+            }
+
+            // Only the episodes section is drawn again, so nothing above moves.
+            function showRange(index, selector) {
+                rangeIndex = index;
+                content.find('.yani-playback-browser__section--episodes').replaceWith(renderEpisodes());
+                loadKodikFrames();
+                if (selector) focusLater(selector);
+            }
+
+            function renderRanges(ranges) {
+                var list = $('<div class="yani-playback-browser__ranges"></div>');
+                ranges.forEach(function (range, index) {
+                    var button = $('<div class="yani-playback-browser__range selector"></div>')
+                        .toggleClass('active', index === rangeIndex)
+                        .text(range.from === range.to ? String(range.from) : range.from + '–' + range.to);
+                    bindFocus(button);
+                    button.on('hover:enter click.yaniPlaybackRange', function () {
+                        showRange(index, '.yani-playback-browser__episode--resume, .yani-playback-browser__episode:not(.watched), .yani-playback-browser__episode');
+                    });
+                    list.append(button);
+                });
+                return list;
+            }
+
+            // Down from the last row of a range opens the next one.
+            function nextRange() {
+                var items = content.find('.yani-playback-browser__episode');
+                if (!last || !$(last).hasClass('yani-playback-browser__episode') || !items.length) return false;
+                if (last.offsetTop < items[items.length - 1].offsetTop) return false;
+                if (rangeIndex < 0 || rangeIndex + 1 >= episodeRanges(voiceEpisodes()).length) return false;
+                showRange(rangeIndex + 1, '.yani-playback-browser__episode');
+                return true;
+            }
+
+            // The player may have moved on to an episode of another range.
+            function followResume() {
+                var key = resumeKey();
+                if (key === shownResume) return;
+                shownResume = key;
+                if (rangeIndex < 0) return;
+                var point = resumePoint();
+                var index = rangeIndexOf(episodeRanges(voiceEpisodes()), point && point.number);
+                if (index !== rangeIndex) showRange(index);
+            }
+
             function renderEpisodes() {
                 var section = $('<section class="yani-playback-browser__section yani-playback-browser__section--episodes"></section>');
                 section.append($('<h2></h2>').text(t('choose_episode')));
@@ -577,9 +701,17 @@
                     return section;
                 }
                 var list = $('<div class="yani-playback-browser__episodes"></div>');
-                var episodes = selectedVoice.episodes || selectedVoice.group && selectedVoice.group.videos || [];
+                var episodes = voiceEpisodes();
                 var multipleEpisodes = episodes.length > 1;
                 var resume = resumeKey();
+                shownResume = resume;
+                var ranges = episodeRanges(episodes);
+                if (ranges.length) {
+                    var point = resumePoint();
+                    if (rangeIndex < 0 || rangeIndex >= ranges.length) rangeIndex = rangeIndexOf(ranges, point && point.number);
+                    section.append(renderRanges(ranges));
+                    episodes = episodes.slice(ranges[rangeIndex].start, ranges[rangeIndex].end);
+                }
                 episodes.forEach(function (video) {
                     var Episode = window.LampaYaniEpisode;
                     var number = episodeNumber(video);
@@ -597,6 +729,7 @@
                     if (title) item.append($('<div class="yani-playback-browser__episode-title"></div>').text(title));
                     item.append('<div class="yani-playback-browser__episode-progress"><i></i></div>');
                     paintProgress(item, video);
+                    paintFlag(item, video);
                     bindFocus(item);
                     item.on('hover:enter click.yaniPlaybackEpisode', function () {
                         if (video.yani_unavailable) {
@@ -647,12 +780,14 @@
                 updateLayer();
                 this.activity.toggle();
                 loadEpisodeThumbnails();
+                loadEpisodeFlags();
             };
 
             this.start = function () {
                 Lampa.Controller.add('content', {
                     toggle: function () {
-                        // Also the return from the player: repaint what was watched.
+                        // Also the return from the player: show where it got to.
+                        followResume();
                         refreshProgress();
                         var target = last && content[0].contains(last) ? last : initialTarget();
                         Lampa.Controller.collectionSet(scroll.render());
@@ -680,6 +815,10 @@
                             if (last === titleButton && from && !$(from).hasClass('yani-playback-browser__source')) {
                                 focusElement(content.find('.yani-playback-browser__source.active')[0] || content.find('.yani-playback-browser__source')[0]);
                             }
+                            // From the episodes: to the range they belong to.
+                            if ($(last).hasClass('yani-playback-browser__range') && $(from).hasClass('yani-playback-browser__episode')) {
+                                focusElement(content.find('.yani-playback-browser__range.active')[0]);
+                            }
                             return;
                         }
                         if (titleButton && last !== titleButton) return focusElement(titleButton);
@@ -692,6 +831,7 @@
                         if ($(last).hasClass('yani-playback-browser__title-button')) {
                             return focusElement(content.find('.yani-playback-browser__source.active')[0] || content.find('.yani-playback-browser__source')[0]);
                         }
+                        if (nextRange()) return;
                         if (Navigator.canmove('down')) Navigator.move('down');
                     },
                     back: leaveToTitle
@@ -714,7 +854,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};

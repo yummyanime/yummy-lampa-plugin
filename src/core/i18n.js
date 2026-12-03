@@ -1654,6 +1654,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.login_captcha = 'YummyAnime asks for a captcha, which Lampa cannot show. Wait a few minutes and try again; the captcha itself can only be passed on yummyani.me';
     messages.uk.login_captcha = 'YummyAnime просить пройти капчу, а Lampa не вміє її показувати. Зачекайте кілька хвилин і повторіть вхід; пройти капчу можна лише на сайті yummyani.me';
 
+    // 0.62.5: schedule of the viewer's own titles.
+    messages.ru.schedule_all = 'Все';
+    messages.ru.schedule_mine = 'Только мои';
+    messages.ru.schedule_mine_empty = 'В ваших списках и истории просмотра нет релизов в этот день';
+    messages.ru.schedule_mine_error = 'Не удалось загрузить ваши списки — показано всё расписание';
+    messages.en.schedule_all = 'All';
+    messages.en.schedule_mine = 'Only mine';
+    messages.en.schedule_mine_empty = 'No releases from your lists and watch history on this day';
+    messages.en.schedule_mine_error = 'Your lists could not be loaded, the whole schedule is shown';
+    messages.uk.schedule_all = 'Усі';
+    messages.uk.schedule_mine = 'Тільки мої';
+    messages.uk.schedule_mine_empty = 'У ваших списках та історії перегляду немає релізів цього дня';
+    messages.uk.schedule_mine_error = 'Не вдалося завантажити ваші списки — показано весь розклад';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

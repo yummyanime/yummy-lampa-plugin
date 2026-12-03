@@ -116,7 +116,8 @@
     var playbackBrowser = LampaYaniPlaybackBrowser.create({
         t: t,
         // The history is read fresh on every refresh: playback writes it.
-        getPlayback: function (id) { return getPlayback(id); }
+        getPlayback: function (id) { return getPlayback(id); },
+        episodeFlags: function (card) { return episodeFlagsFor(card); }
     });
 
     var playbackMenu = LampaYaniPlaybackMenu.create({
@@ -1348,7 +1349,25 @@
             playbackSourceId: playbackSourceId,
             isPlaybackSourceEnabled: isPlaybackSourceEnabled,
             openYummyDetail: openYummyDetail,
+            loadMine: loadMyTitleIds,
             goBack: goBack
+        });
+    }
+
+    // Titles that are the viewer's own: every YummyAnime list except "dropped",
+    // plus this device's watch history (all there is without an account).
+    function loadMyTitleIds(fresh) {
+        var ids = {};
+        Object.keys(playbackHistory()).forEach(function (id) { ids[id] = true; });
+        if (!LampaYaniAuth.token()) return Promise.resolve(ids);
+        if (fresh) userListsSnapshot = null;
+        return resolveUserListsUserId().then(loadUserListsSnapshot).then(function (items) {
+            function idOf(item) { return String(item && (item.anime_id || item.animeId || item.id) || ''); }
+            (items || []).forEach(function (item) { if (idOf(item)) ids[idOf(item)] = true; });
+            accountListDefinitions().filter(function (definition) { return definition.key === 'dropped'; }).forEach(function (definition) {
+                filterAccountListItems(definition, items).forEach(function (item) { delete ids[idOf(item)]; });
+            });
+            return ids;
         });
     }
 

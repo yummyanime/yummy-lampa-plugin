@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.5] - 2026-12-04
+
+### Added
+
+- Schedule: an "All / Only mine" switch that remembers the choice; "mine" is the titles of your YummyAnime lists (except dropped) and of the watch history
+
+### Fixed
+
+- Filler and recap marks are back on the episode selection screen
+- Episode ranges for long titles are back on the episode selection screen: it opens on the range with the last watched episode, and Down from the last row goes to the next range
+
 ## [0.62.3] - 2026-12-04
 
 ### Fixed
