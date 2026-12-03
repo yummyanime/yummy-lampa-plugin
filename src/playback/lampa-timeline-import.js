@@ -4,7 +4,7 @@
     /*
      * Brings progress from Lampa's own timeline into the YummyAnime history.
      *
-     * Other online sources (and torrents) watched through Lampa record their
+     * Other online sources watched through Lampa record their
      * position in Lampa.Timeline, keyed by a hash of season, episode and the
      * card's original title. When such a card is an anime that YummyAnime also
      * has, the episodes found there are copied into the extension's history

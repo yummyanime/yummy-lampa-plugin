@@ -228,7 +228,7 @@
         }
 
         // Progress recorded outside the extension (Lampa's own timeline, filled
-        // by other online sources and torrents). Unlike a remote pull it keeps
+        // by other online sources). Unlike a remote pull it keeps
         // the entry's flags and only moves the resume point when the outside
         // view is newer than what this device already has.
         function importExternalProgress(card, episodes) {

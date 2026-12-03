@@ -839,8 +839,8 @@
         }
 
         /**
-         * YummyAnime in the native "Watch" menu, next to BWA, Online Mod or
-         * torrents. Lampa builds that menu from the hidden
+         * YummyAnime in the native "Watch" menu, next to the other sources
+         * of the menu. Lampa builds that menu from the hidden
          * `.buttons--container` of the card, so the entry goes there; choosing
          * it opens the YummyAnime title page, where the dubbing and the episode
          * are picked. Equal candidates are asked about first.

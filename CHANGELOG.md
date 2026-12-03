@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.8] - 2026-12-04
+
+### Changed
+
+- The Use progress from Lampa setting and the docs name only the sources the extension works with
+
 ## [0.62.7] - 2026-12-04
 
 ### Added
@@ -336,7 +342,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ### Added
 
-- Progress of anime watched in Lampa through other sources or torrents is now taken from Lampa's own history and saved to the YummyAnime history and, with automatic sync on, to the account
+- Progress of anime watched in Lampa through other sources is now taken from Lampa's own history and saved to the YummyAnime history and, with automatic sync on, to the account
 
 ## [0.53.15] - 2026-11-15
 

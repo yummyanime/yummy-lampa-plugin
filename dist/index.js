@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.7',
-        build: {hash: '60a821de99', date: '2026-12-04', type: 'test'},
+        version: '0.62.8',
+        build: {hash: '9b4a38480e', date: '2026-12-04', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -132,7 +132,7 @@ function pluginYummyAnime() {
     messages.ru.auto_sync_progress = 'Автосинхронизация прогресса';
     messages.ru.auto_sync_progress_description = 'Автоматически сохранять в аккаунте YummyAnime прогресс внутреннего плеера Lampa и подтягивать серверный прогресс на главный экран, в историю и карточку тайтла. При отключении доступна ручная синхронизация на странице аккаунта';
     messages.ru.lampa_timeline_import = 'Учитывать просмотры из Lampa';
-    messages.ru.lampa_timeline_import_description = 'Переносить в историю YummyAnime прогресс аниме, просмотренных в Lampa через другие источники и торренты, а при включённой автосинхронизации сохранять его в аккаунте. Для сериалов учитывается первый сезон';
+    messages.ru.lampa_timeline_import_description = 'Переносить в историю YummyAnime прогресс аниме, просмотренных в Lampa через другие источники, а при включённой автосинхронизации сохранять его в аккаунте. Для сериалов учитывается первый сезон';
     messages.ru.subscribe_all_dubbings = 'Подписаться на все озвучки';
     messages.ru.unsubscribe_all_dubbings = 'Отписаться от всех озвучек';
     messages.ru.awaiting_episode = 'Ждём серию {episode}';
@@ -267,7 +267,7 @@ function pluginYummyAnime() {
     messages.en.auto_sync_progress = 'Automatic progress sync';
     messages.en.auto_sync_progress_description = 'Automatically save internal Lampa player progress to the YummyAnime account and pull server progress onto the home screen, history and title card. When disabled, manual sync is available on the account page';
     messages.en.lampa_timeline_import = 'Use progress from Lampa';
-    messages.en.lampa_timeline_import_description = 'Copy progress of anime watched in Lampa through other sources and torrents into the YummyAnime history, and save it to the account when automatic sync is on. For series the first season is used';
+    messages.en.lampa_timeline_import_description = 'Copy progress of anime watched in Lampa through other sources into the YummyAnime history, and save it to the account when automatic sync is on. For series the first season is used';
     messages.en.subscribe_all_dubbings = 'Subscribe to every dubbing';
     messages.en.unsubscribe_all_dubbings = 'Unsubscribe from every dubbing';
     messages.en.awaiting_episode = 'Waiting for episode {episode}';
@@ -989,7 +989,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.auto_sync_progress = 'Автосинхронізація прогресу';
     messages.uk.auto_sync_progress_description = 'Автоматично зберігати в обліковому записі YummyAnime прогрес внутрішнього плеєра Lampa і підтягувати серверний прогрес на головний екран, в історію та картку тайтла. Після вимкнення доступна ручна синхронізація на сторінці облікового запису';
     messages.uk.lampa_timeline_import = 'Враховувати перегляди з Lampa';
-    messages.uk.lampa_timeline_import_description = 'Переносити в історію YummyAnime прогрес аніме, переглянутих у Lampa через інші джерела й торенти, а за увімкненої автосинхронізації зберігати його в обліковому записі. Для серіалів враховується перший сезон';
+    messages.uk.lampa_timeline_import_description = 'Переносити в історію YummyAnime прогрес аніме, переглянутих у Lampa через інші джерела, а за увімкненої автосинхронізації зберігати його в обліковому записі. Для серіалів враховується перший сезон';
     messages.uk.subscribe_all_dubbings = 'Підписатися на всі озвучки';
     messages.uk.unsubscribe_all_dubbings = 'Відписатися від усіх озвучок';
     messages.uk.awaiting_episode = 'Чекаємо серію {episode}';
@@ -12011,7 +12011,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         // Progress recorded outside the extension (Lampa's own timeline, filled
-        // by other online sources and torrents). Unlike a remote pull it keeps
+        // by other online sources). Unlike a remote pull it keeps
         // the entry's flags and only moves the resume point when the outside
         // view is newer than what this device already has.
         function importExternalProgress(card, episodes) {
@@ -17809,8 +17809,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         /**
-         * YummyAnime in the native "Watch" menu, next to BWA, Online Mod or
-         * torrents. Lampa builds that menu from the hidden
+         * YummyAnime in the native "Watch" menu, next to the other sources
+         * of the menu. Lampa builds that menu from the hidden
          * `.buttons--container` of the card, so the entry goes there; choosing
          * it opens the YummyAnime title page, where the dubbing and the episode
          * are picked. Equal candidates are asked about first.
@@ -17881,7 +17881,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     /*
      * Brings progress from Lampa's own timeline into the YummyAnime history.
      *
-     * Other online sources (and torrents) watched through Lampa record their
+     * Other online sources watched through Lampa record their
      * position in Lampa.Timeline, keyed by a hash of season, episode and the
      * card's original title. When such a card is an anime that YummyAnime also
      * has, the episodes found there are copied into the extension's history
