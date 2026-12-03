@@ -131,10 +131,10 @@
             }, delay);
         }
 
-        function register() {
-            if (!lampa || !lampa.Search || !lampa.Search.addSource || window.yummyanime_search_source_ready) return false;
-            window.yummyanime_search_source_ready = true;
-            lampa.Search.addSource({
+        // The YummyAnime source of Lampa's search screen: added to the global
+        // search, or given alone to Lampa.Search.open for an anime-only search.
+        function source() {
+            return {
                 title: options.sourceTitle || 'YummyAnime',
                 // Lampa Results.empty reads source.params.start_typing / nofound
                 // immediately on create. Missing params crashes global Search.
@@ -146,7 +146,13 @@
                     if (typeof close === 'function') close();
                     if (options.openDetail) options.openDetail(params && params.element);
                 }
-            });
+            };
+        }
+
+        function register() {
+            if (!lampa || !lampa.Search || !lampa.Search.addSource || window.yummyanime_search_source_ready) return false;
+            window.yummyanime_search_source_ready = true;
+            lampa.Search.addSource(source());
             return true;
         }
 
@@ -167,7 +173,7 @@
             pendingComplete = null;
         }
 
-        return {search: search, register: register, open: open, destroy: destroy};
+        return {search: search, source: source, register: register, open: open, destroy: destroy};
     }
 
     window.LampaYani = window.LampaYani || {};

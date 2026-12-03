@@ -393,6 +393,12 @@
                 field: {name: t('lampa_card_watch'), description: t('lampa_card_watch_description')}
             });
 
+            Lampa.SettingsApi.addParam({
+                component: 'yani',
+                param: {name: 'yani_anime_search_button', type: 'trigger', default: true},
+                field: {name: t('anime_search_button'), description: t('anime_search_button_description')}
+            });
+
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_home_sections_title', t('home_sections'), 'home'));
 
             [

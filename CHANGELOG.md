@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.11] - 2026-12-04
+
+### Added
+
+- A Search anime button in the header of Lampa's Anime category: Lampa's own search screen, asking YummyAnime only; it can be turned off in the settings
+
 ## [0.62.10] - 2026-12-04
 
 ### Fixed

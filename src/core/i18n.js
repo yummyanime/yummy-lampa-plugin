@@ -1709,6 +1709,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.status_refreshed = 'Статус оновлено: дані на {time}';
     messages.uk.status_snapshot_same = 'Нових даних поки немає: знімок від {time}, наступний близько {next}';
 
+    // 0.62.11: anime search in the header of the Anime category.
+    messages.ru.anime_search = 'Поиск аниме';
+    messages.ru.anime_search_button = 'Кнопка «Поиск аниме» в Lampa';
+    messages.ru.anime_search_button_description = 'Показывать в шапке раздела «Аниме» кнопку поиска по YummyAnime';
+    messages.en.anime_search = 'Search anime';
+    messages.en.anime_search_button = '“Search anime” button in Lampa';
+    messages.en.anime_search_button_description = 'Show a YummyAnime search button in the header of the Anime category';
+    messages.uk.anime_search = 'Пошук аніме';
+    messages.uk.anime_search_button = 'Кнопка «Пошук аніме» в Lampa';
+    messages.uk.anime_search_button_description = 'Показувати в шапці розділу «Аніме» кнопку пошуку по YummyAnime';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

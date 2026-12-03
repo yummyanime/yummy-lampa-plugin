@@ -467,6 +467,16 @@
             installUndefinedTmdbGuard();
             installFullRating();
 
+            try {
+                LampaYaniAnimeSearch.create({
+                    t: t,
+                    source: function () { return getSearchController().source(); },
+                    fallback: openSearch
+                }).start();
+            } catch (animeSearchError) {
+                console.error('[YummyAnime] Anime search button failed', animeSearchError);
+            }
+
             // Before Lampa builds its main screen, hence not in addInterface.
             try {
                 mainRows.register();
