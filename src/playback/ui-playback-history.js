@@ -135,6 +135,9 @@
             };
             saved.half_watched_episodes = Object.assign({}, previous && previous.half_watched_episodes || {});
             saved.finished_episodes = Object.assign({}, previous && previous.finished_episodes || {});
+            // Episodes whose progress the viewer reset; watching one again ends that.
+            saved.cleared_episodes = Object.assign({}, previous && previous.cleared_episodes || {});
+            if (saved.time > 0) delete saved.cleared_episodes[window.LampaYaniEpisode.key(number)];
             saved.auto_list_id = previous && previous.auto_list_id;
             var ids = Object.keys(history).sort(function (a, b) {
                 return Number(history[b].updated_at || 0) - Number(history[a].updated_at || 0);
@@ -376,6 +379,21 @@
             });
         }
 
+        // The internal player resumes from Lampa's own timeline, so a reset has
+        // to reach it as well.
+        function clearPlayerTimeline(card, video) {
+            var timeline = window.Lampa && window.Lampa.Timeline;
+            var number = video && (video.number || video.index);
+            if (!number || !timeline || !timeline.view || !timeline.update) return;
+            var hash = 'yani_' + card.yani_id + '_' + number;
+            try {
+                var road = timeline.view(hash);
+                if (road && (Number(road.percent) > 0 || Number(road.time) > 0)) timeline.update({hash: hash, percent: 0, time: 0, duration: 0});
+            } catch (error) {
+                console.warn('[YummyAnime] Player timeline reset failed', error);
+            }
+        }
+
         function clearEpisodeProgress(card, videos) {
             videos = Array.isArray(videos) ? videos.filter(Boolean) : [];
             var episode = videos.length ? window.LampaYaniEpisode.valueOf(videos[0]) : '';
@@ -393,6 +411,7 @@
                 video.watched.time = 0;
                 video.watched.completed = false;
                 video.watched.finished = false;
+                clearPlayerTimeline(card, video);
             });
 
             var history = playbackHistory();
@@ -406,6 +425,9 @@
                     if (saved.half_watched_episodes) delete saved.half_watched_episodes[key];
                     if (saved.finished_episodes) delete saved.finished_episodes[key];
                 });
+                // Without this an episode before the furthest one reached would
+                // be taken for watched again.
+                saved.cleared_episodes = Object.assign({}, saved.cleared_episodes || {}, clearedKeys);
                 var highestCleared = clearedNumbers.length ? Math.max.apply(Math, clearedNumbers) : 0;
                 var lowestCleared = clearedNumbers.length ? Math.min.apply(Math, clearedNumbers) : 0;
                 if (highestCleared && positiveNumber(saved.max_episode) <= highestCleared) {
@@ -419,6 +441,7 @@
                 card.yani_resume = Object.assign({}, saved, {last_watched_episode: 0});
                 refreshVisiblePlaybackProgress(card);
             } else {
+                if (card.yani_resume && clearedKeys[window.LampaYaniEpisode.key(card.yani_resume.number)]) card.yani_resume = null;
                 publishPlaybackHistoryChange(card);
             }
 
@@ -471,7 +494,9 @@
             });
             saved.half_watched_episodes = Object.assign({}, previous.half_watched_episodes || {});
             saved.finished_episodes = Object.assign({}, previous.finished_episodes || {});
+            saved.cleared_episodes = Object.assign({}, previous.cleared_episodes || {});
             episodeKeys.forEach(function (key) {
+                delete saved.cleared_episodes[key];
                 saved.half_watched_episodes[key] = true;
                 saved.finished_episodes[key] = true;
             });

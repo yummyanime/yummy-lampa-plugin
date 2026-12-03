@@ -124,7 +124,8 @@
                 };
                 var reached = Math.max(toNumber(playback.number) || 0, Number(playback.max_episode) || 0);
                 var own = toNumber(value);
-                if (isFinite(own) && own > 0 && own < reached) finished = true;
+                var cleared = playback.cleared_episodes && playback.cleared_episodes[key];
+                if (!cleared && isFinite(own) && own > 0 && own < reached) finished = true;
             }
             return {position: position, duration: duration, percent: finished ? 100 : percent, finished: finished};
         }
@@ -551,6 +552,19 @@
                 keepFocusVisible(target);
             }
 
+            // What lies above an element when the space right above it is empty:
+            // the ranges or the dubbing for an episode, the source for a dubbing.
+            function sectionAbove(element) {
+                var item = $(element);
+                function chosen(name) {
+                    return content.find('.yani-playback-browser__' + name + '.active')[0] || content.find('.yani-playback-browser__' + name)[0];
+                }
+                if (item.hasClass('yani-playback-browser__episode')) return chosen('range') || chosen('translation') || chosen('source');
+                if (item.hasClass('yani-playback-browser__range')) return chosen('translation') || chosen('source');
+                if (item.hasClass('yani-playback-browser__translation')) return chosen('source');
+                return null;
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -731,6 +745,7 @@
                     paintProgress(item, video);
                     paintFlag(item, video);
                     bindFocus(item);
+                    item.on('hover:long', function () { openProgress(video, item); });
                     item.on('hover:enter click.yaniPlaybackEpisode', function () {
                         if (video.yani_unavailable) {
                             if (options.onUnavailable) options.onUnavailable();
@@ -748,6 +763,13 @@
                 return section;
             }
 
+            // Watched marks and progress reset: of this episode or, without
+            // one, of an episode chosen from a list.
+            function openProgress(video, element) {
+                if (!options.onProgress) return;
+                options.onProgress(video, {element: element[0], collection: scroll.render(), latestEpisode: latestEpisode});
+            }
+
             function render() {
                 content.empty();
                 var hero = $('<header class="yani-playback-browser__hero"></header>');
@@ -757,7 +779,14 @@
                 var titleButton = $('<div class="yani-playback-browser__title-button selector"></div>').text(t('back_to_title'));
                 bindFocus(titleButton);
                 titleButton.on('hover:enter click.yaniPlaybackTitle', leaveToTitle);
-                hero.append(heroCopy, titleButton);
+                var heroActions = $('<div class="yani-playback-browser__hero-actions"></div>');
+                if (options.onProgress) {
+                    var manageButton = $('<div class="yani-playback-browser__title-button yani-playback-browser__manage selector"></div>').text(t('playback_manage'));
+                    bindFocus(manageButton);
+                    manageButton.on('hover:enter click.yaniPlaybackManage', function () { openProgress(null, manageButton); });
+                    heroActions.append(manageButton);
+                }
+                hero.append(heroCopy, heroActions.append(titleButton));
                 content.append(hero);
                 content.append(renderSourcePicker());
                 var voicesSection = renderVoiceSection('voices', t('voice_teams'));
@@ -805,15 +834,15 @@
                     // the sources below, so it is reached explicitly.
                     up: function () {
                         moves += 1;
-                        var titleButton = content.find('.yani-playback-browser__title-button')[0];
+                        var titleButton = content.find('.yani-playback-browser__title-button:not(.yani-playback-browser__manage)')[0];
                         if (Navigator.canmove('up')) {
                             var from = last;
                             Navigator.move('up');
                             // A dubbing at the right of the first row lies nearer
                             // to the button than to the sources: the row above
                             // it is still the sources.
-                            if (last === titleButton && from && !$(from).hasClass('yani-playback-browser__source')) {
-                                focusElement(content.find('.yani-playback-browser__source.active')[0] || content.find('.yani-playback-browser__source')[0]);
+                            if ($(last).hasClass('yani-playback-browser__title-button') && from && !$(from).hasClass('yani-playback-browser__source')) {
+                                focusElement(sectionAbove(from));
                             }
                             // From the episodes: to the range they belong to.
                             if ($(last).hasClass('yani-playback-browser__range') && $(from).hasClass('yani-playback-browser__episode')) {
@@ -821,7 +850,9 @@
                             }
                             return;
                         }
-                        if (titleButton && last !== titleButton) return focusElement(titleButton);
+                        var above = sectionAbove(last);
+                        if (above) return focusElement(above);
+                        if (titleButton && !$(last).hasClass('yani-playback-browser__title-button')) return focusElement(titleButton);
                         Lampa.Controller.toggle('head');
                     },
                     down: function () {

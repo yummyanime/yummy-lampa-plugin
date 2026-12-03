@@ -624,6 +624,10 @@
                             alternatives: playbackAlternatives(item)
                         });
                     },
+                    onProgress: function (video, returnMeta) {
+                        setPlaybackBrowserReturn(returnMeta);
+                        showProgressActions(card, videos, video);
+                    },
                     onUnavailable: unavailableNotice,
                     onBack: clearPlaybackReturn
                 })) return;
@@ -675,7 +679,9 @@
                 var value = window.LampaYaniEpisode.valueOf(video);
                 var key = window.LampaYaniEpisode.key(value);
                 if (!key || seen[key]) return;
-                var local = playback && Number(playback.time || 0) > 0 && window.LampaYaniEpisode.same(playback.number, value);
+                var local = playback && (Number(playback.time || 0) > 0 && window.LampaYaniEpisode.same(playback.number, value) ||
+                    playback.finished_episodes && playback.finished_episodes[key] ||
+                    playback.half_watched_episodes && playback.half_watched_episodes[key]);
                 if (!local && !episodeHasProgress(video)) return;
                 seen[key] = true;
                 items.push({title: t('episode') + ' ' + value, episode: value, video: video});
@@ -723,6 +729,47 @@
                 console.warn('[YummyAnime] Batch episode progress update failed', error);
                 Lampa.Noty.show(t('episodes_progress_update_error'));
                 restorePlaybackInteraction();
+            });
+        }
+
+        // The same actions for the playback browser: for one episode (a long
+        // press on it) or, without one, for an episode chosen from a list.
+        function showProgressActions(card, allVideos, video) {
+            if (!video) {
+                var resetItems = resettableEpisodes(card, allVideos);
+                if (!resetItems.length) return showWatchedManagement(card, allVideos);
+                return showPlaybackSelect({
+                    title: t('manage_watched_episodes'),
+                    items: [
+                        {title: t('manage_watched_episodes'), subtitle: t('manage_watched_episodes_description'), action: 'watched'},
+                        {title: t('reset_episode_progress'), subtitle: t('reset_episode_progress_description'), action: 'reset'}
+                    ],
+                    onSelect: function (item) {
+                        if (item.action === 'watched') return showWatchedManagement(card, allVideos);
+                        showPlaybackSelect({
+                            title: t('reset_episode_progress'),
+                            items: resetItems,
+                            onSelect: function (resetItem) { resetEpisode(card, allVideos, resetItem); }
+                        });
+                    }
+                });
+            }
+            var episode = window.LampaYaniEpisode.valueOf(video);
+            var through = t('through_episode').replace('{episode}', episode);
+            var items = [];
+            // "Through" needs an order: joined episodes ("221-222") have none.
+            if (isFinite(window.LampaYaniEpisode.number(episode))) {
+                items.push({title: t('mark_watched_short'), subtitle: through, action: 'mark'});
+                items.push({title: t('clear_watched_short'), subtitle: through, action: 'clear'});
+            }
+            items.push({title: t('reset_episode_progress'), subtitle: t('episode') + ' ' + episode, action: 'reset'});
+            return showPlaybackSelect({
+                title: t('episode') + ' ' + episode,
+                items: items,
+                onSelect: function (item) {
+                    if (item.action === 'reset') return resetEpisode(card, allVideos, {episode: episode, video: video});
+                    batchEpisodeProgress(card, allVideos, {episode: episode}, item.action === 'mark');
+                }
             });
         }
 

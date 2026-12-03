@@ -36,9 +36,9 @@ assert.match(source, /if \(moves !== startMoves\) return;/, 'a deferred focus ne
 // "Back to title" sits alone above empty space: Up from the sources reaches it
 // explicitly, Down from it returns to the chosen source, and a dubbing of the
 // first row goes up to the sources, not past them.
-assert.match(source, /if \(titleButton && last !== titleButton\) return focusElement\(titleButton\);/);
+assert.match(source, /if \(titleButton && !\$\(last\)\.hasClass\('yani-playback-browser__title-button'\)\) return focusElement\(titleButton\);/);
 assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\)\) \{\s*return focusElement\(content\.find\('\.yani-playback-browser__source\.active'\)/);
-assert.match(source, /if \(last === titleButton && from && !\$\(from\)\.hasClass\('yani-playback-browser__source'\)\)/);
+assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\) && from && !\$\(from\)\.hasClass\('yani-playback-browser__source'\)\)/);
 // Returning from the player repaints the progress bars.
 assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*followResume\(\);\s*refreshProgress\(\);/);
 // Loaded frames are added in place: a full re-render lost the focus.
@@ -172,6 +172,12 @@ assert.strictEqual(browser.latestAvailableEpisode([
     {episodes: [{number: '12.5'}, {number: '13', yani_unavailable: true}]}
 ]), 12.5);
 
+// Watched marks and progress reset are reached from the header and by a long press.
+assert.match(source, /item\.on\('hover:long', function \(\) \{ openProgress\(video, item\); \}\)/);
+assert.match(source, /openProgress\(null, manageButton\)/);
+assert.match(menu, /onProgress: function \(video, returnMeta\) \{\s*setPlaybackBrowserReturn\(returnMeta\);\s*showProgressActions\(card, videos, video\);/);
+assert.strictEqual(browser.episodeProgress({number: 5}, {number: 7, max_episode: 7, cleared_episodes: {'5': true}}).percent, 0,
+    'a reset episode is not taken for watched because a later one was reached');
 // Filler and recap marks on the episode cards.
 assert.strictEqual(browser.flagLabel({'4': {filler: true, recap: true}}, {number: '4'}), 'episode_filler · episode_recap');
 assert.strictEqual(browser.flagLabel({'4': {filler: true}}, {number: '5'}), '');

@@ -9,6 +9,14 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.6] - 2026-12-04
+
+### Fixed
+
+- Watched marks and episode progress reset are back on the episode selection screen: a header button, or a long press on an episode
+- Resetting an episode also clears the internal player's position and no longer shows the episode as watched when a later one was reached
+- Up from an episode with nothing right above it goes to the dubbing instead of skipping to the header
+
 ## [0.62.5] - 2026-12-04
 
 ### Added

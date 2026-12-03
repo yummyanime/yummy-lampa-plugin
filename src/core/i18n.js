@@ -1668,6 +1668,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.schedule_mine_empty = 'У ваших списках та історії перегляду немає релізів цього дня';
     messages.uk.schedule_mine_error = 'Не вдалося завантажити ваші списки — показано весь розклад';
 
+    // 0.62.6: watched marks on the episode selection screen.
+    messages.ru.playback_manage = 'Отметки просмотра';
+    messages.ru.mark_watched_short = 'Отметить просмотренными';
+    messages.ru.clear_watched_short = 'Снять отметки просмотра';
+    messages.en.playback_manage = 'Watched marks';
+    messages.en.mark_watched_short = 'Mark as watched';
+    messages.en.clear_watched_short = 'Clear watched marks';
+    messages.uk.playback_manage = 'Позначки перегляду';
+    messages.uk.mark_watched_short = 'Позначити переглянутими';
+    messages.uk.clear_watched_short = 'Зняти позначки перегляду';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';
