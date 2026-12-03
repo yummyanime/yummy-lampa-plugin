@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.6',
-        build: {hash: '89aea132e2', date: '2026-12-04', type: 'production'},
+        version: '0.62.7',
+        build: {hash: '60a821de99', date: '2026-12-04', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1715,6 +1715,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.playback_manage = 'Позначки перегляду';
     messages.uk.mark_watched_short = 'Позначити переглянутими';
     messages.uk.clear_watched_short = 'Зняти позначки перегляду';
+
+    // 0.62.7: rows of Lampa's main screen.
+    messages.ru.main_row_new_episodes = 'Новые серии';
+    messages.en.main_row_new_episodes = 'New episodes';
+    messages.uk.main_row_new_episodes = 'Нові серії';
 
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
@@ -21252,6 +21257,75 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }).catch(function () { return fallback; });
     }
 
+    // Episode-count lookups in flight at once while the list is built.
+    var CEILING_LOOKUPS = 4;
+
+    /**
+     * How many episodes each finished title has released, asked of the title
+     * itself. Without this the queue only knows a count for titles opened
+     * since the count started being stored, which is almost none of them —
+     * and an unknown count is what decides between "offer episode 6" and
+     * "this title is over".
+     */
+    function resolveCeilings(entries, loadDetail) {
+        if (!loadDetail) return Promise.resolve({ceilings: {}, titles: {}});
+        var wanted = {};
+        (entries || []).forEach(function (entry) {
+            if (!isFinishedEpisode(entry)) return;
+            var key = String(entry.anime_id || entry.animeId || '');
+            if (key) wanted[key] = true;
+        });
+        var known = cachedCeilings(Object.keys(wanted));
+        var ids = known.missing;
+        if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
+        var resolveOne = function (id) {
+            return loadDetail(id).then(function (payload) {
+                var value = payload && payload.response ? payload.response : payload;
+                var episodes = value && (value.episodes || {}) || {};
+                var count = Number(episodes.aired || episodes.released || episodes.count || episodes.total || 0);
+                return {id: id, count: count > 0 ? count : 0, release: titleReleaseInfo(value)};
+            }).catch(function () { return {id: id, count: 0, release: null}; });
+        };
+        // A long history opened for the first time holds dozens of titles
+        // with no stored count. Asking for all of them at once stalled
+        // low-end TVs and ran into the API's rate limit, so a few go at a
+        // time; later openings read the counts from storage.
+        var rails = window.LampaYaniCardRails;
+        var lookups = rails && rails.mapLimit
+            ? rails.mapLimit(ids, CEILING_LOOKUPS, resolveOne)
+            : Promise.all(ids.map(resolveOne));
+        return lookups.then(function (results) {
+            var ceilings = {};
+            var titles = {};
+            results.forEach(function (result) {
+                if (result.count) ceilings[result.id] = result.count;
+                if (result.release) titles[result.id] = result.release;
+            });
+            rememberCeilings(ceilings, titles);
+            return {
+                ceilings: Object.assign({}, known.ceilings, ceilings),
+                titles: Object.assign({}, known.titles, titles)
+            };
+        });
+    }
+
+    /**
+     * The newest titles of the local history that have something to watch, as
+     * cards: for a short row, without the account's paged history. Titles that
+     * are over or wait for their next episode are left out.
+     */
+    function localContinueCards(deps, limit) {
+        // Twice the row: finished titles among them drop out.
+        var entries = withoutHiddenTitles(normalizeLocalHistory(deps.history())).sort(function (a, b) {
+            return Number(b.updated_at || 0) - Number(a.updated_at || 0);
+        }).slice(0, limit * 2);
+        return resolveCeilings(entries, deps.detail).then(function (known) {
+            return Promise.all(continueWatchingEntries(entries, {}, known.ceilings, known.titles).filter(function (entry) {
+                return !entry.awaiting_next;
+            }).slice(0, limit).map(function (entry) { return historyCard(entry, deps, false, deps.detail); }));
+        });
+    }
+
     function history(object, deps) {
         var comp = new Lampa.InteractionCategory(object);
         var limit = HISTORY_PAGE_MAX;
@@ -21264,8 +21338,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // are not on screen yet: a stretch of history can hold only titles the
         // queue already shows or ones that are finished.
         var continueBatchesPerPage = 3;
-        // Episode-count lookups in flight at once while the list is built.
-        var CEILING_LOOKUPS = 4;
         var offset = 0;
         var hasMore = false;
         var seen = {};
@@ -21365,55 +21437,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         /**
-         * How many episodes each finished title has released, asked of the title
-         * itself. Without this the queue only knows a count for titles opened
-         * since the count started being stored, which is almost none of them —
-         * and an unknown count is what decides between "offer episode 6" and
-         * "this title is over".
-         */
-        function resolveCeilings(entries) {
-            if (!deps.detail) return Promise.resolve({ceilings: {}, titles: {}});
-            var wanted = {};
-            (entries || []).forEach(function (entry) {
-                if (!isFinishedEpisode(entry)) return;
-                var key = String(entry.anime_id || entry.animeId || '');
-                if (key) wanted[key] = true;
-            });
-            var known = cachedCeilings(Object.keys(wanted));
-            var ids = known.missing;
-            if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
-            var resolveOne = function (id) {
-                return loadDetail(id).then(function (payload) {
-                    var value = payload && payload.response ? payload.response : payload;
-                    var episodes = value && (value.episodes || {}) || {};
-                    var count = Number(episodes.aired || episodes.released || episodes.count || episodes.total || 0);
-                    return {id: id, count: count > 0 ? count : 0, release: titleReleaseInfo(value)};
-                }).catch(function () { return {id: id, count: 0, release: null}; });
-            };
-            // A long history opened for the first time holds dozens of titles
-            // with no stored count. Asking for all of them at once stalled
-            // low-end TVs and ran into the API's rate limit, so a few go at a
-            // time; later openings read the counts from storage.
-            var rails = window.LampaYaniCardRails;
-            var lookups = rails && rails.mapLimit
-                ? rails.mapLimit(ids, CEILING_LOOKUPS, resolveOne)
-                : Promise.all(ids.map(resolveOne));
-            return lookups.then(function (results) {
-                var ceilings = {};
-                var titles = {};
-                results.forEach(function (result) {
-                    if (result.count) ceilings[result.id] = result.count;
-                    if (result.release) titles[result.id] = result.release;
-                });
-                rememberCeilings(ceilings, titles);
-                return {
-                    ceilings: Object.assign({}, known.ceilings, ceilings),
-                    titles: Object.assign({}, known.titles, titles)
-                };
-            });
-        }
-
-        /**
          * The queue built from everything read so far, minus the titles that
          * are already on screen.
          *
@@ -21424,7 +21447,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
          */
         function continueCards(page, local) {
             var entries = mergeHistory(deps.history() || local, remoteEntries);
-            return resolveCeilings(entries).then(function (known) {
+            return resolveCeilings(entries, deps.detail && loadDetail).then(function (known) {
                 var queue = continueWatchingEntries(entries, shownTitles, known.ceilings, known.titles, {includeFinished: true}).filter(function (entry) {
                     // The empty-queue fallback ignores exclusions on purpose,
                     // so titles already on screen are filtered here as well.
@@ -21516,6 +21539,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         isContinueEntry: isContinueEntry,
         continueWatchingEntries: continueWatchingEntries,
         hideHistoryTitle: hideHistoryTitle,
+        localContinueCards: localContinueCards,
         continueStats: continueStats,
         importRemoteIntoLocal: importRemoteIntoLocal,
         shouldReplaceLocal: shouldReplaceLocal
@@ -23253,6 +23277,99 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.HomeScreen = window.LampaYaniHomeScreen = {create: create};
+}(window));
+
+(function (window) {
+    'use strict';
+
+    // "Continue watching" and "New episodes" of YummyAnime as rows of Lampa's
+    // own main screen. Lampa's Channels settings turn them on and off, and from
+    // Lampa 3.5 on they can be moved like any other row.
+
+    var LIMIT = 20;
+    // Lampa draws its main screen only once every row of a part has answered.
+    var TIMEOUT = 4000;
+
+    function create(deps) {
+        deps = deps || {};
+        var t = deps.t || function (name) { return name; };
+
+        // Lampa gets a copy: its `params` hold functions and must not travel
+        // with the card to the title page.
+        function rowCard(card) {
+            return Object.assign({}, card, {
+                params: {
+                    emit: {
+                        onCreate: function () {
+                            if (!this.html) return;
+                            var element = $(this.html);
+                            element.attr('data-yani-card-id', String(card.yani_id));
+                            if (deps.decorate) deps.decorate(element, card);
+                        },
+                        // "only" replaces Lampa's handlers: the native page and
+                        // favorites need a TMDB id, which these cards lack.
+                        onlyEnter: function () { deps.openCard(card); },
+                        onlyLong: function () {
+                            var element = $(this.html);
+                            deps.showActions(card, element, element.closest('.scroll'));
+                        }
+                    }
+                }
+            });
+        }
+
+        // Answers exactly once, whatever happens to the source; an empty
+        // answer makes Lampa leave the row out.
+        function line(title, load, openMore) {
+            return function (call) {
+                var answered = false;
+                var timer = setTimeout(function () { answer([]); }, TIMEOUT);
+                function answer(cards) {
+                    if (answered) return;
+                    answered = true;
+                    clearTimeout(timer);
+                    call({
+                        title: title,
+                        results: (cards || []).filter(function (card) { return card && card.yani_id; }).slice(0, LIMIT).map(rowCard),
+                        page: 1,
+                        // More than one page is what makes Lampa draw "More".
+                        total_pages: 2,
+                        params: {emit: {onlyMore: openMore}}
+                    });
+                }
+                Promise.resolve().then(load).then(answer).catch(function (error) {
+                    console.warn('[YummyAnime] Main screen row failed', error);
+                    answer([]);
+                });
+            };
+        }
+
+        function register() {
+            var rows = window.Lampa && Lampa.ContentRows;
+            if (!rows || typeof rows.add !== 'function') return false;
+            [
+                {name: 'yani_continue', title: t('continue_watching'), load: deps.loadContinue, more: deps.openContinue},
+                {name: 'yani_new_episodes', title: t('main_row_new_episodes'), load: deps.loadNewEpisodes, more: deps.openNewEpisodes}
+            ].forEach(function (row, index) {
+                var title = 'YummyAnime · ' + row.title;
+                rows.add({
+                    name: row.name,
+                    title: title,
+                    index: index + 1,
+                    screen: ['main'],
+                    call: function () { return line(title, row.load, row.more); }
+                });
+            });
+            return true;
+        }
+
+        return {register: register};
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.MainRows = window.LampaYaniMainRows = {
+        create: create
+    };
 }(window));
 
 (function (window) {
@@ -27182,6 +27299,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             installUndefinedTmdbGuard();
             installFullRating();
 
+            // Before Lampa builds its main screen, hence not in addInterface.
+            try {
+                mainRows.register();
+            } catch (rowsError) {
+                console.error('[YummyAnime] Main screen rows registration failed', rowsError);
+            }
+
             if (window.appready) addInterface();
             else if (Lampa.Listener && Lampa.Listener.follow) {
                 Lampa.Listener.follow('app', function (event) {
@@ -27594,6 +27718,34 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             mode: 'continue'
         });
     }
+
+    // Rows of Lampa's own main screen.
+    var mainRows = LampaYaniMainRows.create({
+        t: t,
+        decorate: function (element, card) {
+            cardRenderers.decorate(element, card);
+            LampaYaniMedia.attachPosterFallback(element, card);
+        },
+        openCard: function (card) { openYummyDetail(card, false); },
+        showActions: showYummyActions,
+        loadContinue: function () {
+            return LampaYaniHomeSections.localContinueCards({
+                t: t,
+                history: playbackHistory,
+                toCard: toCard,
+                detail: LampaYaniApi.detail
+            }, 20);
+        },
+        openContinue: openWatchHistory,
+        loadNewEpisodes: function () {
+            return LampaYaniApi.feed({cacheFirst: true}).then(function (payload) {
+                return LampaYaniTranslations.normalize(payload, toCard);
+            });
+        },
+        openNewEpisodes: function () {
+            Lampa.Activity.push({url: 'yani/new-translations', title: 'YummyAnime ' + t('new_translations'), component: 'yani_new_translations'});
+        }
+    });
 
     function openContinueWatching() {
         openWatchHistory();
