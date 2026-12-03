@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.10] - 2026-12-04
+
+### Fixed
+
+- The Refresh button on the YummyAnime status page: it keeps the focus and says whether new data arrived and when the next hourly snapshot is due
+
 ## [0.62.9] - 2026-12-04
 
 ### Added

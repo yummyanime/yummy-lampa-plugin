@@ -1701,6 +1701,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.site_news_empty = 'Новин поки немає';
     messages.uk.site_news_error = 'Не вдалося завантажити новини';
 
+    // 0.62.10: what the status refresh brought.
+    messages.ru.status_refreshed = 'Статус обновлён: данные на {time}';
+    messages.ru.status_snapshot_same = 'Новых данных пока нет: снимок от {time}, следующий около {next}';
+    messages.en.status_refreshed = 'Status refreshed: data as of {time}';
+    messages.en.status_snapshot_same = 'No new data yet: snapshot from {time}, the next one around {next}';
+    messages.uk.status_refreshed = 'Статус оновлено: дані на {time}';
+    messages.uk.status_snapshot_same = 'Нових даних поки немає: знімок від {time}, наступний близько {next}';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

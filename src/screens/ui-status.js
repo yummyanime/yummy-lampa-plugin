@@ -1,7 +1,7 @@
 (function (window) {
     'use strict';
     function create(object, deps) {
-        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250}), html = $('<div class="yani-status"></div>'), content = $('<div class="yani-status__content"></div>'), last, lastKey = '', ready = false, period = '3hour', component;
+        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250}), html = $('<div class="yani-status"></div>'), content = $('<div class="yani-status__content"></div>'), last, lastKey = '', ready = false, period = '3hour', component, snapshotAt = '', refreshing = false;
         scroll.minus();
         function date(value) { if (!value) return '—'; try { return new Date(value).toLocaleString(deps.locale(), {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); } catch (error) { return new Date(value).toLocaleString(); } }
         function focus(element, key) { if (key) element.attr('data-yani-focus-key', key); element.on('hover:focus', function (event) { var target = event.currentTarget || event.target; last = target; lastKey = key || $(target).attr('data-yani-focus-key') || ''; scroll.update($(target), true); }); return element; }
@@ -28,10 +28,30 @@
             var legend = focus($('<div class="yani-status__legend selector"></div>')).html('<span class="yani-status__dot yani-status__dot--up"></span>' + deps.t('up') + ' <span class="yani-status__dot yani-status__dot--degraded"></span>' + deps.t('unstable') + ' <span class="yani-status__dot yani-status__dot--down"></span>' + deps.t('down')); content.append(legend);
             (selected.domains || []).forEach(function (domain) { var row = focus($('<div class="yani-status__domain selector yani-status--' + domain.status + '"></div>')), head = $('<div class="yani-status__domain-head"></div>'), name = $('<div class="yani-status__domain-name"></div>').append('<span class="yani-status__state"></span>', $('<strong></strong>').text(domainName(domain)), $('<small></small>').text(domain.domain)), values = $('<div class="yani-status__domain-values"></div>').append($('<span></span>').text('HTTP ' + (domain.average_ms || 0) + ' ' + deps.t('milliseconds')), $('<span></span>').text('Ping ' + (domain.ping_ms || 0) + ' ' + deps.t('milliseconds'))), history = $('<div class="yani-status__history"></div>'); (domain.history || []).forEach(function (point) { history.append($('<i class="yani-status__bar yani-status__bar--' + point.status + '"></i>').attr('title', date(point.time))); }); head.append(name, values); row.append(head, history); content.append(row); });
             content.append(focus($('<div class="yani-status__source selector"></div>').text(deps.t('source') + ': YummyStatus · ' + deps.t('period') + ': ' + labels[period] + ' · ' + deps.t('snapshot_notice'))));
-            content.append(focus($('<div class="yani-status__refresh selector"></div>').text(deps.t('refresh_status')).on('hover:enter', function () { Lampa.Noty.show(deps.t('refreshing_status')); load(false); }))); refreshFocus();
+            // The button keeps its focus key, so focus stays on it after the page is redrawn.
+            var refresh = focus($('<div class="yani-status__refresh selector"></div>').text(deps.t('refresh_status')), 'refresh');
+            refresh.on('hover:enter', function () {
+                if (refreshing) return;
+                refreshing = true;
+                refresh.addClass('loading').text(deps.t('refreshing_status'));
+                load(false, true);
+            });
+            content.append(refresh); refreshFocus();
         }
         function refreshFocus() { if (!ready) return; var target = last && document.documentElement.contains(last) ? $(last) : lastKey ? content.find('[data-yani-focus-key="' + lastKey + '"]').first() : $(); if (!target.length) target = content.find('.selector').first(); last = target.length ? target[0] : null; Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(last || false, scroll.render()); if (target.length) scroll.update(target, true); }
-        function load(first) {
+        function time(value) { try { return new Date(value).toLocaleTimeString(deps.locale(), {hour: '2-digit', minute: '2-digit'}); } catch (error) { return ''; } }
+        // The page reads a snapshot that GitHub rebuilds about once an hour:
+        // YummyStatus itself allows no requests from a browser and its raw
+        // logs run to megabytes. So the viewer is told whether the press
+        // brought anything new and when the next snapshot is due.
+        function reportRefresh(data) {
+            var generated = data && data.generated_at || '';
+            var at = Date.parse(generated);
+            if (generated && generated !== snapshotAt) Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(at)));
+            else if (isFinite(at)) Lampa.Noty.show(deps.t('status_snapshot_same').replace('{time}', time(at)).replace('{next}', time(Math.max(at + 60 * 60 * 1000, Date.now() + 5 * 60 * 1000))));
+            else Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(Date.now())));
+        }
+        function load(first, manual) {
             if (first) {
                 component.activity.loader(false);
                 content.empty();
@@ -40,6 +60,9 @@
                 content.append(loading.root);
             }
             LampaYaniApi.status().then(function (data) {
+                refreshing = false;
+                if (manual) reportRefresh(data);
+                snapshotAt = data && data.generated_at || snapshotAt;
                 render(data);
                 if (first) {
                     component.activity.toggle();
@@ -47,6 +70,7 @@
                     refreshFocus();
                 }
             }).catch(function (error) {
+                refreshing = false;
                 console.error('[YummyAnime Status]', error);
                 renderError();
                 if (first) {
