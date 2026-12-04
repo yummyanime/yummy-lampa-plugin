@@ -233,7 +233,6 @@
                     Lampa.Activity.push({url: 'yani/personal-feed', title: 'YummyAnime ' + t('personal_feed'), component: 'yani_recommended'});
                 }},
                 {key: 'collections', title: t('collections'), group: 'discover', action: openCollections},
-                {key: 'news', title: t('site_news'), subtitle: t('site_news_subtitle'), group: 'service', action: deps.openNews},
                 {key: 'account', title: t('account'), group: 'service', action: openAccount},
                 {key: 'notifications', title: t('notifications'), group: 'service', authorized: true, action: openNotifications}
             ].filter(function (item) {

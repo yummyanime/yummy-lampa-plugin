@@ -49,6 +49,7 @@ assert.match(source, /if \(isOpenable\(notification\)\) item\.append/);
 assert.match(ui, /resolveAnime: LampaYaniApi\.detail/);
 assert.match(source, /if \(deps\.onUnreadCount\) deps\.onUnreadCount\(count\)/);
 assert.match(ui, /fetch: LampaYaniApi\.notifications/);
+assert.match(ui, /fetchNews: function \(limit, offset\) \{ return LampaYaniApi\.posts\('site_news', limit, offset\); \}/);
 assert.match(ui, /onUnreadCount: function \(count\)/);
 assert.match(css, /\.yani-notifications__hero/);
 assert.match(css, /\.yani-notification__visual/);
@@ -57,5 +58,8 @@ assert.match(source, /yani-notification--has-poster/);
 assert.match(css, /\.yani-notification__visual--poster img[\s\S]{0,100}object-fit: contain/);
 assert.match(css, /\.yani-notification\.focus/);
 assert.match(css, /\.yani-notifications__actions/);
+assert.match(source, /function appendNewsItems\(items, append\)/);
+assert.match(source, /function setMode\(next, preferred\)/);
+assert.match(css, /\.yani-notifications__modes/);
 
 console.log('notifications contract checks passed');

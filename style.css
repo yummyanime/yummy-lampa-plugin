@@ -2523,6 +2523,10 @@ body.yani-player-open .head--simple {
 .yani-notifications__summary.has-unread strong { color: #ff879a; }
 
 .yani-notifications__actions { display: flex; gap: .75em; margin: 1.15em 0 1.35em; }
+.yani-notifications__modes { display: flex; gap: .62em; margin: 1.05em 0 -.35em; }
+.yani-notifications__mode { min-width: 10em; padding: .58em .85em; border: .08em solid rgba(255,255,255,.13); border-radius: .7em; color: #a9bac9; background: rgba(255,255,255,.045); font-size: .82em; font-weight: 750; text-align: center; }
+.yani-notifications__mode.active { color: #102331; border-color: #9be6ff; background: #9be6ff; box-shadow: 0 .35em .9em rgba(68,190,235,.2); }
+.yani-notifications__mode.focus { border-color: #fff; box-shadow: 0 0 0 .15em rgba(255,255,255,.8); }
 .yani-notifications__action {
     display: flex;
     align-items: center;
@@ -2640,6 +2644,8 @@ body.yani-player-open .head--simple {
     .yani-notifications__summary { min-width: auto; grid-template-columns: auto; gap: .12em; padding: .55em .7em; text-align: center; }
     .yani-notifications__summary span { font-size: .62em; }
     .yani-notifications__actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .yani-notifications__modes { margin-top: .85em; }
+    .yani-notifications__mode { min-width: 0; flex: 1; }
     .yani-notifications__action { justify-content: center; padding: .5em .65em; }
     .yani-notification { grid-template-columns: 2.8em minmax(0,1fr); gap: .75em; padding: .85em; }
     .yani-notification__visual { width: 2.8em; height: 2.8em; }

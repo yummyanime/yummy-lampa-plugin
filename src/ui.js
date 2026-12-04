@@ -875,7 +875,7 @@
     }
 
     function openNews() {
-        Lampa.Activity.push({url: 'yani/news', title: 'YummyAnime · ' + t('site_news'), component: 'yani_news'});
+        openNotifications('news');
     }
 
     function News(object) {
@@ -888,8 +888,8 @@
         });
     }
 
-    function openNotifications() {
-        Lampa.Activity.push({url: 'yani/notifications', title: t('notifications_title'), component: 'yani_notifications'});
+    function openNotifications(mode) {
+        Lampa.Activity.push({url: 'yani/notifications', title: t('notifications_title'), component: 'yani_notifications', mode: mode || 'notifications'});
     }
 
     function openUserLists() {
@@ -1000,6 +1000,11 @@
             openDetail: openYummyDetail,
             resolveAnime: LampaYaniApi.detail,
             fetch: LampaYaniApi.notifications,
+            fetchNews: function (limit, offset) { return LampaYaniApi.posts('site_news', limit, offset); },
+            normalizeNews: LampaYaniNews.posts,
+            openNewsPost: function (post) {
+                Lampa.Activity.push({url: 'yani/news/' + post.id, title: 'YummyAnime · ' + t('site_news'), component: 'yani_news', post_id: post.id, post_title: post.title});
+            },
             markRead: LampaYaniApi.markNotificationRead,
             markAllRead: LampaYaniApi.markAllNotificationsRead,
             deleteAll: LampaYaniApi.deleteAllNotifications,

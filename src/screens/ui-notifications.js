@@ -106,9 +106,17 @@
         var content = $('<div class="yani-notifications__content"></div>');
         var list = $('<div class="yani-notifications__list"></div>');
         var summary;
+        var actions;
+        var notificationMode;
+        var newsMode;
+        var heroTitle;
+        var heroSubtitle;
         var last;
         var offset = 0;
         var pageSize = 30;
+        var newsPageSize = 20;
+        var mode = object && object.mode === 'news' ? 'news' : 'notifications';
+        var currentSelf;
         var destroyed = false;
         var opening = false;
         var lastDayGroup = '';
@@ -131,6 +139,7 @@
         }
 
         function unreadCount() {
+            if (mode !== 'notifications') return 0;
             return list.find('.yani-notification.unread').length;
         }
 
@@ -215,6 +224,24 @@
             return item;
         }
 
+        function newsCard(post) {
+            var item = focusable($('<div class="yani-notification yani-notification--news is-actionable selector"></div>'));
+            var visual = $('<div class="yani-notification__visual"></div>');
+            if (post.image) {
+                item.addClass('yani-notification--has-poster');
+                visual.addClass('yani-notification__visual--poster').append($('<img>').attr({src: post.image, alt: '', loading: 'lazy'}));
+            } else visual.html(icon('news'));
+            var body = $('<div class="yani-notification__body"></div>');
+            var meta = $('<div class="yani-notification__meta"></div>');
+            meta.append($('<span class="yani-notification__kind"></span>').text(deps.t('site_news')));
+            if (post.date) meta.append($('<span class="yani-notification__date"></span>').text(deps.formatDate(post.date)));
+            body.append(meta, $('<div class="yani-notification__title"></div>').text(post.title));
+            if (post.preview) body.append($('<div class="yani-notification__text"></div>').text(post.preview));
+            item.append($('<span class="yani-notification__dot"></span>'), visual, body, $('<span class="yani-notification__chevron">›</span>'));
+            item.on('hover:enter click.yaniNews', function () { deps.openNewsPost(post); });
+            return item;
+        }
+
         function appendDayGroup(key) {
             if (!key || key === lastDayGroup) return;
             lastDayGroup = key;
@@ -277,19 +304,77 @@
             updateSummary();
         }
 
+        function appendNewsItems(items, append) {
+            list.find('.yani-notifications__more').remove();
+            if (!append) list.empty();
+            items.forEach(function (post) { list.append(newsCard(post)); });
+            if (!list.children('.yani-notification').length) {
+                var empty = LampaYaniSectionState.create({t: deps.t});
+                empty.show('empty', {title: deps.t('site_news_empty'), focusable: true});
+                list.append(focusable(empty.root.addClass('yani-notifications__empty')));
+                return;
+            }
+            if (items.length < newsPageSize) return;
+            var more = focusable($('<div class="yani-notifications__more selector"></div>'));
+            more.append('<span>＋</span>', $('<strong></strong>').text(deps.t('notifications_more')));
+            more.on('hover:enter click.yaniNewsMore', function () {
+                var previous = more.prev('.selector')[0];
+                more.addClass('loading');
+                offset += items.length;
+                deps.fetchNews(newsPageSize, offset).then(function (payload) {
+                    appendNewsItems(deps.normalizeNews(payload), true);
+                    refreshFocus(previous);
+                }).catch(function (error) {
+                    offset = Math.max(0, offset - items.length);
+                    more.removeClass('loading');
+                    console.warn('[YummyAnime Notifications] Could not load more site news', error);
+                });
+            });
+            list.append(more);
+        }
+
+        function updateModeChrome() {
+            var news = mode === 'news';
+            notificationMode.toggleClass('active', !news);
+            newsMode.toggleClass('active', news);
+            heroTitle.text(deps.t(news ? 'site_news' : 'notifications_title'));
+            heroSubtitle.text(deps.t(news ? 'site_news_subtitle' : 'notifications_subtitle'));
+            summary.toggle(!news);
+            actions.toggle(!news);
+        }
+
+        function setMode(next, preferred) {
+            if (mode === next) return;
+            mode = next;
+            offset = 0;
+            lastDayGroup = '';
+            updateModeChrome();
+            load(currentSelf, preferred);
+        }
+
         function buildHeader() {
             var hero = $('<div class="yani-notifications__hero"></div>');
             var identity = $('<div class="yani-notifications__identity"></div>');
             identity.append($('<div class="yani-notifications__hero-icon"></div>').html(icon('system')));
             var copy = $('<div></div>');
             copy.append($('<span class="yani-notifications__eyebrow"></span>').text('YUMMYANIME'));
-            copy.append($('<div class="yani-notifications__title"></div>').text(deps.t('notifications_title')));
-            copy.append($('<div class="yani-notifications__subtitle"></div>').text(deps.t('notifications_subtitle')));
+            heroTitle = $('<div class="yani-notifications__title"></div>');
+            heroSubtitle = $('<div class="yani-notifications__subtitle"></div>');
+            copy.append(heroTitle, heroSubtitle);
             identity.append(copy);
             summary = $('<div class="yani-notifications__summary"><strong>0</strong><span></span></div>');
             hero.append(identity, summary);
 
-            var actions = $('<div class="yani-notifications__actions"></div>');
+            var modes = $('<div class="yani-notifications__modes"></div>');
+            notificationMode = focusable($('<div class="yani-notifications__mode selector"></div>'));
+            notificationMode.text(deps.t('notifications'));
+            notificationMode.on('hover:enter click.yaniNotificationsMode', function () { setMode('notifications', notificationMode[0]); });
+            newsMode = focusable($('<div class="yani-notifications__mode selector"></div>'));
+            newsMode.text(deps.t('site_news'));
+            newsMode.on('hover:enter click.yaniNewsMode', function () { setMode('news', newsMode[0]); });
+            modes.append(notificationMode, newsMode);
+
+            actions = $('<div class="yani-notifications__actions"></div>');
             var mark = focusable($('<div class="yani-notifications__action selector"></div>'));
             mark.append('<span>✓</span>', $('<strong></strong>').text(deps.t('mark_all_read')));
             mark.on('hover:enter click.yaniNotificationsRead', function () {
@@ -314,16 +399,44 @@
                 });
             });
             actions.append(mark, remove);
-            content.append(hero, actions, list);
+            content.append(hero, modes, actions, list);
+            updateModeChrome();
         }
 
-        function load(self) {
+        function attach(self, preferred) {
+            if (!scroll.render().parent().length) {
+                scroll.append(content);
+                html.append(scroll.render(true));
+            }
+            self.activity.loader(false);
+            self.activity.toggle();
+            refreshFocus(preferred || (mode === 'news' ? newsMode[0] : notificationMode[0]));
+        }
+
+        function load(self, preferred) {
+            if (!self) return;
             offset = 0;
             list.empty();
             var loading = LampaYaniSectionState.create({t: deps.t});
             loading.show('loading', {skeleton: 'list'});
             list.append(loading.root);
+            if (mode === 'news') {
+                deps.fetchNews(newsPageSize, offset).then(function (payload) {
+                    if (destroyed || mode !== 'news') return;
+                    var items = deps.normalizeNews(payload);
+                    appendNewsItems(items, false);
+                    offset = items.length;
+                    attach(self, preferred);
+                }).catch(function (error) {
+                    if (destroyed || mode !== 'news') return;
+                    console.error('[YummyAnime Notifications] Site news failed', error);
+                    list.empty().append(offlineState(function () { load(self, preferred); }));
+                    attach(self, preferred);
+                });
+                return;
+            }
             deps.fetch(pageSize, offset).then(function (payload) {
+                if (destroyed || mode !== 'notifications') return;
                 var items = deps.normalize(payload);
                 appendItems(items, false);
                 if (LampaYaniSectionState.fromCache(payload) && items.length) {
@@ -331,29 +444,19 @@
                     cached.show('cached', {compact: true, onRetry: function () { load(self); }});
                     list.prepend(cached.root);
                 }
-                if (!scroll.render().parent().length) {
-                    scroll.append(content);
-                    html.append(scroll.render(true));
-                }
-                self.activity.loader(false);
-                self.activity.toggle();
-                refreshFocus();
+                attach(self, preferred);
             }).catch(function (error) {
+                if (destroyed || mode !== 'notifications') return;
                 console.error('[YummyAnime Notifications]', error);
                 list.empty().append(offlineState(function () { load(self); }));
-                if (!scroll.render().parent().length) {
-                    scroll.append(content);
-                    html.append(scroll.render(true));
-                }
-                self.activity.loader(false);
-                self.activity.toggle();
-                refreshFocus();
+                attach(self, preferred);
             });
         }
 
         return {
             create: function () {
                 var self = this;
+                currentSelf = self;
                 this.activity.loader(false);
                 buildHeader();
                 load(self);
