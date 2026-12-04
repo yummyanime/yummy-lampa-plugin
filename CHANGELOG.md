@@ -9,6 +9,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.12] - 2026-12-04
+
 ### Changed
 
 - Site news now appears as a switchable mode inside Notifications; the separate dashboard tile and its visibility setting were removed
