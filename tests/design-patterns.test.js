@@ -5,7 +5,7 @@ const fs = require('fs');
 // (en.yummyani.me): plain blocks, even corners, a soft dark shadow, no glows.
 // Screens join CLEANED as they are brought to that look; each listed prefix
 // must stay free of the patterns below.
-const CLEANED = ['yani-home'];
+const CLEANED = ['yani-home', 'yani-detail'];
 
 // Comments are blanked out (newlines kept) so line numbers stay true.
 const css = fs.readFileSync('style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));

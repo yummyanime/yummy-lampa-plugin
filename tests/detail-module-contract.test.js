@@ -60,7 +60,7 @@ assert.match(css, /\.yani-detail__list-dock\s*\{/);
 assert.match(css, /\.yani-detail__list-shortcut--red/);
 assert.match(css, /\.yani-poster-viewer\s*\{/);
 assert.match(css, /\.yani-poster-viewer__image/);
-assert.match(detail, /yani-detail__order-relation[\s\S]{0,180}appendYummyRating\(row, related/, 'release-order rating must be the final row item');
+assert.match(detail, /listMarks\(entry\)\);\s*appendYummyRating\(row, related, 'yani-detail__order-rating'\)/, 'release-order rating must be the final row item');
 assert.match(css, /\.yani-detail__order-rating\s*\{[^}]*margin-left:\s*auto/, 'release-order rating must align to the right edge');
 
 console.log('detail module contract checks passed');

@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-07
+
+### Changed
+
+- The title page follows the YummyAnime site: one block with label and value rows, ratings under the name, the airing season next to the year, the Lampa button names the Lampa card when focused
+- The viewing order shows the type, your list marks, the page's own title in green, a count with a switch that hides OVA and specials, and the community rating as a coloured pill with two decimals
+
 ## [0.63.0] - 2026-12-07
 
 ### Changed

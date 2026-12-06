@@ -115,6 +115,8 @@
                 img: poster,
                 yani_poster_full: posterSources.full || poster,
                 release_date: String(item.year || item.release_year || ''),
+                // 1 winter, 2 spring, 3 summer, 4 fall
+                yani_season: Number(item.season) || 0,
                 vote_average: rating || item.score || item.rating_score || 0,
                 vote_count: votes || item.votes || item.vote_count || 0,
                 yani_rating: rating || item.score || item.rating_score || 0,

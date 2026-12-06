@@ -165,44 +165,116 @@
         }
     }
 
-    function createViewingOrder(data, deps) {
+    function createViewingOrder(data, deps, extras) {
         var t = deps.t;
         var toCard = deps.toCard;
         var openYummyDetail = deps.openYummyDetail;
+        var mediaTypeLabels = deps.mediaTypeLabels;
+        var listIcon = extras && extras.listIcon ? extras.listIcon : function () { return ''; };
+        var entries = data.yani_viewing_order;
+        var listKeys = {0: 'watching', 1: 'planned', 2: 'completed', 3: 'dropped', 5: 'postponed'};
+        var listIcons = {0: 'eye', 1: 'cloud', 2: 'flag', 3: 'eye-off', 5: 'hourglass'};
+        var extraTypes = {ova: true, ona: true, special: true};
         var section = $('<div class="yani-detail__order"></div>');
         section.append($('<div class="yani-detail__order-title"></div>').text(t('viewing_order')));
         var list = $('<div class="yani-detail__order-list"></div>');
-        data.yani_viewing_order.forEach(function (entry, index) {
+        var rows = [];
+
+        function isExtra(entry) {
+            return Boolean(entry.type && extraTypes[String(entry.type.alias || '').toLowerCase()]);
+        }
+
+        function listMarks(entry) {
+            var state = entry.user && entry.user.list || {};
+            var marks = $('<span class="yani-detail__order-marks"></span>');
+            var listId = state.list;
+            if (listId !== null && listId !== undefined && listIcons[Number(listId)]) {
+                var key = listKeys[Number(listId)];
+                marks.append($('<span class="yani-detail__order-mark"></span>')
+                    .attr({title: t(key), 'aria-label': t(key)})
+                    .html(listIcon(listIcons[Number(listId)])));
+            }
+            if (state.is_fav) {
+                marks.append($('<span class="yani-detail__order-mark yani-detail__order-mark--favorite"></span>')
+                    .attr({title: t('favorite'), 'aria-label': t('favorite')})
+                    .html(listIcon('heart')));
+            }
+            // A title that is not out yet gets a dot next to its empty rating.
+            var status = entry.anime_status || {};
+            if (String(status.alias || '').toLowerCase() === 'announcement') {
+                marks.append($('<span class="yani-detail__order-dot"></span>').attr({title: status.title || '', 'aria-label': status.title || ''}));
+            }
+            return marks.children().length ? marks : $();
+        }
+
+        entries.forEach(function (entry, index) {
             var related = toCard(entry);
             var relation = entry.data && (entry.data.text || entry.data.title) || '';
+            var type = mediaTypeLabels && entry.type ? mediaTypeLabels(entry.type) : null;
+            var meta = [type && type.short, relation, related.release_date].filter(Boolean).join(', ');
             var row = $('<div class="yani-detail__order-item selector"></div>');
+            // The page's own title is marked, as the site does.
+            if (Number(entry.anime_id) === Number(data.yani_id)) row.addClass('yani-detail__order-item--current');
             row.append($('<span class="yani-detail__order-index"></span>').text((index + 1) + '.'));
             row.append($('<span class="yani-detail__order-name"></span>').text(related.title));
-            if (related.release_date) row.append($('<span class="yani-detail__order-year"></span>').text(related.release_date));
-            if (relation) row.append($('<span class="yani-detail__order-relation"></span>').text('· ' + relation));
+            if (meta) row.append($('<span class="yani-detail__order-meta"></span>').text('— ' + meta));
+            row.append(listMarks(entry));
             appendYummyRating(row, related, 'yani-detail__order-rating');
             row.on('hover:focus', function () { row.addClass('focus'); });
             row.on('hover:blur', function () { row.removeClass('focus'); });
             // Viewing-order entries already contain YummyAnime identifiers.
             // Open them directly without a misleading native-Lampa fallback.
             row.on('hover:enter click.yaniOrder', function () { openYummyDetail(related, false); });
+            rows.push({row: row, extra: isExtra(entry)});
             list.append(row);
         });
+
+        // Header as on the site: how many titles there are, and a switch that
+        // hides OVA, ONA and specials.
+        var head = $('<div class="yani-detail__order-head"></div>');
+        head.append($('<span class="yani-detail__order-total"></span>').text(t('order_total').replace('{count}', entries.length)));
+        if (rows.some(function (item) { return item.extra; })) {
+            var hidden = window.Lampa && Lampa.Storage && Lampa.Storage.get('yani_order_hide_extras', 'false') === 'true';
+            var toggle = $('<div class="yani-detail__order-switch selector" role="switch"></div>')
+                .append($('<span class="yani-detail__order-switch-label"></span>').text(t('order_hide_extras')))
+                .append('<span class="yani-detail__order-switch-track"><i></i></span>');
+            var apply = function () {
+                rows.forEach(function (item) { item.row.toggleClass('yani-detail__order-item--hidden', hidden && item.extra); });
+                toggle.toggleClass('active', hidden).attr('aria-checked', hidden ? 'true' : 'false');
+            };
+            toggle.on('hover:enter click.yaniOrderSwitch', function () {
+                hidden = !hidden;
+                if (window.Lampa && Lampa.Storage) Lampa.Storage.set('yani_order_hide_extras', hidden ? 'true' : 'false');
+                apply();
+            });
+            toggle.on('hover:focus', function () { toggle.addClass('focus'); });
+            toggle.on('hover:blur', function () { toggle.removeClass('focus'); });
+            apply();
+            head.append(toggle);
+        }
+        section.append(head);
         section.append(list);
         return section;
     }
 
+    // The community rating as a coloured pill with two decimals, like the site.
+    // A title that has no rating yet gets a dash when it is only announced.
     function appendYummyRating(host, card, className) {
         var value = window.LampaYaniUiUtils && typeof LampaYaniUiUtils.yummyRatingValue === 'function'
             ? LampaYaniUiUtils.yummyRatingValue(card)
             : 0;
-        if (!(value > 0) || !host) return;
-        var text = value.toFixed(1);
+        if (!host) return;
+        if (!(value > 0)) {
+            if (host.find('.yani-detail__order-dot').length) {
+                host.append($('<span class="yani-rating-ya yani-detail__order-rating yani-detail__order-rating--none"></span>').text('—'));
+            }
+            return;
+        }
+        var text = value.toFixed(2);
         host.append($('<span class="yani-rating-ya ' + (className || '') + '"></span>')
             .addClass(window.LampaYaniUiUtils && LampaYaniUiUtils.ratingColorTier && LampaYaniUiUtils.ratingColorTier(value) ? 'yani-rating--' + LampaYaniUiUtils.ratingColorTier(value) : '')
             .attr({title: 'YummyAnime ' + text, 'aria-label': 'YummyAnime ' + text})
-            .append($('<b></b>').text('YA'))
-            .append(document.createTextNode(text)));
+            .text(text));
     }
 
     function loadDetailRecommendations(data, container, bindFocus, appendNavigation, deps) {
@@ -620,23 +692,33 @@
             // the viewport to the beginning of the detail card.
             titleFocus = $('<div class="yani-detail__title selector"></div>').text(data.title || 'YummyAnime');
             bindDetailButtonFocus(titleFocus);
-            info.append(titleFocus);
+            // One block, as on the YummyAnime site: names and ratings first,
+            // then label/value rows, then the dubbing summary and the synopsis.
+            var summary = $('<div class="yani-detail__summary"></div>');
+            summary.append(titleFocus);
             var alternativeTitles = (data.yani_titles || []).filter(function (title) { return title && title !== data.title; });
-            if (alternativeTitles.length) info.append($('<div class="yani-detail__alternative-titles"></div>').text(alternativeTitles.join(' · ')));
-            var detailType = mediaTypeLabels(data.yani_type);
-            if (detailType) info.append($('<div class="yani-detail__type"></div>').text(detailType.full));
+            if (alternativeTitles.length) summary.append($('<div class="yani-detail__alternative-titles"></div>').text(alternativeTitles.join(' · ')));
+            summary.append(createDetailRatings(data.yani_ratings || [], data.vote_count));
+            summary.append(createDetailRatingAction(data));
+            var rows = $('<div class="yani-detail__credits"></div>');
             var genres = detailGenres(data);
-            if (genres.length) info.append(createDetailGenres(genres));
+            if (genres.length) rows.append(createDetailRow(t('genres'), createDetailGenres(genres)));
+            var detailType = mediaTypeLabels(data.yani_type);
+            if (detailType) rows.append(createDetailRow(t('detail_type'), $('<div class="yani-detail__type"></div>').text(detailType.full)));
+            // "Fall 2023" when the airing season is known, the bare year otherwise.
+            if (data.release_date) {
+                var season = Number(data.yani_season) >= 1 && Number(data.yani_season) <= 4 ? t('season_' + Number(data.yani_season)) : '';
+                rows.append(createDetailRow(season ? t('detail_season') : t('detail_year'),
+                    $('<div class="yani-detail__meta"></div>').text(season ? season + ' ' + data.release_date : data.release_date)));
+            }
             var credits = createDetailCredits(data);
-            if (credits.length) info.append(credits);
-            if (data.release_date) info.append($('<div class="yani-detail__meta"></div>').text(data.release_date));
+            if (credits.length) rows.append(credits.children());
+            if (rows.children().length) summary.append(rows);
             var episodeSummary = createDetailEpisodeSummary(data);
-            if (episodeSummary) info.append(episodeSummary);
-            info.append(createDetailTranslations());
-            info.append(createDetailRatings(data.yani_ratings || [], data.vote_count));
-            info.append(createDetailRatingAction(data));
-            if (data.yani_schedule) info.append($('<div class="yani-detail__schedule"></div>').text(data.yani_schedule));
-            info.append($('<div class="yani-detail__overview"></div>').text(data.overview || ''));
+            if (episodeSummary) summary.append(episodeSummary);
+            summary.append(createDetailTranslations());
+            if (data.yani_schedule) summary.append($('<div class="yani-detail__schedule"></div>').text(data.yani_schedule));
+            summary.append($('<div class="yani-detail__overview"></div>').text(data.overview || ''));
             var actions = $('<div class="yani-detail__actions"></div>');
             button = $('<div class="yani-detail__button yani-detail__button--watch selector"></div>').text(t('watch'));
             // Keep playback behind one action. When YummyTV is enabled the
@@ -675,7 +757,9 @@
             bindDetailButtonFocus(trailersButton);
             var searchButton = $('<div class="yani-detail__button yani-detail__button--lampa selector"></div>');
             searchButton.append($('<span class="yani-detail__button-icon"></span>').html(lampaIcon()));
-            searchButton.append($('<span></span>').text(t('open_lampa_search')));
+            // Short label at rest; the focused button says what it opens.
+            searchButton.append($('<span class="yani-detail__button-label"></span>').text(t('open_lampa_search')));
+            searchButton.append($('<span class="yani-detail__button-label-long"></span>').text(t('open_lampa_search_long')));
             searchButton.on('hover:enter click.yaniLampaCard', function (event) {
                 if (event) {
                     event.preventDefault();
@@ -706,8 +790,9 @@
             actions.append(subscribeButton);
             // Keep the principal actions next to the synopsis, before the
             // long viewing-order, recommendations and comments sections.
-            info.append(actions);
-            if (data.yani_viewing_order && data.yani_viewing_order.length) info.append(createViewingOrder(data, deps));
+            summary.append(actions);
+            info.append(summary);
+            if (data.yani_viewing_order && data.yani_viewing_order.length) info.append(createViewingOrder(data, deps, {listIcon: detailListIcon}));
             loadDetailRecommendations(data, info, bindDetailScrollTargets, appendDetailNavigation, deps);
             info.append(comments);
             html.append(posterColumn, info);
@@ -1074,6 +1159,13 @@
             });
             row.append(values);
             return row;
+        }
+
+        // A label on the left and its value on the right, like the site's info table.
+        function createDetailRow(label, content) {
+            return $('<div class="yani-detail__credit-row"></div>')
+                .append($('<span class="yani-detail__credit-label"></span>').text(label))
+                .append($('<div class="yani-detail__credit-values"></div>').append(content));
         }
 
         function createDetailCredits(cardData) {
