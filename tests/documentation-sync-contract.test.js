@@ -42,20 +42,37 @@ assert.doesNotMatch(ru, /[Нн]еофициальн/);
 assert.match(en, /The official YummyAnime plugin for Lampa/);
 assert.match(root, /yummyani\.me/);
 assert.match(ru, /yummyani\.me/);
-assert.match(root, /assets\/yummyanime-home\.png/);
-assert.match(root, /assets\/yummyanime-title\.png/);
-assert.match(root, /assets\/yummyanime-schedule\.png/);
-assert.match(root, /assets\/yummyanime-genre\.jpg/);
-['assets/yummyanime-home.png', 'assets/yummyanime-title.png', 'assets/yummyanime-schedule.png', 'assets/yummyanime-genre.jpg'].forEach((file) => {
-    assert.ok(fs.existsSync(file), file + ' must be present for README catalogs');
+// Screenshots of the current interface, shared by the three READMEs.
+const shots = ['home', 'title', 'watch', 'schedule', 'lampa-anime', 'lampa-card'];
+shots.forEach((name) => {
+    assert.ok(fs.existsSync('assets/yummyanime-' + name + '.webp'), name + ' screenshot must be present');
+    assert.match(root, new RegExp('assets/yummyanime-' + name + '\\.webp'));
 });
-assert.match(root, /<sub>\[Русская версия\]\(docs\/README\.ru\.md\)<\/sub>/);
-assert.ok(fs.existsSync('docs/README.ru.md'), 'optional Russian documentation must be available separately');
+// The README is for viewers in three languages, linked to each other; the
+// technical details live in docs/README.en.md.
+const uk = fs.readFileSync('docs/README.uk.md', 'utf8');
+assert.match(root, /\[Русский\]\(docs\/README\.ru\.md\)/);
+assert.match(root, /\[Українська\]\(docs\/README\.uk\.md\)/);
+[ru, uk].forEach((document) => {
+    assert.match(document, /\[English\]\(\.\.\/README\.md\)/);
+    assert.match(document, /yummy-lampa-plugin\/stable\/index\.js/);
+    assert.doesNotMatch(document, /Current version|Текущая версия|Поточна версія/, 'only README.md carries the version, which bump-version keeps current');
+});
+assert.match(uk, /Офіційний плагін YummyAnime для Lampa/);
+[root, ru, uk].forEach((document) => {
+    assert.match(document, /discord\.gg\/y6XzsCwQKU/);
+    assert.match(document, /t\.me\/YummyAnime_support/);
+    assert.match(document, /yummyanime\.github\.io\/yummy-lampa-plugin\/guide\//);
+    assert.doesNotMatch(document, /Moon/, 'viewer READMEs do not go into source internals');
+});
+// The illustrated guide is published on GitHub Pages without announcement drafts.
+const guide = fs.readFileSync('guide/index.html', 'utf8');
+assert.match(pages, /cp -R guide _pages\/guide/);
+assert.doesNotMatch(guide, /Текст для новости|Text for the announcement/);
+assert.match(guide, /\.\.\/assets\/yummyanime-watch\.webp/);
 assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /t\('official_plugin'\)/);
-assert.match(root, /Playback and sources such as Alloha/);
-assert.match(root, /web page rather than a playable video link/);
+assert.match(en, /Playback and sources such as Alloha/);
+assert.match(en, /web page rather than a playable video link/);
 assert.match(en, /it is not an Alloha resolver/);
-assert.match(ru, /Воспроизведение и источники типа Alloha/);
-assert.match(ru, /iframe.*не видеофайл/s);
 
 console.log('documentation sync contract checks passed');

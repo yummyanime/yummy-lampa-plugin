@@ -1,110 +1,100 @@
 # YummyAnime for Lampa
 
-The official YummyAnime plugin for Lampa. It adds an anime catalog, schedule, ratings, personal lists, and playback from available sources. The interface is designed for TV remotes.
+The official YummyAnime plugin for Lampa: the YummyAnime catalogue, schedule, your lists and watch history right on your TV, all with the remote.
 
-Current version: `0.62.12`
+**English** · [Русский](docs/README.ru.md) · [Українська](docs/README.uk.md) · [Illustrated guide](https://yummyanime.github.io/yummy-lampa-plugin/guide/#en)
 
-Official website: [yummyani.me](https://yummyani.me)
-
-[Changelog](CHANGELOG.md) · [Technical documentation](docs/README.en.md)
-
-## Screenshots
+Current version: `0.62.12` · Official website: [yummyani.me](https://yummyani.me)
 
 <p align="center">
-  <img src="assets/yummyanime-home.png" alt="YummyAnime home dashboard in Lampa" width="720">
+  <img src="assets/yummyanime-home.webp" alt="YummyAnime home screen in Lampa" width="720">
 </p>
+
+<table>
+  <tr>
+    <td><img src="assets/yummyanime-title.webp" alt="Title page with dubbings and ratings"></td>
+    <td><img src="assets/yummyanime-watch.webp" alt="Choosing a source, a dubbing and an episode"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/yummyanime-schedule.webp" alt="Schedule in local time"></td>
+    <td><img src="assets/yummyanime-lampa-anime.webp" alt="YummyAnime rows and the anime search button in Lampa's Anime section"></td>
+  </tr>
+</table>
+
+## How to install
+
+1. Open Lampa on your TV or TV box.
+2. Go to **Settings → Extensions** and choose **Add plugin**.
+3. Enter the link:
+
+   `https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js`
+
+4. Restart Lampa. **YummyAnime** appears in the menu on the left.
+
+> A long link is awkward to type with a remote. It is easier to plug a keyboard or mouse into the TV box, or to add the extension in Lampa on your phone: if the TV and the phone are signed in to the same Lampa account, the extension shows up on the TV too.
+
+There is nothing to update by hand: a new version is picked up when Lampa restarts.
+
+## Sign in to keep everything
+
+You can watch without an account. Signing in lets the extension remember your lists, ratings and where you stopped, the same on the website, your phone and your TV.
+
+To sign in: **Settings → YummyAnime → Sign in to YummyAnime**, then your YummyAnime login or email and password. No account yet? Register at [en.yummyani.me](https://en.yummyani.me/).
+
+> If a message about a captcha appears, wait a few minutes and try again. Lampa cannot show captchas, and the website sometimes asks for one.
+
+## What you can do
+
+- **Find something to watch** — a catalogue with filters, top titles, genres, collections and search by any title.
+- **Follow new episodes** — a schedule in your local time and notifications when your titles get new episodes.
+- **Keep your lists** — Watching, Planned, Completed and more, plus ratings from 1 to 10.
+- **Pick up where you left off** — watch history remembers the episode and the minute you stopped at.
+
+YummyAnime also shows up in Lampa itself: the main screen gets Continue Watching and New episodes, and regular anime cards get the YummyAnime rating and a button that opens the title. Each of these can be turned off in the settings.
 
 <p align="center">
-  <img src="assets/yummyanime-title.png" alt="YummyAnime title page with ratings and translations" width="720">
+  <img src="assets/yummyanime-lampa-card.webp" alt="YummyAnime rating and button on a regular Lampa card" width="720">
 </p>
 
-<p align="center">
-  <img src="assets/yummyanime-schedule.png" alt="YummyAnime schedule with episodes and dubbing teams" width="720">
-</p>
+## How to watch
 
-<p align="center">
-  <img src="assets/yummyanime-genre.jpg" alt="YummyAnime genre catalog" width="720">
-</p>
+1. Open a title and choose **Watch**.
+2. Pick a dubbing, then an episode. The cursor already sits on the episode you stopped at.
+3. Enjoy. Watched episodes are marked on their own.
 
-## Installation
+Handy options under **Settings → YummyAnime**:
 
-Add the official stable URL in the Lampa extensions settings:
+- **Skip openings and endings** — automatically or with a button.
+- **Auto-play the next episode** — the next episode starts on its own.
+- **Marathon mode** — episodes run back to back without openings.
 
-`https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js`
+If a dubbing does not start, pick another one: there are usually several.
 
-Test version from `main`:
+## Which devices it works on
 
-`https://yummyanime.github.io/yummy-lampa-plugin/dist/index.js`
+| Device | How well |
+|---|---|
+| **Android TV and Google TV** — TVs of any brand running this system, and TV boxes | Best: everything works, including other video player apps |
+| **Smart TVs on webOS and Tizen** — LG and Samsung TVs | Almost everything; a few dubbings may be missing |
+| **Computer and phone** — in a browser at [lampa.mx](http://lampa.mx) | The essentials; handy for setting things up |
 
-Use the stable version for everyday use.
+## If your TV is slow
 
-## Sign in
+The extension has a **light mode**: no animations or extra pictures, everything opens faster. It usually turns on by itself. If menus still lag, turn it on yourself: **Settings → YummyAnime → Light mode → On**.
 
-Create a YummyAnime account at `https://en.yummyani.me/`. To sign in to the plugin, enter your YummyAnime login or email and password under `Settings → YummyAnime → Sign in to YummyAnime`.
+## If something goes wrong
 
-Signing in enables your profile, notifications, ratings, favorites, personal lists, and watch-progress sync. The password is not stored. The extension stores a Bearer token on the device and refreshes it automatically.
+1. Restart Lampa — that fixes most problems.
+2. Try another dubbing.
+3. Open **Settings → YummyAnime → Self-check**: it shows what exactly is not working.
+4. Tell us what you did, which TV or box you use, and add a photo of the screen:
+   - Discord, bugs and ideas forum: [discord.gg/y6XzsCwQKU](https://discord.gg/y6XzsCwQKU)
+   - Telegram support: [@YummyAnime_support](https://t.me/YummyAnime_support)
 
-## Main sections
+## For advanced users
 
-- **Catalog** — browse anime with sorting and filters for type, status, and year.
-- **Genres** — genre descriptions and separate genre catalogs.
-- **Search** — search by main and alternative titles.
-- **Collections** — themed YummyAnime collections.
-- **Top** — overall ranking, series, movies, and ONA.
-- **My Feed** — new episodes, translations, news, trailers, and related titles for anime from your lists and watch history. TV-friendly filters switch between event types without another API request.
-- **Watch History** — titles in progress and finished ones from local and YummyAnime watch history, newest first; finished titles are marked Watched.
-- **My Lists** — quick access to your library.
-- **Account** — profile, notifications, statistics, and synchronization in one dashboard card.
-- **Service indicator** — a compact focusable status control opens detailed YummyAnime availability history.
-
-Sections you do not use can be hidden in the extension settings.
-
-## Schedule
-
-The schedule opens on the current day and covers the previous week, the current week, and the next two weeks. Each release can show its episode number, local time, rating, and available dubbing or subtitle teams.
-
-Disabled sources are hidden. VK is enabled by default; the extension resolves supported VK wrapper and `video_ext` pages into a direct MP4/HLS stream. CVH is resolved into direct MP4 qualities and is enabled by default on Android, Android TV and LG WebOS, where playback has been verified; it remains opt-in on other platforms because the CVH API does not expose CORS access. Alloha stays disabled by default. The last successfully loaded schedule remains available during temporary API problems.
-
-## Ratings
-
-The extension can show ratings from YummyAnime, Kinopoisk, Shikimori, AniDB, MyAnimeList, and World-Art. Service logos keep the rating panel compact.
-
-Signed-in users can give a YummyAnime rating from 1 to 10 or remove it. Ratings and the YummyAnime button on standard Lampa cards can be disabled separately.
-
-## Lists
-
-Available lists are **Watching**, **Planned**, **Completed**, **Dropped**, **Postponed**, and **Favorite**.
-
-A title can have only one main status. **Favorite** is independent and can be enabled or disabled separately. List status can be changed from the title page.
-
-**My Lists** shows recently added titles and opens each full list. **Watch History** combines local history with YummyAnime watch progress. Automatic synchronization can be enabled in settings or started manually from the account page.
-
-## Playback and sources such as Alloha
-
-Lampa's internal player and external Android players need a direct video stream, usually HLS (`.m3u8`), DASH, MP4, or WebM. Most sources can provide one. Sources such as Alloha may instead return a protected web player (an iframe), which is a web page rather than a playable video link. Sending that page to Lampa, VLC, Kodi, or another media player results in an error or a black screen.
-
-For Alloha, the extension uses the following order:
-
-1. **YummyAnime resolver server** — converts the selected episode and dubbing into a direct HLS stream.
-2. **Lampac server** — tries to find a direct stream by the title's external IDs; matching is not guaranteed.
-3. **Alloha source web player** — an optional fallback, disabled by default. It opens the original web player inside Lampa without a companion app, so Lampa's timeline, precise progress tracking, and external-player handoff are unavailable.
-
-When both a direct resolver and the source web player are available, the extension asks whether to use the Lampa player or the Alloha web player. If neither option is configured, Alloha playback is blocked with an explanation instead of sending an iframe to an incompatible player. Other available sources remain usable and are placed higher in the dubbing list. Resolver and Lampac addresses, source visibility, the Alloha web-player fallback, and the preferred player are configured under `Settings → YummyAnime`.
-
-The optional YummyTV integration is shown only on Android TV and is disabled by default. It only opens the title in the separately installed YummyTV application, is not an Alloha resolver, and is not required for the extension.
-
-
-Moon iframe pages are resolved to HLS/MP4 on Android through Lampa's native request layer, which can send the required request headers. Browser and WebOS builds keep the original embedded player because browser CORS rules prevent the same direct resolution. Mikai catalog discovery is not bundled: its availability endpoint belongs to YummyTV and requires an application signature that must not be exposed in a JavaScript plugin.
-
-## Anime4K upscaling
-
-The [Anime4K plugin for Lampa](https://github.com/k1gs/lampa--anime4k-plugin) (`https://plugin.keggs.ru/lampa-anime4k.js`) can be installed next to this extension. It upscales the picture of Lampa's internal player on the GPU and does not touch playback itself: it draws over the video on its own canvas and only reads the video's position, so skipping openings, endings, recaps and previews, the countdown, the timeline marks, auto-next and marathon mode work as usual; while the extension seeks, Anime4K shows the original picture for a moment. It needs WebGL2 and leaves 1080p and larger sources as they are. It does not apply to external Android players or to embedded web players such as Alloha.
-
-## Additional information
-
-- Interface languages: Russian, English, and Ukrainian.
-- Playback depends on the available sources and their formats.
+- **Test version** with the newest changes, which may still have bugs. Install it instead of the stable one, not next to it: `https://yummyanime.github.io/yummy-lampa-plugin/dist/index.js`
+- Playback sources, a self-hosted resolver server, Lampac, a CORS proxy, Anime4K and every setting are described in the [technical documentation](docs/README.en.md).
+- What changed in each version: [CHANGELOG](CHANGELOG.md).
 
 Official plugin by YummyAnime
-
-<sub>[Русская версия](docs/README.ru.md)</sub>

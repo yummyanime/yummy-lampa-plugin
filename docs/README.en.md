@@ -4,15 +4,19 @@ The official YummyAnime plugin for Lampa, powered by the YummyAnime (Yani) API.
 
 Official website: [yummyani.me](https://yummyani.me)
 
-Screenshots for catalogs and the public README:
+This is the technical documentation. For installation and everyday use, see the [README](../README.md) ([Русский](README.ru.md), [Українська](README.uk.md)) or the [illustrated guide](https://yummyanime.github.io/yummy-lampa-plugin/guide/).
 
-![YummyAnime home dashboard](../assets/yummyanime-home.png)
+![YummyAnime home dashboard](../assets/yummyanime-home.webp)
 
-![YummyAnime title page](../assets/yummyanime-title.png)
+![YummyAnime title page](../assets/yummyanime-title.webp)
 
-![YummyAnime schedule](../assets/yummyanime-schedule.png)
+![Playback browser: source, dubbing and episode](../assets/yummyanime-watch.webp)
 
-![YummyAnime genre catalog](../assets/yummyanime-genre.jpg)
+![YummyAnime schedule](../assets/yummyanime-schedule.webp)
+
+![YummyAnime rows and the anime search button in Lampa's Anime section](../assets/yummyanime-lampa-anime.webp)
+
+![YummyAnime rating and button on a regular Lampa card](../assets/yummyanime-lampa-card.webp)
 
 ## MVP features
 
@@ -171,7 +175,9 @@ When watching, the voice menu is titled **Choose dubbing and source**. Each row 
 
 Moon pages are resolved directly only on Android, where Lampa's native request layer can supply the required Referer and Origin headers. WebOS and browser builds retain the embedded Moon player. Mikai discovery is not included because the YummyTV availability service requires a private application signature; embedding it in plugin JavaScript would expose that credential.
 
-## Playback and Alloha
+## Playback and sources such as Alloha
+
+Lampa's internal player and external Android players need a direct video stream, usually HLS (`.m3u8`), DASH, MP4, or WebM. Most sources can provide one. Sources such as Alloha may instead return a protected web player (an iframe), which is a web page rather than a playable video link. Sending that page to Lampa, VLC, Kodi, or another media player results in an error or a black screen.
 
 Direct HLS/DASH/MP4/WebM URLs can be played in Lampa or handed to an external Android player. Choose the behavior under `Settings → YummyAnime → Preferred player`.
 

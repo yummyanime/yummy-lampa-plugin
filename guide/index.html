@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Как установить расширение YummyAnime для Lampa и пользоваться им. Як встановити розширення YummyAnime для Lampa. How to install the YummyAnime extension for Lampa.">
+<title>YummyAnime для Lampa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE friendly how-to for ordinary viewers, three languages, no jargon
+   IDEA a TV screen and remote: installing is five screens with a focus ring walking along
+   PICTURE five small TV frames on a night band, focus moving from Lampa to the restart
+   COLOUR night #15131b band, white page, YummyAnime coral #ef6470 accent, green for "works"
+   TYPE Onest 800 titles + Onest text
+   LAYOUT language switch, title and promise over the TV row and the link; then short sections in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121117);--ink:light-dark(#17161c,#efedf3);--soft:light-dark(#5b5866,#a9a6b3);--line:light-dark(#e6e4ea,#2a2833);--panel:light-dark(#f6f5f8,#1b1a22);--night:#15131b;--coral:#ef6470;--good:light-dark(#1f8f5f,#4fd08f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--coral);text-underline-offset:3px}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:960px;margin:0 auto}
+.hero{background:var(--night);color:#f3f1f7}
+.langs{display:flex;gap:6px;margin-bottom:22px}
+.langs button{font:700 14px Onest,sans-serif;min-height:40px;min-width:52px;padding:8px 12px;border-radius:9px;border:1px solid #3a3645;background:transparent;color:#cfcbd8;cursor:pointer}
+.langs button[aria-pressed=true]{background:#fff;color:#15131b;border-color:#fff}
+.langs button:focus-visible,.btn:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.06;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:800}
+.lead{font-size:19px;max-width:58ch;color:#dcd9e3;margin:0 0 24px}
+.tvrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.tv{position:relative;background:#211f29;border:2px solid #2f2c39;border-radius:12px;padding:12px 12px 14px;min-height:140px;display:flex;flex-direction:column;gap:6px}
+.tv::after{content:"";position:absolute;left:38%;right:38%;bottom:-10px;height:6px;border-radius:0 0 6px 6px;background:#2f2c39}
+.tv .n{font-weight:800;font-size:13px;color:#8d8999}
+.tv .k{font-weight:700;font-size:17px;line-height:1.2}
+.tv .d{font-size:14px;color:#b9b5c4;line-height:1.4}
+.tv .bars{display:grid;gap:4px;margin-top:auto}
+.tv .bars i{display:block;height:7px;border-radius:4px;background:#34303f}
+.tv .bars i.f{background:var(--coral)}
+.tv.on{border-color:var(--coral);box-shadow:0 0 0 3px rgba(239,100,112,.25)}
+@media(prefers-reduced-motion:no-preference){.tv{transition:border-color .3s,box-shadow .3s}}
+.urlbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px;background:#211f29;border:1px solid #34303f;border-radius:12px;padding:12px 14px}
+.urlbox code{font-size:16px;overflow-wrap:anywhere;flex:1 1 260px;color:#fff}
+.btn{font:700 15px Onest,sans-serif;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--coral);color:#fff;cursor:pointer}
+section{max-width:960px;margin:0 auto}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px;max-width:66ch}
+ol,ul{margin:0 0 12px;padding-left:24px;max-width:68ch}
+li{margin:6px 0}
+.path{font-weight:700;white-space:nowrap}
+.tip{background:var(--panel);border-left:4px solid var(--coral);border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card b{display:block;font-size:18px;margin-bottom:4px}
+.card p{margin:0}
+.dev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dev .card .s{font-weight:700;color:var(--good)}
+.news{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel)}
+.news p{max-width:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ok{color:var(--soft);font-size:15px}
+.foot{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+.shot{margin:18px 0 6px;max-width:860px}
+.shot img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.help{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:8px}
+.links{list-style:none;padding:0;margin:0;flex:1 1 280px}
+.links li{margin:8px 0}
+.links a{font-weight:700}
+.qr{margin:0;display:flex;align-items:center;gap:14px;max-width:340px}
+.qrbox{flex:none;width:132px;height:132px;background:#fff;border-radius:10px;padding:6px}
+.qrbox svg{display:block;width:100%;height:100%}
+.qrbox:empty{display:none}
+.qr figcaption{font-size:14px;color:var(--soft)}
+[data-l]{display:none}
+html[data-lang=ru] [data-l=ru],html[data-lang=uk] [data-l=uk],html[data-lang=en] [data-l=en]{display:block}
+html[data-lang=ru] span[data-l=ru],html[data-lang=uk] span[data-l=uk],html[data-lang=en] span[data-l=en]{display:inline}
+@media(max-width:760px){.path{white-space:normal}.tvrow{grid-template-columns:repeat(2,minmax(0,1fr))}.tv:last-child{grid-column:1/-1}.grid,.dev{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<div class="langs" role="group" aria-label="Язык / Мова / Language">
+<button type="button" data-set="ru" aria-pressed="true">RU</button>
+<button type="button" data-set="uk" aria-pressed="false">UK</button>
+<button type="button" data-set="en" aria-pressed="false">EN</button>
+</div>
+
+<div data-l="ru">
+<h1>YummyAnime на телевизоре через Lampa</h1>
+<p class="lead">Каталог, расписание, ваши списки и история просмотра YummyAnime прямо на ТВ, всё управляется пультом. Ставится один раз, дальше обновляется само.</p>
+</div>
+<div data-l="uk">
+<h1>YummyAnime на телевізорі через Lampa</h1>
+<p class="lead">Каталог, розклад, ваші списки та історія перегляду YummyAnime просто на ТВ, усе керується пультом. Встановлюється один раз, далі оновлюється само.</p>
+</div>
+<div data-l="en">
+<h1>YummyAnime on your TV with Lampa</h1>
+<p class="lead">The YummyAnime catalogue, schedule, your lists and watch history right on the TV, all with the remote. Install it once and it keeps itself up to date.</p>
+</div>
+
+<div class="tvrow" id="tvrow">
+<div class="tv on"><span class="n">1</span><span class="k" data-l="ru">Lampa</span><span class="k" data-l="uk">Lampa</span><span class="k" data-l="en">Lampa</span><span class="d" data-l="ru">Откройте приложение</span><span class="d" data-l="uk">Відкрийте застосунок</span><span class="d" data-l="en">Open the app</span><span class="bars"><i class="f"></i><i></i><i></i><i></i></span></div>
+<div class="tv"><span class="n">2</span><span class="k" data-l="ru">Настройки</span><span class="k" data-l="uk">Налаштування</span><span class="k" data-l="en">Settings</span><span class="d" data-l="ru">Значок шестерёнки</span><span class="d" data-l="uk">Значок шестерні</span><span class="d" data-l="en">The gear icon</span><span class="bars"><i></i><i class="f"></i><i></i><i></i></span></div>
+<div class="tv"><span class="n">3</span><span class="k" data-l="ru">Расширения</span><span class="k" data-l="uk">Розширення</span><span class="k" data-l="en">Extensions</span><span class="d" data-l="ru">«Добавить плагин»</span><span class="d" data-l="uk">«Додати плагін»</span><span class="d" data-l="en">“Add plugin”</span><span class="bars"><i></i><i></i><i class="f"></i><i></i></span></div>
+<div class="tv"><span class="n">4</span><span class="k" data-l="ru">Ссылка</span><span class="k" data-l="uk">Посилання</span><span class="k" data-l="en">Link</span><span class="d" data-l="ru">Вставьте адрес ниже</span><span class="d" data-l="uk">Вставте адресу нижче</span><span class="d" data-l="en">Paste the address below</span><span class="bars"><i></i><i></i><i></i><i class="f"></i></span></div>
+<div class="tv"><span class="n">5</span><span class="k" data-l="ru">Готово</span><span class="k" data-l="uk">Готово</span><span class="k" data-l="en">Done</span><span class="d" data-l="ru">Перезапустите Lampa</span><span class="d" data-l="uk">Перезапустіть Lampa</span><span class="d" data-l="en">Restart Lampa</span><span class="bars"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+</div>
+
+<div class="urlbox">
+<code id="link">https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js</code>
+<button class="btn" type="button" data-copy="link"><span data-l="ru">Скопировать</span><span data-l="uk">Скопіювати</span><span data-l="en">Copy</span></button>
+</div>
+</div>
+</header>
+
+<!-- ============ RU ============ -->
+<div data-l="ru">
+<section class="band">
+<h2>Как установить</h2>
+<ol>
+<li>Откройте Lampa на телевизоре или приставке.</li>
+<li>Зайдите в <span class="path">Настройки → Расширения</span> и нажмите <b>«Добавить плагин»</b>.</li>
+<li>Введите ссылку: <b>https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js</b></li>
+<li>Перезапустите Lampa. В меню слева появится пункт <b>YummyAnime</b>.</li>
+</ol>
+<div class="tip"><b>Длинную ссылку неудобно набирать пультом.</b> Проще подключить к приставке клавиатуру или мышь, либо добавить расширение в Lampa на телефоне: если телевизор и телефон вошли в один аккаунт Lampa, расширение появится и на ТВ.</div>
+<p>Обновлять ничего не нужно: новая версия подхватится сама после перезапуска Lampa.</p>
+</section>
+
+<section class="band">
+<h2>Войдите в аккаунт, чтобы всё сохранялось</h2>
+<p>Смотреть можно и без аккаунта. Но если войти, расширение запомнит ваши списки, оценки и место, где вы остановились, и они будут одинаковыми на сайте, телефоне и телевизоре.</p>
+<p>Как войти: <span class="path">Настройки → YummyAnime → Войти в YummyAnime</span>, затем ваш логин или почта и пароль от сайта YummyAnime. Нет аккаунта? Зарегистрируйтесь на <a href="https://ru.yummyani.me/">ru.yummyani.me</a>.</p>
+<div class="tip">Если при входе появилось сообщение о капче — подождите несколько минут и попробуйте снова. Lampa не умеет показывать капчу, а сайт иногда её просит.</div>
+</section>
+
+<section class="band">
+<h2>Что можно делать</h2>
+<div class="grid">
+<div class="card"><b>Искать и выбирать</b><p>Каталог с фильтрами, лучшие тайтлы, жанры, подборки и поиск по любому названию.</p></div>
+<div class="card"><b>Следить за выходом серий</b><p>Расписание с местным временем выхода и уведомления о новых сериях любимых тайтлов.</p></div>
+<div class="card"><b>Вести свои списки</b><p>«Смотрю», «В планах», «Просмотрено» и другие, а ещё оценки от 1 до 10.</p></div>
+<div class="card"><b>Продолжать с того же места</b><p>История просмотра помнит серию и минуту, на которой вы остановились.</p></div>
+</div>
+<p style="margin-top:14px">YummyAnime появляется и в самой Lampa: на главном экране есть «Продолжить просмотр» и «Новые серии», а на обычных карточках аниме — оценка YummyAnime и кнопка, которая открывает тайтл. Всё это можно выключить в настройках.</p>
+<figure class="shot"><img src="../assets/yummyanime-lampa-anime.webp" alt="Каналы YummyAnime в разделе «Аниме» Lampa" loading="lazy" width="1280" height="720"></figure>
+</section>
+
+<section class="band">
+<h2>Как смотреть</h2>
+<ol>
+<li>Откройте тайтл и нажмите <b>«Смотреть»</b>.</li>
+<li>Выберите озвучку, затем серию. Курсор сам встанет на серию, на которой вы остановились.</li>
+<li>Смотрите. Просмотренные серии отмечаются сами.</li>
+</ol>
+<figure class="shot"><img src="../assets/yummyanime-watch.webp" alt="Выбор источника, озвучки и серии" loading="lazy" width="1280" height="720"></figure>
+<p>Полезное в настройках <span class="path">YummyAnime</span>:</p>
+<ul>
+<li><b>Пропуск опенинга и эндинга</b> — заставки пропускаются сами или по кнопке.</li>
+<li><b>Автопереход к следующей серии</b> — следующая серия включается сама.</li>
+<li><b>Режим марафона</b> — серии идут подряд без заставок, как сериальный вечер.</li>
+</ul>
+<p>Если какая-то озвучка не запускается, выберите другую: их обычно несколько.</p>
+</section>
+
+<section class="band">
+<h2>На каких устройствах работает</h2>
+<div class="dev">
+<div class="card"><b>Android TV и Google TV</b><p><span class="s">Лучше всего.</span> Телевизоры любых марок с этой системой и ТВ-приставки: работает всё, можно смотреть и во внешнем плеере.</p></div>
+<div class="card"><b>Smart TV на webOS и Tizen</b><p><span class="s">Почти всё.</span> Это телевизоры LG и Samsung; отдельные озвучки могут быть недоступны.</p></div>
+<div class="card"><b>Компьютер и телефон</b><p><span class="s">Основное.</span> Удобно, чтобы всё настроить.</p></div>
+</div>
+</section>
+
+<section class="band">
+<h2>Если телевизор слабый</h2>
+<p>В расширении есть <b>лёгкий режим</b>: без анимации и лишних картинок, всё открывается быстрее. Обычно он включается сам. Если меню всё равно тормозит, включите его вручную: <span class="path">Настройки → YummyAnime → Лёгкий режим → Включён</span>.</p>
+</section>
+
+<section class="band">
+<h2>Если что-то не так</h2>
+<ol>
+<li>Перезапустите Lampa — это решает большинство проблем.</li>
+<li>Попробуйте другую озвучку.</li>
+<li>Откройте <span class="path">Настройки → YummyAnime → Самопроверка</span>: она покажет, что именно не работает.</li>
+<li>Напишите нам, что делали и на каком телевизоре или приставке, и приложите фото экрана.</li>
+</ol>
+<div class="help">
+<ul class="links">
+<li><a href="https://discord.gg/y6XzsCwQKU">Discord, форум ошибок и идей: discord.gg/y6XzsCwQKU</a></li>
+<li><a href="https://t.me/YummyAnime_support">Поддержка в Telegram: @YummyAnime_support</a></li>
+</ul>
+<figure class="qr"><div class="qrbox" data-qr="https://t.me/YummyAnime_support"></div><figcaption>Наведите камеру телефона, чтобы открыть поддержку в Telegram</figcaption></figure>
+</div>
+</section>
+
+</div>
+
+<!-- ============ UK ============ -->
+<div data-l="uk">
+<section class="band">
+<h2>Як встановити</h2>
+<ol>
+<li>Відкрийте Lampa на телевізорі або приставці.</li>
+<li>Перейдіть у <span class="path">Налаштування → Розширення</span> і натисніть <b>«Додати плагін»</b>.</li>
+<li>Введіть посилання: <b>https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js</b></li>
+<li>Перезапустіть Lampa. У меню ліворуч з'явиться пункт <b>YummyAnime</b>.</li>
+</ol>
+<div class="tip"><b>Довге посилання незручно набирати пультом.</b> Простіше під'єднати до приставки клавіатуру чи мишу або додати розширення в Lampa на телефоні: якщо телевізор і телефон увійшли в один акаунт Lampa, розширення з'явиться і на ТВ.</div>
+<p>Оновлювати нічого не потрібно: нова версія підтягнеться сама після перезапуску Lampa.</p>
+</section>
+
+<section class="band">
+<h2>Увійдіть в акаунт, щоб усе зберігалося</h2>
+<p>Дивитися можна і без акаунта. Але якщо увійти, розширення запам'ятає ваші списки, оцінки та місце, де ви зупинилися, і вони будуть однаковими на сайті, телефоні й телевізорі.</p>
+<p>Як увійти: <span class="path">Налаштування → YummyAnime → Увійти до YummyAnime</span>, далі ваш логін або пошта і пароль від сайту YummyAnime. Немає акаунта? Зареєструйтеся на <a href="https://en.yummyani.me/">en.yummyani.me</a>.</p>
+<div class="tip">Якщо під час входу з'явилося повідомлення про капчу — зачекайте кілька хвилин і спробуйте знову. Lampa не вміє показувати капчу, а сайт іноді її просить.</div>
+</section>
+
+<section class="band">
+<h2>Що можна робити</h2>
+<div class="grid">
+<div class="card"><b>Шукати й обирати</b><p>Каталог із фільтрами, найкращі тайтли, жанри, добірки та пошук за будь-якою назвою.</p></div>
+<div class="card"><b>Стежити за виходом серій</b><p>Розклад із місцевим часом виходу та сповіщення про нові серії улюблених тайтлів.</p></div>
+<div class="card"><b>Вести свої списки</b><p>«Переглядаю», «У планах», «Переглянуто» та інші, а ще оцінки від 1 до 10.</p></div>
+<div class="card"><b>Продовжувати з того ж місця</b><p>Історія перегляду пам'ятає серію і хвилину, на якій ви зупинилися.</p></div>
+</div>
+<p style="margin-top:14px">YummyAnime з'являється і в самій Lampa: на головному екрані є «Продовжити перегляд» і «Нові серії», а на звичайних картках аніме — оцінка YummyAnime і кнопка, що відкриває тайтл. Усе це можна вимкнути в налаштуваннях.</p>
+<figure class="shot"><img src="../assets/yummyanime-lampa-anime.webp" alt="Канали YummyAnime у розділі «Аніме» Lampa" loading="lazy" width="1280" height="720"></figure>
+<div class="tip">З українською мовою розширення пропонує українські озвучення там, де вони є.</div>
+</section>
+
+<section class="band">
+<h2>Як дивитися</h2>
+<ol>
+<li>Відкрийте тайтл і натисніть <b>«Дивитися»</b>.</li>
+<li>Оберіть озвучення, потім серію. Курсор сам стане на серію, де ви зупинилися.</li>
+<li>Дивіться. Переглянуті серії позначаються самі.</li>
+</ol>
+<figure class="shot"><img src="../assets/yummyanime-watch.webp" alt="Вибір джерела, озвучення та серії" loading="lazy" width="1280" height="720"></figure>
+<p>Корисне в налаштуваннях <span class="path">YummyAnime</span>:</p>
+<ul>
+<li><b>Пропуск опенінга та ендінга</b> — заставки пропускаються самі або за кнопкою.</li>
+<li><b>Автоперехід до наступної серії</b> — наступна серія вмикається сама.</li>
+<li><b>Режим марафону</b> — серії йдуть поспіль без заставок.</li>
+</ul>
+<p>Якщо якесь озвучення не запускається, оберіть інше: зазвичай їх кілька.</p>
+</section>
+
+<section class="band">
+<h2>На яких пристроях працює</h2>
+<div class="dev">
+<div class="card"><b>Android TV і Google TV</b><p><span class="s">Найкраще.</span> Телевізори будь-яких марок із цією системою та ТВ-приставки: працює все, можна дивитися і в зовнішньому плеєрі.</p></div>
+<div class="card"><b>Smart TV на webOS і Tizen</b><p><span class="s">Майже все.</span> Це телевізори LG і Samsung; окремі озвучення можуть бути недоступні.</p></div>
+<div class="card"><b>Комп'ютер і телефон</b><p><span class="s">Основне.</span> Зручно, щоб усе налаштувати.</p></div>
+</div>
+</section>
+
+<section class="band">
+<h2>Якщо телевізор слабкий</h2>
+<p>У розширенні є <b>легкий режим</b>: без анімації та зайвих картинок, усе відкривається швидше. Зазвичай він вмикається сам. Якщо меню все одно гальмує, увімкніть його вручну: <span class="path">Налаштування → YummyAnime → Легкий режим → Увімкнено</span>.</p>
+</section>
+
+<section class="band">
+<h2>Якщо щось не так</h2>
+<ol>
+<li>Перезапустіть Lampa — це розв'язує більшість проблем.</li>
+<li>Спробуйте інше озвучення.</li>
+<li>Відкрийте <span class="path">Налаштування → YummyAnime → Самоперевірка</span>: вона покаже, що саме не працює.</li>
+<li>Напишіть нам, що робили і на якому телевізорі чи приставці, і додайте фото екрана.</li>
+</ol>
+<div class="help">
+<ul class="links">
+<li><a href="https://discord.gg/y6XzsCwQKU">Discord, форум помилок та ідей: discord.gg/y6XzsCwQKU</a></li>
+<li><a href="https://t.me/YummyAnime_support">Підтримка в Telegram: @YummyAnime_support</a></li>
+</ul>
+<figure class="qr"><div class="qrbox" data-qr="https://t.me/YummyAnime_support"></div><figcaption>Наведіть камеру телефона, щоб відкрити підтримку в Telegram</figcaption></figure>
+</div>
+</section>
+
+</div>
+
+<!-- ============ EN ============ -->
+<div data-l="en">
+<section class="band">
+<h2>How to install</h2>
+<ol>
+<li>Open Lampa on your TV or TV box.</li>
+<li>Go to <span class="path">Settings → Extensions</span> and choose <b>“Add plugin”</b>.</li>
+<li>Enter the link: <b>https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js</b></li>
+<li>Restart Lampa. <b>YummyAnime</b> appears in the menu on the left.</li>
+</ol>
+<div class="tip"><b>A long link is awkward to type with a remote.</b> It is easier to plug a keyboard or mouse into the TV box, or to add the extension in Lampa on your phone: if the TV and the phone are signed in to the same Lampa account, the extension shows up on the TV too.</div>
+<p>There is nothing to update by hand: a new version is picked up when Lampa restarts.</p>
+</section>
+
+<section class="band">
+<h2>Sign in to keep everything</h2>
+<p>You can watch without an account. Signing in lets the extension remember your lists, ratings and where you stopped, the same on the website, your phone and your TV.</p>
+<p>To sign in: <span class="path">Settings → YummyAnime → Sign in to YummyAnime</span>, then your YummyAnime login or email and password. No account yet? Register at <a href="https://en.yummyani.me/">en.yummyani.me</a>.</p>
+<div class="tip">If a message about a captcha appears, wait a few minutes and try again. Lampa cannot show captchas, and the website sometimes asks for one.</div>
+</section>
+
+<section class="band">
+<h2>What you can do</h2>
+<div class="grid">
+<div class="card"><b>Find something to watch</b><p>A catalogue with filters, top titles, genres, collections and search by any title.</p></div>
+<div class="card"><b>Follow new episodes</b><p>A schedule in your local time and notifications when your titles get new episodes.</p></div>
+<div class="card"><b>Keep your lists</b><p>Watching, Planned, Completed and more, plus ratings from 1 to 10.</p></div>
+<div class="card"><b>Pick up where you left off</b><p>Watch history remembers the episode and the minute you stopped at.</p></div>
+</div>
+<p style="margin-top:14px">YummyAnime also shows up in Lampa itself: the main screen gets Continue Watching and New episodes, and regular anime cards get the YummyAnime rating and a button that opens the title. Each of these can be turned off in the settings.</p>
+<figure class="shot"><img src="../assets/yummyanime-lampa-anime.webp" alt="YummyAnime rows in Lampa's Anime section" loading="lazy" width="1280" height="720"></figure>
+</section>
+
+<section class="band">
+<h2>How to watch</h2>
+<ol>
+<li>Open a title and choose <b>Watch</b>.</li>
+<li>Pick a dubbing, then an episode. The cursor already sits on the episode you stopped at.</li>
+<li>Enjoy. Watched episodes are marked on their own.</li>
+</ol>
+<figure class="shot"><img src="../assets/yummyanime-watch.webp" alt="Choosing a source, a dubbing and an episode" loading="lazy" width="1280" height="720"></figure>
+<p>Handy options under <span class="path">YummyAnime</span> settings:</p>
+<ul>
+<li><b>Skip openings and endings</b> — automatically or with a button.</li>
+<li><b>Auto-play the next episode</b> — the next episode starts on its own.</li>
+<li><b>Marathon mode</b> — episodes run back to back without openings.</li>
+</ul>
+<p>If a dubbing does not start, pick another one: there are usually several.</p>
+</section>
+
+<section class="band">
+<h2>Which devices it works on</h2>
+<div class="dev">
+<div class="card"><b>Android TV and Google TV</b><p><span class="s">Best.</span> TVs of any brand running this system and TV boxes: everything works, including other video player apps.</p></div>
+<div class="card"><b>Smart TVs on webOS and Tizen</b><p><span class="s">Almost everything.</span> These are LG and Samsung TVs; a few dubbings may be missing.</p></div>
+<div class="card"><b>Computer and phone</b><p><span class="s">The essentials.</span> Handy for setting things up.</p></div>
+</div>
+</section>
+
+<section class="band">
+<h2>If your TV is slow</h2>
+<p>The extension has a <b>light mode</b>: no animations or extra pictures, everything opens faster. It usually turns on by itself. If menus still lag, turn it on yourself: <span class="path">Settings → YummyAnime → Light mode → On</span>.</p>
+</section>
+
+<section class="band">
+<h2>If something goes wrong</h2>
+<ol>
+<li>Restart Lampa — that fixes most problems.</li>
+<li>Try another dubbing.</li>
+<li>Open <span class="path">Settings → YummyAnime → Self-check</span>: it shows what exactly is not working.</li>
+<li>Tell us what you did, which TV or box you use, and add a photo of the screen.</li>
+</ol>
+<div class="help">
+<ul class="links">
+<li><a href="https://discord.gg/y6XzsCwQKU">Discord, bugs and ideas forum: discord.gg/y6XzsCwQKU</a></li>
+<li><a href="https://t.me/YummyAnime_support">Telegram support: @YummyAnime_support</a></li>
+</ul>
+<figure class="qr"><div class="qrbox" data-qr="https://t.me/YummyAnime_support"></div><figcaption>Point your phone camera here to open Telegram support</figcaption></figure>
+</div>
+</section>
+
+</div>
+
+<footer class="band foot">
+<div class="wrap"><span data-l="ru">Памятка по расширению YummyAnime для Lampa.</span><span data-l="uk">Пам'ятка з розширення YummyAnime для Lampa.</span><span data-l="en">YummyAnime for Lampa guide.</span></div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+document.querySelectorAll('[data-qr]').forEach((box)=>{
+  try{const q=qrcode(0,'M');q.addData(box.dataset.qr);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+  catch(e){box.remove()}
+});
+const root=document.documentElement;
+const langs=['ru','uk','en'];
+const setLang=(l)=>{
+  if(!langs.includes(l))l='ru';
+  root.dataset.lang=l;root.lang=l;
+  document.querySelectorAll('[data-set]').forEach((b)=>b.setAttribute('aria-pressed',String(b.dataset.set===l)));
+};
+const fromHash=()=>setLang((location.hash||'').slice(1)||((navigator.language||'').slice(0,2)==='uk'?'uk':(navigator.language||'').slice(0,2)==='en'?'en':'ru'));
+document.querySelectorAll('[data-set]').forEach((b)=>b.addEventListener('click',()=>{location.hash=b.dataset.set;setLang(b.dataset.set)}));
+addEventListener('hashchange',fromHash);
+fromHash();
+const label={ru:'Скопировано',uk:'Скопійовано',en:'Copied'};
+document.querySelectorAll('[data-copy]').forEach((b)=>{
+  b.addEventListener('click',async()=>{
+    const el=document.getElementById(b.dataset.copy);
+    const text=el?el.innerText.trim():'';
+    const note=b.parentElement.querySelector('.ok');
+    const done=label[root.dataset.lang]||label.ru;
+    try{await navigator.clipboard.writeText(text);if(note){note.textContent=done;setTimeout(()=>{note.textContent=''},2500)}else{const old=b.innerHTML;b.textContent=done;setTimeout(()=>{b.innerHTML=old},2000)}}
+    catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);if(note)note.textContent='Ctrl+C'}
+  });
+});
+const tvs=[...document.querySelectorAll('#tvrow .tv')];
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&tvs.length){let i=0;const step=()=>{tvs.forEach((t,k)=>t.classList.toggle('on',k===i));i=(i+1)%tvs.length};step();setInterval(step,1600)}
+}
+</script>
+</body>
+</html>
