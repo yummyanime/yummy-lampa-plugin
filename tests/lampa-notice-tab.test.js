@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-// 0.64.0: a "YummyAnime" tab in Lampa's own notifications panel.
+// 0.63.3: a "YummyAnime" tab in Lampa's own notifications panel.
 
 const classes = {};
 const noticeListeners = {};

@@ -43,7 +43,7 @@ assert.match(settingsSource, /function settingsSectionParam\(name, label, tone, 
     'settings section headers must share one non-interactive decorator');
 assert.match(settingsSource, /name: 'yani_settings_entry_guard', type: 'button'[\s\S]{0,240}onChange: function \(\) \{ return false; \}/,
     'the first focus target must absorb repeated OK presses without opening another screen');
-// 0.65.0: the menu keeps the account and a few everyday options; the rest is a page of its own.
+// 0.63.5: the menu keeps the account and a few everyday options; the rest is a page of its own.
 assert.match(settingsSource, /name: 'yani_open_options', type: 'button'/);
 assert.match(settingsSource, /Lampa\.Settings\.create\('yani_options', \{onBack:/);
 assert.ok(settingsSource.indexOf("name: 'yani_auto_next'") < settingsSource.indexOf("name: 'yani_open_options'"));

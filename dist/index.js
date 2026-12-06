@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.0',
-        build: {hash: '4e8c9409c7', date: '2026-12-07', type: 'test'},
+        version: '0.63.5',
+        build: {hash: '0a5923db2b', date: '2026-12-07', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1790,7 +1790,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.anime_search_button = 'Кнопка «Пошук аніме» в Lampa';
     messages.uk.anime_search_button_description = 'Показувати в шапці розділу «Аніме» кнопку пошуку по YummyAnime';
 
-    // 0.64.0: a YummyAnime tab in Lampa's notifications panel.
+    // 0.63.3: a YummyAnime tab in Lampa's notifications panel.
     messages.ru.lampa_notice_tab = 'Вкладка в уведомлениях Lampa';
     messages.ru.lampa_notice_tab_description = 'Показывать уведомления YummyAnime во вкладке рядом с «Lampa» и «CUB» в колокольчике Lampa (нужен вход в аккаунт)';
     messages.ru.lampa_notice_empty = 'Уведомлений YummyAnime пока нет';
@@ -1804,7 +1804,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.lampa_notice_empty = 'Сповіщень YummyAnime поки немає';
     messages.uk.lampa_notice_sign_in = 'Увійдіть в акаунт YummyAnime в налаштуваннях, щоб бачити тут сповіщення';
 
-    // 0.65.0: the options live on a page of their own.
+    // 0.63.5: the options live on a page of their own.
     messages.ru.options_page_title = 'Настройки YummyAnime';
     messages.ru.options_open = 'Все настройки YummyAnime';
     messages.ru.options_open_description = 'Внешний вид, воспроизведение, источники озвучки, интеграция с Lampa, главная и диагностика';

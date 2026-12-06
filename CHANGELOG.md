@@ -9,19 +9,19 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
-## [0.65.0] - 2026-12-07
+## [0.63.5] - 2026-12-07
 
 ### Changed
 
 - The extension's settings menu keeps the account and a few everyday options, the rest moved to a separate All YummyAnime settings page opened from it (no setting is reset)
 
-## [0.64.1] - 2026-12-07
+## [0.63.4] - 2026-12-07
 
 ### Changed
 
 - The notifications screen follows the YummyAnime site: one block, plain tiles, a coral stripe on unread entries, no gradients or glows
 
-## [0.64.0] - 2026-12-07
+## [0.63.3] - 2026-12-07
 
 ### Added
 
