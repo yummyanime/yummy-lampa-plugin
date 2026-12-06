@@ -453,6 +453,7 @@
             Lampa.Component.add('yani_policy', UsagePolicy);
             Lampa.Component.add('yani_trailers', TrailerList);
             Lampa.Component.add('yani_account', Account);
+            Lampa.Component.add('yani_settings', SettingsPageComponent);
             Lampa.Component.add('yani_user_lists', UserLists);
             Lampa.Component.add('yani_account_list', AccountList);
             Lampa.Component.add('yani_notifications', Notifications);
@@ -2205,6 +2206,15 @@
     var openSettingsLogin = settingsSection.openSettingsLogin;
     var openAccountLogin = settingsSection.openAccountLogin;
     var logoutFromAccount = settingsSection.logoutFromAccount;
+
+    // The options page: the extension's settings as a screen of their own.
+    var settingsPage = LampaYaniSettingsPage.create({
+        t: t,
+        entries: settingsSection.pageEntries,
+        goBack: goBack,
+        setPageOpen: settingsSection.setPageOpen
+    });
+    var SettingsPageComponent = settingsPage.Component;
 
     var inputActive = false;
     function showYummyInput(params, callback) {

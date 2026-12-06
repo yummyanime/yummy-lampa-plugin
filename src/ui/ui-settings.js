@@ -56,9 +56,35 @@
             });
         }
 
+        // Every parameter of the options page, in the order it was registered. The
+        // page (src/screens/ui-settings-page.js) draws them as its own screen; Lampa's
+        // settings list keeps only the essentials.
+        var registry = [];
+        var pageOpen = false;
+
+        function addParam(definition) {
+            registry.push(definition);
+            Lampa.SettingsApi.addParam(definition);
+        }
+
+        function pageEntries() {
+            return registry.filter(function (definition) { return definition.component === 'yani_options'; });
+        }
+
+        function setPageOpen(value) { pageOpen = Boolean(value); }
+
+        // Dialogs opened by a setting return to whichever screen they came from.
+        function backToSettings() {
+            Lampa.Controller.toggle(pageOpen ? 'content' : 'settings');
+        }
+
         function openOptionsPage() {
-            if (!Lampa.Settings || !Lampa.Settings.create) return;
-            Lampa.Settings.create('yani_options', {onBack: function () { Lampa.Settings.create('yani'); }});
+            if (!Lampa.Activity || !Lampa.Activity.push) return;
+            Lampa.Activity.push({
+                url: 'yani/settings',
+                title: 'YummyAnime · ' + t('options_page_title'),
+                component: 'yani_settings'
+            });
         }
 
         function addSettings() {
@@ -75,7 +101,7 @@
 
             // Keep the first focus target deliberately inert. Some TV remotes
             // emit several OK presses and would otherwise open sign-in at once.
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani',
                 param: {name: 'yani_settings_entry_guard', type: 'button'},
                 field: {name: t('settings_entry_guard'), description: t('settings_entry_guard_description')},
@@ -83,7 +109,7 @@
                 onChange: function () { return false; }
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_account_title', t('settings_account_section'), 'account', true, '', 'yani'));
+            addParam(settingsSectionParam('yani_account_title', t('settings_account_section'), 'account', true, '', 'yani'));
 
             // Keep this row stable: the account page reads the token on every render,
             // so sign-in and sign-out never leave stale conditional settings behind.
@@ -96,39 +122,39 @@
                 },
                 onChange: openSettingsLogin
             };
-            Lampa.SettingsApi.addParam(authSettingsParamDefinition);
-            Lampa.SettingsApi.addParam({
+            addParam(authSettingsParamDefinition);
+            addParam({
                 component: 'yani',
                 param: {name: 'yani_auto_sync_progress', type: 'trigger', default: true},
                 field: {name: t('auto_sync_progress'), description: t('auto_sync_progress_description')}
             });
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_sync_title', t('settings_sync_section'), 'account', true));
-            Lampa.SettingsApi.addParam({
+            addParam(settingsSectionParam('yani_sync_title', t('settings_sync_section'), 'account', true));
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampa_timeline_import', type: 'trigger', default: true},
                 field: {name: t('lampa_timeline_import'), description: t('lampa_timeline_import_description')}
             });
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_auto_manage_lists', type: 'trigger', default: false},
                 field: {name: t('auto_manage_lists'), description: t('auto_manage_lists_description')}
             });
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_live_notifications', type: 'trigger', default: true},
                 field: {name: t('live_notifications'), description: t('live_notifications_description')},
                 onChange: function () { if (window.LampaYaniRealtime) LampaYaniRealtime.check(); }
             });
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_after_watch_prompts', type: 'trigger', default: true},
                 field: {name: t('after_watch_setting'), description: t('after_watch_setting_description')}
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_quick_title', t('settings_quick_section'), 'interface', false, '', 'yani'));
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_interface_title', t('settings_interface_section'), 'interface'));
+            addParam(settingsSectionParam('yani_quick_title', t('settings_quick_section'), 'interface', false, '', 'yani'));
+            addParam(settingsSectionParam('yani_interface_title', t('settings_interface_section'), 'interface'));
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani',
                 param: {name: 'yani_language', type: 'select', values: {ru: 'Русский', uk: 'Українська', en: 'English'}, default: 'ru'},
                 field: {name: t('language_name'), description: t('language_description')},
@@ -139,17 +165,17 @@
                 }
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_episode_flags', type: 'trigger', default: true},
                 field: {name: t('episode_flags'), description: t('episode_flags_description')}
             });
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_translation_team_badges', type: 'trigger', default: true},
                 field: {name: t('translation_team_badges'), description: t('translation_team_badges_description')}
             });
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {
                     name: 'yani_playback_density',
@@ -160,20 +186,20 @@
                 field: {name: t('playback_density'), description: t('playback_density_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_rating_colors', type: 'trigger', default: true},
                 field: {name: t('rating_colors'), description: t('rating_colors_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_hide_spoilers', type: 'trigger', default: true},
                 field: {name: t('hide_spoilers'), description: t('hide_spoilers_description')}
             });
 
             // Weak TV boxes: no blur, animation, artwork or episode previews.
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {
                     name: 'yani_light_mode',
@@ -187,11 +213,11 @@
                 }
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_playback_title', t('settings_playback_section'), 'playback'));
+            addParam(settingsSectionParam('yani_playback_title', t('settings_playback_section'), 'playback'));
 
             if (externalPlayerAvailable()) {
                 var webOsTarget = isWebOsPlatform();
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani',
                     param: {
                         name: 'yani_playback_target',
@@ -210,7 +236,7 @@
                 });
             } else {
                 if (Lampa.Storage) Lampa.Storage.set('yani_playback_target', 'internal');
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani',
                     param: {name: 'yani_playback_target_locked', type: 'button'},
                     field: {
@@ -223,7 +249,7 @@
                 });
             }
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani',
                 param: {
                     name: 'yani_aniskip',
@@ -234,7 +260,7 @@
                 field: {name: t('aniskip'), description: t('aniskip_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {
                     name: 'yani_skip_trust',
@@ -245,7 +271,7 @@
                 field: {name: t('skip_trust'), description: t('skip_trust_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_skip_extras', type: 'trigger', default: true},
                 field: {name: t('skip_extras'), description: t('skip_extras_description')}
@@ -254,53 +280,53 @@
             // Openings and endings wait on their own delays, counting down on
             // the skip button.
             [['yani_skip_op_delay', 'skip_op_delay'], ['yani_skip_ed_delay', 'skip_ed_delay']].forEach(function (pair) {
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: pair[0], type: 'select', values: skipDelayValues(), default: '0'},
                     field: {name: t(pair[1]), description: t('skip_delay_description')}
                 });
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_skip_marks', type: 'trigger', default: true},
                 field: {name: t('skip_marks'), description: t('skip_marks_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_skip_diagnostics', type: 'button'},
                 field: {name: t('skip_diagnostics'), description: t('skip_diagnostics_description')},
                 onChange: showSkipDiagnostics
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani',
                 param: {name: 'yani_auto_next', type: 'trigger', default: false},
                 field: {name: t('auto_next'), description: t('auto_next_description')}
             });
 
             // The rest of the options live on a page of their own.
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani',
                 param: {name: 'yani_open_options', type: 'button'},
                 field: {name: t('options_open'), description: t('options_open_description')},
                 onChange: openOptionsPage
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_marathon', type: 'trigger', default: false},
                 field: {name: t('marathon'), description: t('marathon_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_add_to_lampa_history', type: 'trigger', default: true},
                 field: {name: t('add_to_lampa_history'), description: t('add_to_lampa_history_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_clear_playback_history', type: 'button'},
                 field: {name: t('clear_history'), description: t('clear_history_description')},
@@ -310,12 +336,12 @@
                 }
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_display_sources_title', t('display_sources'), 'sources', false, t('display_sources_description')));
+            addParam(settingsSectionParam('yani_display_sources_title', t('display_sources'), 'sources', false, t('display_sources_description')));
             PLAYBACK_SOURCE_IDS.forEach(function (sourceId) {
                 var label = playbackSourceLabel(sourceId);
                 var storageKey = 'yani_source_' + sourceId;
                 var experimental = EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) >= 0;
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled(sourceId)},
                     field: {
@@ -331,10 +357,10 @@
                 });
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_playback_services_title', t('settings_integrations_section'), 'integrations'));
+            addParam(settingsSectionParam('yani_playback_services_title', t('settings_integrations_section'), 'integrations'));
 
             if (isAndroidTvPlatform()) {
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: 'yani_yummytv_enabled', type: 'trigger', default: false},
                     field: {name: t('yummytv_integration'), description: t('yummytv_integration_description')}
@@ -342,7 +368,7 @@
             }
 
             var resolverUrl = window.LampaYaniResolver ? LampaYaniResolver.baseUrl() : '';
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_resolver_server', type: 'button'},
                 field: {
@@ -353,7 +379,7 @@
             });
 
             if (resolverUrl) {
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: 'yani_resolver_check', type: 'button'},
                     field: {name: t('resolver_check'), description: t('resolver_check_description')},
@@ -369,7 +395,7 @@
             }
 
             var corsProxy = window.LampaYaniCorsProxy ? LampaYaniCorsProxy.current() : '';
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_cors_proxy_edit', type: 'button'},
                 field: {
@@ -380,7 +406,7 @@
             });
 
             var lampacUrl = window.LampaYaniLampacResolver ? LampaYaniLampacResolver.baseUrl() : '';
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampac_server', type: 'button'},
                 field: {
@@ -390,7 +416,7 @@
                 onChange: editLampacServer
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_alloha_iframe', type: 'trigger', default: false},
                 field: {name: t('alloha_iframe'), description: t('alloha_iframe_description')},
@@ -399,39 +425,39 @@
                 }
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_lampa_card_title', t('lampa_card_integration'), 'lampa'));
+            addParam(settingsSectionParam('yani_lampa_card_title', t('lampa_card_integration'), 'lampa'));
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampa_card_rating', type: 'trigger', default: true},
                 field: {name: t('lampa_card_rating'), description: t('lampa_card_rating_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampa_card_button', type: 'trigger', default: true},
                 field: {name: t('lampa_card_button'), description: t('lampa_card_button_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampa_card_watch', type: 'trigger', default: true},
                 field: {name: t('lampa_card_watch'), description: t('lampa_card_watch_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_anime_search_button', type: 'trigger', default: true},
                 field: {name: t('anime_search_button'), description: t('anime_search_button_description')}
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_lampa_notice_tab', type: 'trigger', default: true},
                 field: {name: t('lampa_notice_tab'), description: t('lampa_notice_tab_description')}
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_home_sections_title', t('home_sections'), 'home'));
+            addParam(settingsSectionParam('yani_home_sections_title', t('home_sections'), 'home'));
 
             [
                 ['catalog', 'catalog'],
@@ -447,17 +473,17 @@
                 ['collections', 'collections'],
                 ['account', 'account']
             ].forEach(function (section) {
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: 'yani_section_' + section[0], type: 'trigger', default: true},
                     field: {name: t(section[1]), description: t('section_visibility_description')}
                 });
             });
 
-            Lampa.SettingsApi.addParam(settingsSectionParam('yani_about_title', t('settings_about_section'), 'about'));
+            addParam(settingsSectionParam('yani_about_title', t('settings_about_section'), 'about'));
 
             ['discord', 'telegram'].forEach(function (key) {
-                Lampa.SettingsApi.addParam({
+                addParam({
                     component: 'yani_options',
                     param: {name: 'yani_support_' + key, type: 'button'},
                     field: {name: t('support_' + key), description: t('support_description')},
@@ -465,7 +491,7 @@
                 });
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_about', type: 'button'},
                 field: {
@@ -475,7 +501,7 @@
                 onChange: openYummyWebsite
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_build_diagnostics', type: 'button'},
                 field: {
@@ -485,14 +511,14 @@
                 onChange: showBuildDiagnostics
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_self_check', type: 'button'},
                 field: {name: t('self_check'), description: t('self_check_description')},
                 onChange: showSelfCheck
             });
 
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_usage_policy', type: 'button'},
                 field: {name: t('usage_policy_title'), description: t('usage_policy_settings_description')},
@@ -501,7 +527,7 @@
 
             // A title row is deliberately non-interactive: the repository URL is
             // reference text, not another settings action or external link.
-            Lampa.SettingsApi.addParam({
+            addParam({
                 component: 'yani_options',
                 param: {name: 'yani_repo_notice', type: 'title'},
                 field: {name: t('repo_notice')}
@@ -587,7 +613,7 @@
                     {title: t('build_type'), subtitle: info.type}
                 ],
                 onSelect: function (item) { Lampa.Noty.show(item.subtitle); },
-                onBack: function () { Lampa.Controller.toggle('settings'); }
+                onBack: function () { backToSettings(); }
             });
         }
 
@@ -646,9 +672,9 @@
                     items: items,
                     onSelect: function (item) {
                         if (item && item.again) return showSelfCheck();
-                        Lampa.Controller.toggle('settings');
+                        backToSettings();
                     },
-                    onBack: function () { Lampa.Controller.toggle('settings'); }
+                    onBack: function () { backToSettings(); }
                 });
             }).catch(function (error) {
                 selfCheckRunning = false;
@@ -797,9 +823,9 @@
                         Lampa.Storage.set('yani_skip_stats', {});
                         Lampa.Noty.show(t('skip_stats_cleared'));
                     }
-                    Lampa.Controller.toggle('settings');
+                    backToSettings();
                 },
-                onBack: function () { Lampa.Controller.toggle('settings'); }
+                onBack: function () { backToSettings(); }
             });
         }
 
@@ -833,6 +859,8 @@
 
         return {
             addSettings: addSettings,
+            pageEntries: pageEntries,
+            setPageOpen: setPageOpen,
             localizedAuthText: localizedAuthText,
             syncSettingsAuthStatus: syncSettingsAuthStatus,
             openSettingsLogin: openSettingsLogin,

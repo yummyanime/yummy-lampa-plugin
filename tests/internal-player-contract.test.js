@@ -60,7 +60,7 @@ assert.match(settingsSource, /player_preference_non_android/);
 // platform keeps the internal one.
 assert.match(source, /function externalPlayerAvailable\(\) \{\s*return isAndroidPlatform\(\) \|\| isWebOsPlatform\(\);/);
 assert.match(source, /if \(!externalPlayerAvailable\(\)\) return 'internal'/);
-assert.match(settingsSource, /if \(externalPlayerAvailable\(\)\) \{[\s\S]{0,120}Lampa\.SettingsApi\.addParam\(\{[\s\S]{0,400}yani_playback_target/);
+assert.match(settingsSource, /if \(externalPlayerAvailable\(\)\) \{[\s\S]{0,120}addParam\(\{[\s\S]{0,400}yani_playback_target/);
 // The LG system player is launched by Lampa itself and reads only
 // `timeline.time` as the start position.
 assert.match(playbackLaunch, /function openWebOsPlayer\(current, playlist, card\)/);

@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.18] - 2026-12-07
+
+### Changed
+
+- the options page is a screen of its own (blocks and tiles like the rest of the extension) instead of a Lampa settings list
+
 ## [0.63.17] - 2026-12-07
 
 ### Changed

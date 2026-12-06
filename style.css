@@ -3423,3 +3423,29 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-support__url { font-size: 1.05em; font-weight: 600; word-break: break-all; }
 .yani-support__open { width: 100%; box-sizing: border-box; padding: .8em 1em; border: .09em solid transparent; border-radius: .5em; background: #414141; font-weight: 600; }
 .yani-support__open.focus { border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; }
+
+/* The options page: the extension's settings as a screen of their own. */
+.yani-settings-page { min-height: 100%; color: #fff; }
+.yani-settings-page__content { box-sizing: border-box; width: calc(100% - 2em); max-width: 92em; margin: 1.2em auto 3em; }
+.yani-settings-page__header { margin: 0 0 1em; padding: 0 .4em; }
+.yani-settings-page__eyebrow { margin-bottom: .28em; color: rgba(255,255,255,.62); font-size: .72em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.yani-settings-page__header h1 { margin: 0; color: #fff; font-size: 2.05em; font-weight: 700; line-height: 1.1; }
+.yani-settings-page__block { margin-bottom: 1.2em; padding: 1em 1.2em 1.2em; border-radius: .6em; background: rgba(51,51,51,.86); box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6); }
+.yani-settings-page__block-head { margin: 0 .25em .8em; padding-bottom: .45em; border-bottom: .28em solid #f66; }
+.yani-settings-page__block-head h2 { margin: 0; color: #fff; font-size: 1.15em; font-weight: 700; }
+.yani-settings-page__block-head p { max-width: 60em; margin: .3em 0 0; color: rgba(255,255,255,.62); font-size: .78em; line-height: 1.35; }
+.yani-settings-page__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7em; }
+.yani-settings-page__row { position: relative; box-sizing: border-box; min-width: 0; min-height: 4.2em; padding: .8em 1em; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .16s ease, background .16s ease; }
+.yani-settings-page__row-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.yani-settings-page__name { min-width: 0; color: #fff; font-size: 1.02em; font-weight: 700; line-height: 1.2; }
+.yani-settings-page__value { flex: 0 0 auto; max-width: 50%; overflow: hidden; padding: .22em .6em; border-radius: .3em; background: #333; color: rgba(255,255,255,.85); font-size: .8em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.yani-settings-page__value:empty { display: none; }
+.yani-settings-page__row.is-on .yani-settings-page__value { background: #f66; color: #fff; }
+.yani-settings-page__description { margin-top: .4em; color: rgba(255,255,255,.62); font-size: .76em; line-height: 1.35; }
+.yani-settings-page__row--button .yani-settings-page__name::after { content: '›'; margin-left: .5em; color: #f66; font-weight: 700; }
+/* Soft focus, as on the other wide cards: lighter grey and the red outline. */
+.yani-settings-page__row.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #8f8f8f; transform: scale(1.02); }
+.yani-settings-page__row.focus .yani-settings-page__value { background: #767676; color: #fff; }
+.yani-settings-page__row.focus.is-on .yani-settings-page__value { background: #f66; }
+.yani-settings-page__row.focus .yani-settings-page__description { color: rgba(255,255,255,.88); }
+@media (max-width: 900px) { .yani-settings-page__grid { grid-template-columns: minmax(0, 1fr); } }

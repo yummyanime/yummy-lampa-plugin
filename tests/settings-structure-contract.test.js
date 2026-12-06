@@ -45,7 +45,9 @@ assert.match(settingsSource, /name: 'yani_settings_entry_guard', type: 'button'[
     'the first focus target must absorb repeated OK presses without opening another screen');
 // 0.63.5: the menu keeps the account and a few everyday options; the rest is a page of its own.
 assert.match(settingsSource, /name: 'yani_open_options', type: 'button'/);
-assert.match(settingsSource, /Lampa\.Settings\.create\('yani_options', \{onBack:/);
+// The options page is a screen of its own (component yani_settings), not a Lampa settings folder.
+assert.match(settingsSource, /component: 'yani_settings'/);
+assert.match(settingsSource, /function pageEntries\(/);
 assert.ok(settingsSource.indexOf("name: 'yani_auto_next'") < settingsSource.indexOf("name: 'yani_open_options'"));
 const menuParams = [...settingsSource.matchAll(/component: 'yani',\s*param: \{\s*name: '([a-z_]+)'/g)].map((m) => m[1]);
 assert.deepStrictEqual(menuParams.sort(), ['yani_account_state', 'yani_aniskip', 'yani_auto_next', 'yani_auto_sync_progress', 'yani_language',
