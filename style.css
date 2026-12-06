@@ -1974,113 +1974,94 @@ body.yani-player-open .head--simple {
     background: #cf4960;
     box-shadow: 0 0 0 .14em rgba(255, 137, 157, .7);
 }
+/* Notifications: one #333 block as on the YummyAnime site, a coral line under
+   its header, plain #414141 tiles. Unread entries carry a coral stripe; focus is
+   the white tile with the red outline used on the other screens. */
 .yani-notifications__content {
+    box-sizing: border-box;
     width: min(78em, calc(100vw - 4em));
-    margin: 0 auto;
-    padding: 1.5em 2em 4em;
+    margin: 1.2em auto 3em;
+    padding: 1.4em 2em 2.2em;
+    border-radius: .6em;
+    background: rgba(51,51,51,.86);
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
 }
 
 .yani-notifications__hero {
-    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 7.2em;
-    padding: 1.2em 1.5em;
-    overflow: hidden;
-    border: .08em solid rgba(255,255,255,.14);
-    border-radius: 1.05em;
-    background:
-        radial-gradient(circle at 88% 12%, rgba(104,219,255,.24), transparent 30%),
-        linear-gradient(120deg, rgba(243,86,112,.26), rgba(40,69,101,.66));
-    box-shadow: 0 1em 2.6em rgba(0,0,0,.18);
+    gap: 1.4em;
+    padding-bottom: .8em;
+    border-bottom: .28em solid #f66;
 }
 
-.yani-notifications__hero:after {
-    content: '';
-    position: absolute;
-    right: -3em;
-    bottom: -6em;
-    width: 20em;
-    height: 12em;
-    border: .1em solid rgba(255,255,255,.09);
-    border-radius: 50%;
-    transform: rotate(-12deg);
-}
-
-.yani-notifications__identity { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.1em; min-width: 0; }
+.yani-notifications__identity { display: flex; align-items: center; gap: 1em; min-width: 0; }
 .yani-notifications__hero-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 4.2em;
-    width: 4.2em;
-    height: 4.2em;
-    border-radius: 1.1em;
-    color: #fff;
-    background: linear-gradient(145deg, #ff647b, #c94264);
-    box-shadow: 0 .8em 1.8em rgba(199,47,81,.3);
+    flex: 0 0 3.6em;
+    width: 3.6em;
+    height: 3.6em;
+    border-radius: .5em;
+    color: #f66;
+    background: #414141;
 }
-.yani-notifications__hero-icon svg { width: 2.15em; height: 2.15em; }
-.yani-notifications__eyebrow { display: block; margin-bottom: .25em; color: #ff9daf; font-size: .7em; font-weight: 800; letter-spacing: .18em; }
-.yani-notifications__title { color: #fff; font-size: 1.7em; font-weight: 750; line-height: 1.05; }
-.yani-notifications__subtitle { margin-top: .38em; color: rgba(230,239,247,.7); font-size: .88em; }
+.yani-notifications__hero-icon svg { width: 1.9em; height: 1.9em; }
+.yani-notifications__eyebrow { display: block; margin-bottom: .28em; color: rgba(255,255,255,.62); font-size: .72em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.yani-notifications__title { color: #fff; font-size: 1.6em; font-weight: 700; line-height: 1.1; }
+.yani-notifications__subtitle { margin-top: .38em; color: rgba(255,255,255,.62); font-size: .86em; }
 .yani-notifications__summary {
-    position: relative;
-    z-index: 1;
     display: grid;
     grid-template-columns: auto auto;
     align-items: baseline;
     gap: .5em;
     min-width: 9em;
-    padding: .75em 1em;
-    border-radius: .8em;
-    background: rgba(7,18,30,.42);
-    border: .08em solid rgba(255,255,255,.12);
+    padding: .7em 1em;
+    border-radius: .5em;
+    background: #414141;
 }
-.yani-notifications__summary strong { color: #a8eaff; font-size: 1.7em; line-height: 1; }
-.yani-notifications__summary span { color: rgba(230,239,247,.72); font-size: .78em; }
-.yani-notifications__summary.has-unread strong { color: #ff879a; }
+.yani-notifications__summary strong { color: #fff; font-size: 1.6em; line-height: 1; }
+.yani-notifications__summary span { color: rgba(255,255,255,.62); font-size: .78em; }
+.yani-notifications__summary.has-unread strong { color: #f66; }
 
-.yani-notifications__actions { display: flex; gap: .75em; margin: 1.15em 0 1.35em; }
-.yani-notifications__modes { display: flex; gap: .62em; margin: 1.05em 0 -.35em; }
-.yani-notifications__mode { min-width: 10em; padding: .58em .85em; border: .08em solid rgba(255,255,255,.13); border-radius: .7em; color: #a9bac9; background: rgba(255,255,255,.045); font-size: .82em; font-weight: 750; text-align: center; }
-.yani-notifications__mode.active { color: #102331; border-color: #9be6ff; background: #9be6ff; box-shadow: 0 .35em .9em rgba(68,190,235,.2); }
-.yani-notifications__mode.focus { border-color: #fff; box-shadow: 0 0 0 .15em rgba(255,255,255,.8); }
+.yani-notifications__modes { display: flex; gap: .6em; margin: 1.1em 0 0; }
+.yani-notifications__actions { display: flex; gap: .6em; margin: .6em 0 1.2em; }
+.yani-notifications__mode,
 .yani-notifications__action {
-    display: flex;
-    align-items: center;
-    gap: .65em;
-    min-height: 2.8em;
-    padding: .55em 1em;
-    border: .08em solid rgba(255,255,255,.14);
-    border-radius: .72em;
-    color: #dce8f3;
-    background: rgba(23,37,52,.72);
+    border: .09em solid transparent;
+    border-radius: .5em;
+    color: rgba(255,255,255,.85);
+    background: #414141;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
 }
-.yani-notifications__action > span { display: flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; border-radius: 50%; color: #88dcff; background: rgba(71,190,235,.15); font-weight: 800; }
-.yani-notifications__action strong { font-size: .88em; font-weight: 650; }
-.yani-notifications__action--danger > span { color: #ff879a; background: rgba(255,91,117,.14); }
-.yani-notifications__action.focus { color: #152535; background: #fff; box-shadow: 0 0 0 .16em rgba(116,218,255,.8); }
-.yani-notifications__action.focus > span { color: #fff; background: #e84f6a; }
+.yani-notifications__mode { min-width: 10em; padding: .6em .9em; font-size: .82em; font-weight: 600; text-align: center; }
+.yani-notifications__mode.active { border-color: #f66; background: #4a4444; color: #fff; }
+.yani-notifications__action { display: flex; align-items: center; gap: .6em; min-height: 2.8em; padding: .55em 1em; }
+.yani-notifications__action > span { display: flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; border-radius: .5em; color: #fff; background: #555; font-weight: 700; }
+.yani-notifications__action strong { font-size: .88em; font-weight: 600; }
+.yani-notifications__action--danger > span { background: #f66; }
+.yani-notifications__mode.focus,
+.yani-notifications__action.focus,
+.yani-notification.focus,
+.yani-notifications__more.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; color: #201d27; background: #fff; transform: scale(1.02); }
+.yani-notifications__action.focus > span { color: #fff; background: #f66; }
 
-.yani-notifications__list { display: grid; gap: .72em; }
+.yani-notifications__list { display: grid; gap: .6em; }
 .yani-notifications__day {
     display: flex;
     align-items: center;
     gap: .7em;
-    margin: .55em .15em -.08em;
-    color: rgba(225,236,245,.66);
+    margin: .6em .15em 0;
+    color: rgba(255,255,255,.62);
     font-size: .76em;
-    font-weight: 750;
-    letter-spacing: .08em;
+    font-weight: 600;
+    letter-spacing: .06em;
     text-transform: uppercase;
 }
-.yani-notifications__day:after { content: ''; flex: 1; height: .08em; background: linear-gradient(90deg, rgba(255,255,255,.14), transparent); }
+.yani-notifications__day:after { content: ''; flex: 1; height: .08em; background: rgba(255,255,255,.14); }
 .yani-notification {
-    --notification-accent: #9db0c2;
-    --notification-accent-soft: rgba(157,176,194,.14);
-    --notification-accent-border: rgba(157,176,194,.62);
     position: relative;
     display: grid;
     grid-template-columns: 3.4em minmax(0, 1fr) 1.3em;
@@ -2089,48 +2070,43 @@ body.yani-player-open .head--simple {
     min-height: 6.4em;
     padding: 1em 1.15em;
     overflow: hidden;
-    border: .08em solid rgba(255,255,255,.11);
-    border-radius: .9em;
-    color: #eef5fb;
-    background: linear-gradient(110deg, rgba(22,34,47,.93), rgba(35,50,66,.76));
-    box-shadow: 0 .45em 1.25em rgba(0,0,0,.12);
+    border: .09em solid transparent;
+    border-radius: .5em;
+    color: #fff;
+    background: #414141;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
 }
-.yani-notification--episode { --notification-accent: #ff738b; --notification-accent-soft: rgba(255,115,139,.14); --notification-accent-border: rgba(255,115,139,.62); }
-.yani-notification--comment { --notification-accent: #6fd8ff; --notification-accent-soft: rgba(111,216,255,.14); --notification-accent-border: rgba(111,216,255,.62); }
-.yani-notification--social { --notification-accent: #af92ff; --notification-accent-soft: rgba(175,146,255,.14); --notification-accent-border: rgba(175,146,255,.62); }
-.yani-notification--news { --notification-accent: #ffd166; --notification-accent-soft: rgba(255,209,102,.14); --notification-accent-border: rgba(255,209,102,.62); }
-.yani-notification__dot { position: absolute; top: 0; bottom: 0; left: 0; width: .25em; background: var(--notification-accent); opacity: .35; }
-.yani-notification.unread { border-color: var(--notification-accent-border); background: linear-gradient(110deg, rgba(31,48,65,.97), rgba(43,59,77,.88)); }
+/* The stripe says "unread"; read entries keep it quiet. */
+.yani-notification__dot { position: absolute; top: 0; bottom: 0; left: 0; width: .25em; background: #f66; opacity: 0; }
 .yani-notification.unread .yani-notification__dot { opacity: 1; }
-.yani-notification__visual { position: relative; display: flex; align-items: center; justify-content: center; width: 3.4em; height: 3.4em; overflow: hidden; border-radius: .9em; color: var(--notification-accent); background: var(--notification-accent-soft) center/cover no-repeat; }
+.yani-notification__visual { position: relative; display: flex; align-items: center; justify-content: center; width: 3.4em; height: 3.4em; overflow: hidden; border-radius: .5em; color: #f66; background: #333 center/cover no-repeat; }
 .yani-notification__visual svg { width: 1.75em; height: 1.75em; }
-.yani-notification__visual--poster:before { content: ''; position: absolute; inset: -.35em; background: inherit; filter: blur(.3em); transform: scale(1.15); opacity: .72; }
-.yani-notification__visual--poster:after { content: ''; position: absolute; inset: 0; background: rgba(10,14,22,.18); }
 .yani-notification__visual--poster img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
 .yani-notification--has-poster { grid-template-columns: 4.6em minmax(0,1fr) auto; }
 .yani-notification--has-poster .yani-notification__visual { width: 4.6em; height: 4.6em; }
 .yani-notification__body { min-width: 0; }
 .yani-notification__meta { display: flex; align-items: center; gap: .65em; margin-bottom: .28em; }
-.yani-notification__kind { color: var(--notification-accent); font-size: .7em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.yani-notification__date { color: #8297aa; font-size: .72em; }
+.yani-notification__kind { color: rgba(255,255,255,.62); font-size: .7em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.yani-notification__date { color: rgba(255,255,255,.5); font-size: .72em; }
 .yani-notification__date:before { content: '•'; margin-right: .65em; opacity: .55; }
-.yani-notification__title { overflow: hidden; color: #f7fbff; font-size: 1.08em; font-weight: 750; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.yani-notification__text { display: -webkit-box; margin-top: .28em; overflow: hidden; color: #b8c7d5; font-size: .86em; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.yani-notification__footer { display: flex; gap: .7em; margin-top: .52em; color: #7f94a7; font-size: .68em; font-weight: 650; }
-.yani-notification__state { padding: .18em .5em; border-radius: .38em; background: rgba(255,255,255,.07); }
-.yani-notification.unread .yani-notification__state { color: #ff9bad; background: rgba(255,103,130,.13); }
-.yani-notification__open { color: var(--notification-accent); }
-.yani-notification__chevron { color: #71879a; font-size: 2em; line-height: 1; }
+.yani-notification__title { overflow: hidden; color: #fff; font-size: 1.08em; font-weight: 700; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.yani-notification__text { display: -webkit-box; margin-top: .28em; overflow: hidden; color: rgba(255,255,255,.72); font-size: .86em; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.yani-notification__footer { display: flex; gap: .7em; margin-top: .52em; color: rgba(255,255,255,.5); font-size: .68em; font-weight: 600; }
+.yani-notification__state { padding: .18em .5em; border-radius: .5em; background: #333; }
+.yani-notification.unread .yani-notification__state { color: #fff; background: #f66; }
+.yani-notification__open { color: rgba(255,255,255,.72); }
+.yani-notification__chevron { color: rgba(255,255,255,.5); font-size: 2em; line-height: 1; }
 .yani-notification:not(.is-actionable) { grid-template-columns: 3.4em minmax(0, 1fr); }
 .yani-notification.loading:after,
-.yani-notifications__more.loading:after { content: ''; position: absolute; inset: 0; background: rgba(12,20,29,.38); }
-.yani-notification.focus { color: #152535; background: #fff; border-color: #fff; box-shadow: 0 0 0 .17em var(--notification-accent), 0 .8em 2em rgba(0,0,0,.25); }
-.yani-notification.focus .yani-notification__title { color: #142333; }
-.yani-notification.focus .yani-notification__text { color: #4d6174; }
+.yani-notifications__more.loading:after { content: ''; position: absolute; inset: 0; background: rgba(25,24,31,.5); }
+.yani-notification.focus .yani-notification__title { color: #201d27; }
+.yani-notification.focus .yani-notification__text { color: #4d4a55; }
+.yani-notification.focus .yani-notification__kind,
 .yani-notification.focus .yani-notification__date,
-.yani-notification.focus .yani-notification__footer { color: #61778a; }
-.yani-notification.focus .yani-notification__visual { background: var(--notification-accent-soft); }
-.yani-notification.focus .yani-notification__chevron { color: #243b4e; transform: translateX(.12em); }
+.yani-notification.focus .yani-notification__footer,
+.yani-notification.focus .yani-notification__open { color: #5d5a66; }
+.yani-notification.focus .yani-notification__visual { background: #e4e4e4; }
+.yani-notification.focus .yani-notification__chevron { color: #201d27; transform: translateX(.12em); }
 
 .yani-notifications__more,
 .yani-notifications__empty {
@@ -2141,19 +2117,19 @@ body.yani-player-open .head--simple {
     gap: .7em;
     min-height: 3.6em;
     margin-top: .35em;
-    border: .08em dashed rgba(255,255,255,.18);
-    border-radius: .85em;
-    color: #c6d5e2;
-    background: rgba(20,32,44,.62);
+    border: .09em solid transparent;
+    border-radius: .5em;
+    color: rgba(255,255,255,.85);
+    background: #414141;
 }
-.yani-notifications__more > span { color: #72d8ff; font-size: 1.35em; }
-.yani-notifications__more.focus { color: #162636; background: #fff; border-style: solid; box-shadow: 0 0 0 .15em rgba(114,216,255,.75); }
+.yani-notifications__more > span { color: #f66; font-size: 1.35em; }
+.yani-notifications__more.focus > span { color: #f66; }
 .yani-notifications__empty { flex-direction: column; min-height: 13em; }
-.yani-notifications__empty-icon { display: flex; align-items: center; justify-content: center; width: 4em; height: 4em; border-radius: 50%; color: #8da5b8; background: rgba(255,255,255,.07); }
+.yani-notifications__empty-icon { display: flex; align-items: center; justify-content: center; width: 4em; height: 4em; border-radius: .5em; color: rgba(255,255,255,.62); background: #333; }
 .yani-notifications__empty-icon svg { width: 2em; height: 2em; }
 .yani-notifications__empty strong { font-size: 1.15em; }
-.yani-notifications__empty > span:last-child { color: #879baa; font-size: .8em; }
-.yani-notifications__empty.focus { border-color: rgba(114,216,255,.75); box-shadow: 0 0 0 .12em rgba(114,216,255,.45); }
+.yani-notifications__empty > span:last-child { color: rgba(255,255,255,.62); font-size: .8em; }
+.yani-notifications__empty.focus { border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; }
 
 @media (max-width: 720px) {
     .yani-notifications__content { width: auto; padding: 1em 1em 3em; }
@@ -3510,8 +3486,7 @@ body.yani-light [class*="yani-"]:after {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-body.yani-light .yani-card-view--editorial-art:before,
-body.yani-light .yani-notification__visual--poster:before { display: none; }
+body.yani-light .yani-card-view--editorial-art:before { display: none; }
 body.yani-light .yani-playback-browser__translation { width: min(14.5em, calc(25% - .42em)); min-height: 4.75em; padding: .55em .68em; }
 body.yani-light .yani-playback-browser__episodes { grid-template-columns: repeat(auto-fill, minmax(8.1em, 1fr)); gap: .52em; }
 body.yani-light .yani-playback-browser__episode { min-height: 5.65em; padding: .65em .68em .88em; }

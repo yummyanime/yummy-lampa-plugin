@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.1] - 2026-12-07
+
+### Changed
+
+- The notifications screen follows the YummyAnime site: one block, plain tiles, a coral stripe on unread entries, no gradients or glows
+
 ## [0.64.0] - 2026-12-07
 
 ### Added
