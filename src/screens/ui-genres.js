@@ -165,25 +165,16 @@
             return genreListRequest;
         }
 
+        // A flat tile in the site's colours: no gradient, decoration or initial.
         function genreTilePoster(title, index) {
-            var colors = [
-                ['#ff6878', '#825ed8'],
-                ['#50c5b7', '#256ca9'],
-                ['#f0a45d', '#d34d74'],
-                ['#8b79ed', '#4c60b8']
-            ][index % 4];
             var raw = String(title || '');
             var display = raw.length > 20 ? raw.slice(0, 19) + '…' : raw;
             var label = display.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            var mark = raw.charAt(0).toUpperCase();
-            var size = display.length > 15 ? 27 : display.length > 11 ? 30 : 34;
+            var size = display.length > 15 ? 29 : display.length > 11 ? 33 : 38;
             var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="200" viewBox="0 0 440 200">' +
-                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs>' +
-                '<rect width="440" height="200" rx="28" fill="url(#g)"/>' +
-                '<circle cx="388" cy="30" r="118" fill="#fff" opacity=".09"/><circle cx="388" cy="30" r="72" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"/>' +
-                '<text x="34" y="96" fill="#fff" fill-opacity=".28" font-family="sans-serif" font-size="86" font-weight="800">' + mark + '</text>' +
-                '<text x="34" y="155" fill="#fff" font-family="sans-serif" font-size="' + size + '" font-weight="700">' + label + '</text>' +
-                '<path d="m378 138 20 0m-7-7 7 7-7 7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                '<rect width="440" height="200" rx="22" fill="#414141"/>' +
+                '<text x="34" y="116" fill="#fff" font-family="sans-serif" font-size="' + size + '" font-weight="700">' + label + '</text>' +
+                '<path d="m378 148 20 0m-7-7 7 7-7 7" fill="none" stroke="#f66" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 

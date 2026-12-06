@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.12] - 2026-12-07
+
+### Changed
+
+- Collection tiles follow the YummyAnime look: the caption sits on a flat plate instead of a gradient, plain frames and focus, a flat picture for collections without a poster
+
+## [0.63.11] - 2026-12-07
+
+### Changed
+
+- Genre tiles and the genre, studio and director header follow the YummyAnime look: flat tiles with the title and a coral arrow, no colour gradients, decoration circles or glows
+
 ## [0.63.10] - 2026-12-07
 
 ### Changed

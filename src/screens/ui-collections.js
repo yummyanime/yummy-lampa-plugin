@@ -196,21 +196,15 @@
             });
         }
 
+        // A flat tile in the site's colours: no gradient or decoration circle.
         function collectionTileFallback(title, index) {
-            var colors = [
-                ['#a68af0', '#6653b4'],
-                ['#ef7086', '#954e86'],
-                ['#58b9c3', '#3564a5'],
-                ['#e4a15c', '#b84f68']
-            ][index % 4];
             var raw = String(title || '');
             var display = raw.length > 24 ? raw.slice(0, 23) + '…' : raw;
             var label = display.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             var size = display.length > 18 ? 25 : display.length > 13 ? 28 : 32;
             var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="248" viewBox="0 0 440 248">' +
-                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs>' +
-                '<rect width="440" height="248" rx="28" fill="url(#g)"/><circle cx="370" cy="40" r="125" fill="#fff" opacity=".1"/>' +
-                '<path d="M48 65 112 38l64 27-64 27-64-27Zm0 40 64 27 64-27m-128 40 64 27 64-27" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+                '<rect width="440" height="248" rx="22" fill="#414141"/>' +
+                '<path d="M48 65 112 38l64 27-64 27-64-27Zm0 40 64 27 64-27m-128 40 64 27 64-27" fill="none" stroke="#f66" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
                 '<text x="205" y="205" fill="#fff" font-family="sans-serif" font-size="' + size + '" font-weight="700">' + label + '</text></svg>';
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
