@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.13] - 2026-12-06
+
+### Changed
+
+- Apple TV, iPhone and iPad listed among supported devices in the README and the guide, marked as not checked yet
+
+### Fixed
+
+- The focused source, dubbing, episode and episode range in the playback browser have a red focus ring and stand out more, so remote focus is easier to spot on a TV
+
 ## [0.62.12] - 2026-12-04
 
 ### Changed
