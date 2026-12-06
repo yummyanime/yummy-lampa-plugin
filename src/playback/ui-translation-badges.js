@@ -21,7 +21,7 @@
         {id: 'anijoy', aliases: ['anijoy', 'ani joy', 'аниджой'], initials: 'AJ', colors: ['#e09a42', '#81451d'], glyph: 'play', logo: 'anijoy'},
         {id: 'amediateka', aliases: ['amediateka', 'амедиатека'], initials: 'AM', colors: ['#7257bd', '#302265'], glyph: 'play', logo: 'amediateka'},
         {id: 'animedia', aliases: ['animedia', 'ani media', 'анимедиа'], initials: 'AM', colors: ['#4b91cf', '#1d4b88'], glyph: 'wave', logo: 'animedia'},
-        {id: 'anitime-voices', aliases: ['anitime voices', 'ani time voices', 'анитайм войсес'], initials: 'AT', colors: ['#f07b4b', '#9f3620'], glyph: 'wave', logo: 'anitime-voices'},
+        {id: 'anitime-voices', aliases: ['anitime voices', 'anitime voice', 'anitime', 'ani time voices', 'ani time voice', 'анитайм войсес', 'анитайм войс'], initials: 'AT', colors: ['#f07b4b', '#9f3620'], glyph: 'wave', logo: 'anitime-voices'},
         {id: 'anivolume', aliases: ['anivolume', 'ani volume', 'аниволюм'], initials: 'AV', colors: ['#9f63df', '#4d2a8a'], glyph: 'wave', logo: 'anivolume'},
         {id: '2x2', aliases: ['2x2', '2х2', '2x2 tv', 'телеканал 2x2', 'телеканал 2х2'], initials: '2x2', colors: ['#2f2f2f', '#0d0d0d'], glyph: 'play', logo: '2x2'},
         {id: 'crunchyroll', aliases: ['crunchyroll', 'кранчиролл'], initials: 'CR', colors: ['#f47521', '#b83a12'], glyph: 'ring', logo: 'crunchyroll'},

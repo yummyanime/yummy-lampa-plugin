@@ -52,10 +52,9 @@ assert.deepStrictEqual(menuParams.sort(), ['yani_account_state', 'yani_aniskip',
     'yani_open_options', 'yani_playback_target', 'yani_playback_target_locked', 'yani_settings_entry_guard'].sort(), 'the menu keeps only the essentials');
 assert.match(css, /\.settings-param\.yani-settings-entry-guard\.focus/,
     'the inert entry guard must still have a clear TV focus state');
-['account', 'interface', 'playback', 'sources', 'integrations', 'lampa', 'home', 'about'].forEach((tone) => {
-    assert.match(css, new RegExp(`yani-settings-section--${tone}`), `${tone} settings group must have a visual tone`);
-});
-assert.match(css, /\.settings-param\.yani-settings-section\s*\{[\s\S]{0,180}margin-top:/,
+// Groups share one flat header (coral line); they no longer carry a colour each.
+assert.doesNotMatch(css, /yani-settings-section--account/);
+assert.match(css, /\.yani-settings-section\s*\{[\s\S]{0,180}margin-top:/,
     'settings groups must have a visible vertical separator');
 
 console.log('settings structure contract tests passed');

@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.16] - 2026-12-07
+
+### Changed
+
+- extension settings follow the YummyAnime look (flat group headers, flat entry tile)
+
+### Fixed
+
+- The Anitime Voice team now gets its badge (the singular name was not recognised)
+
 ## [0.63.15] - 2026-12-07
 
 ### Changed
