@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.9] - 2026-12-07
+
+### Changed
+
+- The catalog sort and filter bar follows the YummyAnime site: one block, plain tiles, coral for the active sort, no gradients, blur or glows
+
+## [0.63.8] - 2026-12-07
+
+### Changed
+
+- The My Feed filter bar follows the YummyAnime site: plain tiles, coral for the chosen filter, no gradients or glows
+
 ## [0.63.7] - 2026-12-07
 
 ### Added

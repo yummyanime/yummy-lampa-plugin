@@ -92,7 +92,7 @@ assert.ok(sortIconFunction, 'catalog sorting icon map must exist');
 const iconPaths = Array.from(sortIconFunction[1].matchAll(/<path d="([^"]+)"/g), (match) => match[1]);
 assert.strictEqual(iconPaths.length, 7, 'every sorting action must define an SVG path');
 assert.strictEqual(new Set(iconPaths).size, iconPaths.length, 'sorting actions must not reuse the same SVG path');
-assert.match(css, /\.yani-catalog-command-deck[\s\S]{0,700}backdrop-filter/);
+assert.doesNotMatch(css, /.yani-catalog-command-deck [{][^}]*backdrop-filter/);
 assert.match(css, /\.yani-catalog-command-deck__rail\s*\{[\s\S]{0,250}flex-direction:\s*row[\s\S]{0,250}overflow-x:\s*auto/);
 assert.doesNotMatch(css, /\.yani-catalog-command-deck\s*\{[\s\S]{0,300}position:\s*absolute/);
 assert.match(css, /\.yani-catalog-command-deck__heading/);
