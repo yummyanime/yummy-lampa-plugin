@@ -116,6 +116,12 @@ assert.match(css, /\.yani-playback-browser__source\.focus[\s\S]*outline: \.16em 
     'the focused source, dubbing or episode must have a clear red focus ring');
 assert.match(css, /\.yani-playback-browser__range\.focus[\s\S]*outline: \.14em solid #ef6470/,
     'the focused episode range must have a clear focus ring');
+assert.match(source, /function wrapEpisode\(direction\)[\s\S]*?neighbour\.offsetTop === last\.offsetTop\) return false;/,
+    'left and right wrap only between episode rows; inside a row the navigator moves as before');
+assert.match(source, /left: function \(\) \{\s*moves \+= 1;\s*if \(wrapEpisode\(-1\)\) return;\s*if \(Navigator\.canmove\('left'\)\)/,
+    'left at the start of an episode row goes to the row above before falling back to the menu');
+assert.match(source, /right: function \(\) \{ moves \+= 1; if \(!wrapEpisode\(1\)\) Navigator\.move\('right'\); \}/,
+    'right at the end of an episode row goes to the first episode of the next row');
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');

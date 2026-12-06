@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.14] - 2026-12-06
+
+### Changed
+
+- In the playback browser, Left at the start of an episode row moves to the last episode of the row above and Right at the end of a row to the first episode of the next row
+
 ## [0.62.13] - 2026-12-06
 
 ### Changed

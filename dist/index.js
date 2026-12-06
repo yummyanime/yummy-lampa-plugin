@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.62.13',
-        build: {hash: '21ad117127', date: '2026-12-06', type: 'test'},
+        version: '0.62.14',
+        build: {hash: '52e57ac60f', date: '2026-12-06', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -13406,6 +13406,18 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return null;
             }
 
+            // Left at the start of an episode row goes to the last episode of
+            // the row above, right at its end to the first of the row below.
+            // Inside a row Lampa's navigator moves as before.
+            function wrapEpisode(direction) {
+                var item = $(last);
+                if (!last || !content[0].contains(last) || !item.hasClass('yani-playback-browser__episode')) return false;
+                var neighbour = (direction > 0 ? item.nextAll('.yani-playback-browser__episode') : item.prevAll('.yani-playback-browser__episode'))[0];
+                if (!neighbour || neighbour.offsetTop === last.offsetTop) return false;
+                focusElement(neighbour);
+                return true;
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -13668,8 +13680,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         // nothing can be measured for the scroll.
                         if (target) focusWhenShown(target, 0);
                     },
-                    left: function () { moves += 1; if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
-                    right: function () { moves += 1; Navigator.move('right'); },
+                    left: function () {
+                        moves += 1;
+                        if (wrapEpisode(-1)) return;
+                        if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu');
+                    },
+                    right: function () { moves += 1; if (!wrapEpisode(1)) Navigator.move('right'); },
                     // "Back to title" sits alone at the right of the header,
                     // above empty space: Lampa's navigator never finds it from
                     // the sources below, so it is reached explicitly.

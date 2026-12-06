@@ -565,6 +565,18 @@
                 return null;
             }
 
+            // Left at the start of an episode row goes to the last episode of
+            // the row above, right at its end to the first of the row below.
+            // Inside a row Lampa's navigator moves as before.
+            function wrapEpisode(direction) {
+                var item = $(last);
+                if (!last || !content[0].contains(last) || !item.hasClass('yani-playback-browser__episode')) return false;
+                var neighbour = (direction > 0 ? item.nextAll('.yani-playback-browser__episode') : item.prevAll('.yani-playback-browser__episode'))[0];
+                if (!neighbour || neighbour.offsetTop === last.offsetTop) return false;
+                focusElement(neighbour);
+                return true;
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -827,8 +839,12 @@
                         // nothing can be measured for the scroll.
                         if (target) focusWhenShown(target, 0);
                     },
-                    left: function () { moves += 1; if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); },
-                    right: function () { moves += 1; Navigator.move('right'); },
+                    left: function () {
+                        moves += 1;
+                        if (wrapEpisode(-1)) return;
+                        if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu');
+                    },
+                    right: function () { moves += 1; if (!wrapEpisode(1)) Navigator.move('right'); },
                     // "Back to title" sits alone at the right of the header,
                     // above empty space: Lampa's navigator never finds it from
                     // the sources below, so it is reached explicitly.
