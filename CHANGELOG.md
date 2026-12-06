@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.17] - 2026-12-07
+
+### Changed
+
+- badges on posters (availability, list, update, progress) are flat, without gradients and glows
+
 ## [0.63.16] - 2026-12-07
 
 ### Changed
