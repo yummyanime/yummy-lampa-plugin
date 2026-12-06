@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.15] - 2026-12-06
+
+### Added
+
+- Logos for 33 more dubbing teams, first logos for Reanimedia and SubVost, and new logos for AniBaza, Amazing Dubbing, AnimeVost, DEEP, Dream Cast, Freedub and SHIZA Project in the playback browser; joint releases such as AniStar & DEEP show the first known team
+
+### Changed
+
+- The AniLiberty and AniJoy logos are 96x96 WebP like the rest, which keeps the bundle smaller
+
 ## [0.62.14] - 2026-12-06
 
 ### Changed

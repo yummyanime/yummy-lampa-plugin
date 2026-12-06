@@ -128,7 +128,7 @@ assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id,
 assert.strictEqual(badges.resolve('AniLiberty', 'voices').id, 'aniliberty');
 assert.strictEqual(badges.resolve('AnimeVostorg', 'voices').id, 'animevost');
 assert.strictEqual(badges.resolve('AniBaza', 'voices').id, 'anibaza');
-assert.match(badges.resolve('AniJoy', 'voices').logo, /^data:image\/png;base64,/);
+assert.match(badges.resolve('AniJoy', 'voices').logo, /^data:image\/webp;base64,/);
 assert.match(badges.resolve('FumoDub', 'voices').logo, /^data:image\/webp;base64,/);
 assert.strictEqual(badges.resolve('SHIZA Project', 'voices').id, 'shiza-project');
 assert.strictEqual(badges.resolve('FSG YakuSub Studio', 'subtitles').id, 'yakusub');
