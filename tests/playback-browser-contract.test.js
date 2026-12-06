@@ -112,6 +112,10 @@ assert.ok(!/scroll\.update\(\$\(element\), true\);\s*\}/.test(source.replace(/if
     'focus no longer centres the page on every press');
 assert.match(css, /\.yani-playback-browser__episode-progress \{ position: absolute; z-index: 2;/,
     'the progress bar is drawn above the preview shade');
+assert.match(css, /\.yani-playback-browser__source\.focus[\s\S]*outline: \.16em solid #ef6470/,
+    'the focused source, dubbing or episode must have a clear red focus ring');
+assert.match(css, /\.yani-playback-browser__range\.focus[\s\S]*outline: \.14em solid #ef6470/,
+    'the focused episode range must have a clear focus ring');
 
 assert.strictEqual(badges.resolve('Озвучка AniLibria'.replace('Озвучка ', ''), 'voices').id, 'anilibria');
 assert.strictEqual(badges.resolve('Студийная Банда', 'voices').id, 'studio-band');
