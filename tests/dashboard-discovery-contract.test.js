@@ -19,7 +19,8 @@ assert.match(homeScreen, /discoverItems\.append\(button\)/);
 assert.doesNotMatch(homeScreen, /yani-home__discover-preview|renderDiscoveryPreviews/);
 assert.doesNotMatch(css, /yani-home__discover-preview/);
 assert.match(css, /\.yani-home__discover\s*\{[\s\S]{0,200}grid-column: span 12/);
-assert.match(css, /\.yani-home__discover-items\s*\{[\s\S]{0,220}grid-template-columns: repeat\(4/);
-assert.match(css, /@media \(max-width: 700px\)[\s\S]{0,1800}\.yani-home__discover-items \{ grid-template-columns: repeat\(2/);
+// The tiles share the whole width whatever their number (three today, not a fixed four).
+assert.match(css, /\.yani-home__discover-items\s*\{[\s\S]{0,260}grid-auto-flow: column;[\s\S]{0,60}grid-auto-columns: minmax\(0, 1fr\)/);
+assert.match(css, /@media \(max-width: 700px\)[\s\S]{0,1800}\.yani-home__discover-items \{ grid-auto-flow: row; grid-template-columns: repeat\(2/);
 
 console.log('dashboard discovery contract checks passed');

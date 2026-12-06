@@ -421,8 +421,8 @@
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.15em;
-    padding: 2.2em;
+    gap: .9em;
+    padding: 1.5em 2.2em;
     max-width: 94em;
     margin: 0 auto;
 }
@@ -608,7 +608,7 @@
     position: relative;
     grid-column: span 12;
     min-width: 0;
-    padding: 1.1em;
+    padding: .9em 1em;
     overflow: hidden;
 }
 
@@ -619,7 +619,7 @@
     align-items: center;
     gap: .6em;
     min-height: 1.8em;
-    margin: 0 .35em .8em;
+    margin: 0 .35em .6em;
     padding-bottom: .45em;
     border-bottom: .28em solid #f66;
 }
@@ -628,13 +628,15 @@
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* However many tiles the section has, they share the whole width. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: .8em;
 }
 
 .yani-home__discover .yani-home__item {
-    min-height: 6.6em;
-    padding: 1em;
+    min-height: 5.4em;
+    padding: .8em .9em;
     border-radius: .5em;
 }
 
@@ -949,7 +951,7 @@ body > .yani-skip-prompt {
     .yani-home__service-constellation { grid-template-columns: 6.8em minmax(0, 1fr); }
     .yani-home__panel--explore .yani-home__item--catalog { grid-column: span 2; }
     .yani-home__panel--library .yani-home__panel-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .yani-home__discover-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .yani-home__discover-items { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .yani-home__item { min-height: 7em; padding: 1em; }
     .yani-home__episode-stage { padding: .55em; }
     .yani-home__episode-stage-marker { flex-basis: 1.8em; width: 1.8em; height: 1.8em; margin-right: .45em; }
@@ -1482,13 +1484,14 @@ body.yani-player-open .head--simple {
     filter: none !important;
 }
 
+/* Soft focus for the wide card: lighter grey, red outline, text stays white. */
 .yani-schedule__item.focus {
     z-index: 3;
-    background: #fff !important;
-    color: #201d27 !important;
-    border-color: #fff;
-    outline: .16em solid #ef6470;
-    outline-offset: .08em;
+    background: #8f8f8f !important;
+    border-color: transparent;
+    outline: .2em solid #ef6470;
+    outline-offset: .1em;
+    transform: scale(1.03);
 }
 
 .yani-schedule__poster {
@@ -1604,21 +1607,9 @@ body.yani-player-open .head--simple {
     white-space: nowrap;
 }
 
-.yani-schedule__item.focus .yani-schedule__episode,
-.yani-schedule__item.focus .yani-schedule__timezone { color: #5d5a66; }
-
-.yani-schedule__item.focus .yani-schedule__translations { background: #f0f0f0; }
-
-.yani-schedule__item.focus .yani-schedule__translations-title { color: #2a2733; }
-.yani-schedule__item.focus .yani-schedule__translation-heading { color: #3a3744; }
-.yani-schedule__item.focus .yani-schedule__translation-row--voices .yani-schedule__translation-heading,
-.yani-schedule__item.focus .yani-schedule__translation-row--subtitles .yani-schedule__translation-heading { color: #3a3744; }
-
-.yani-schedule__item.focus .yani-schedule__translation-heading b { background: rgba(16, 24, 32, 0.1); color: #101820; }
-.yani-schedule__item.focus .yani-schedule__translation-list span {
-    background: #e0e0e0;
-    color: #201d27;
-}
+.yani-schedule__item.focus .yani-schedule__translations { background: #767676; }
+.yani-schedule__item.focus .yani-schedule__translation-list span,
+.yani-schedule__item.focus .yani-schedule__translation-heading b { background: #8f8f8f; }
 
 @media (max-width: 720px) {
     .yani-schedule__translation-row { grid-template-columns: 1fr; gap: 0.22em; }
@@ -1636,7 +1627,6 @@ body.yani-player-open .head--simple {
     color: #f66;
 }
 
-.yani-schedule__item.focus .yani-schedule__time { color: #d6455a; }
 
 .yani-schedule__timezone,
 .yani-schedule__empty {
@@ -2024,9 +2014,10 @@ body.yani-player-open .head--simple {
 .yani-notifications__action--danger > span { background: #f66; }
 .yani-notifications__mode.focus,
 .yani-notifications__action.focus,
-.yani-notification.focus,
 .yani-notifications__more.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; color: #201d27; background: #fff; transform: scale(1.02); }
 .yani-notifications__action.focus > span { color: #fff; background: #f66; }
+/* Soft focus for the wide card: lighter grey, red outline, text stays white. */
+.yani-notification.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #8f8f8f; transform: scale(1.03); }
 
 .yani-notifications__list { display: grid; gap: .6em; }
 .yani-notifications__day {
@@ -2079,14 +2070,10 @@ body.yani-player-open .head--simple {
 .yani-notification:not(.is-actionable) { grid-template-columns: 3.4em minmax(0, 1fr); }
 .yani-notification.loading:after,
 .yani-notifications__more.loading:after { content: ''; position: absolute; inset: 0; background: rgba(25,24,31,.5); }
-.yani-notification.focus .yani-notification__title { color: #201d27; }
-.yani-notification.focus .yani-notification__text { color: #4d4a55; }
-.yani-notification.focus .yani-notification__kind,
-.yani-notification.focus .yani-notification__date,
-.yani-notification.focus .yani-notification__footer,
-.yani-notification.focus .yani-notification__open { color: #5d5a66; }
-.yani-notification.focus .yani-notification__visual { background: #e4e4e4; }
-.yani-notification.focus .yani-notification__chevron { color: #201d27; transform: translateX(.12em); }
+.yani-notification.focus .yani-notification__state { background: #767676; }
+.yani-notification.focus.unread .yani-notification__state { background: #f66; }
+.yani-notification.focus .yani-notification__visual { background: #767676; }
+.yani-notification.focus .yani-notification__chevron { color: #fff; transform: translateX(.12em); }
 
 .yani-notifications__more,
 .yani-notifications__empty {
@@ -3143,6 +3130,7 @@ body.yani-player-open .head--simple {
     .yani-home__discover-items,
     .yani-home__panel--service .yani-home__panel-items,
     .yani-home__panel--library .yani-home__panel-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .yani-home__discover-items { grid-auto-flow: row; }
     .yani-home__service-constellation { grid-template-columns: minmax(0, 1fr); }
     .yani-detail { gap: 1.2em; padding: 1.2em; }
     .yani-detail__poster { width: 11em; }

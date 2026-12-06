@@ -9,6 +9,24 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.15] - 2026-12-07
+
+### Changed
+
+- schedule and notification cards get a lighter, larger focus; Discover tiles share the full width; the dashboard is more compact
+
+## [0.63.14] - 2026-12-07
+
+### Changed
+
+- The More tile at the end of a row is a flat tile with the row's icon, label and a coral arrow instead of a colour gradient
+
+## [0.63.13] - 2026-12-07
+
+### Changed
+
+- Wide cards in the schedule and notifications get a soft focus (lighter grey with the red outline, white text) instead of a bright white tile
+
 ## [0.63.12] - 2026-12-07
 
 ### Changed
