@@ -192,6 +192,13 @@
                 bindAccountFocus(logoutButton);
                 logoutButton.on('hover:enter click.yaniAccountLogout', logoutFromAccount);
                 content.append(logoutButton);
+
+                var supportButton = $('<div class="yani-account__notification-button selector"></div>');
+                supportButton.append($('<strong></strong>').text(t('support_help')));
+                supportButton.append($('<span></span>').text('Discord · Telegram'));
+                bindAccountFocus(supportButton);
+                supportButton.on('hover:enter click.yaniSupport', function () { LampaYaniSupport.choose(t); });
+                content.append(supportButton);
             }
 
             function renderAccountStatistics(genreStats, ratingStats, typeStats) {

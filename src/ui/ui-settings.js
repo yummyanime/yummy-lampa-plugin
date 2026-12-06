@@ -456,6 +456,15 @@
 
             Lampa.SettingsApi.addParam(settingsSectionParam('yani_about_title', t('settings_about_section'), 'about'));
 
+            ['discord', 'telegram'].forEach(function (key) {
+                Lampa.SettingsApi.addParam({
+                    component: 'yani_options',
+                    param: {name: 'yani_support_' + key, type: 'button'},
+                    field: {name: t('support_' + key), description: t('support_description')},
+                    onChange: function () { LampaYaniSupport.open(key, t); }
+                });
+            });
+
             Lampa.SettingsApi.addParam({
                 component: 'yani_options',
                 param: {name: 'yani_about', type: 'button'},

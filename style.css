@@ -1948,32 +1948,31 @@ body.yani-player-open .head--simple {
 }
 
 .yani-account__content {
-    padding: 1.5em 2em 3em;
+    box-sizing: border-box;
+    width: min(78em, calc(100vw - 4em));
+    margin: 1.2em auto 3em;
+    padding: 1.4em 2em 2.2em;
+    border-radius: .6em;
+    background: rgba(51,51,51,.86);
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
 }
 
 .yani-account__notification-button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 1em 0;
+    margin: .7em 0;
     padding: 1em 1.2em;
-    border: 0.08em solid rgba(255,255,255,.16);
-    border-radius: .7em;
-    background: rgba(36, 58, 78, .85);
+    border: .09em solid transparent;
+    border-radius: .5em;
+    background: #414141;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
 }
 
-.yani-account__notification-button.focus { background: #287da9; box-shadow: 0 0 0 .14em rgba(98,201,255,.65); }
-.yani-account__notification-button span { color: #72d8ff; }
-.yani-account__logout-button {
-    margin-top: 2.2em;
-    border-color: rgba(255, 112, 132, .38);
-    background: rgba(105, 35, 49, .72);
-}
-.yani-account__logout-button span { color: rgba(255, 218, 224, .76); }
-.yani-account__logout-button.focus {
-    background: #cf4960;
-    box-shadow: 0 0 0 .14em rgba(255, 137, 157, .7);
-}
+.yani-account__notification-button span { color: #f66; }
+.yani-account__logout-button { margin-top: 2.2em; }
+.yani-account__notification-button.focus { z-index: 3; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; border-color: #fff; transform: scale(1.02); }
+.yani-account__notification-button.focus span { color: #f66; }
 /* Notifications: one #333 block as on the YummyAnime site, a coral line under
    its header, plain #414141 tiles. Unread entries carry a coral stripe; focus is
    the white tile with the red outline used on the other screens. */
@@ -2149,20 +2148,20 @@ body.yani-player-open .head--simple {
     .yani-notification__title { white-space: normal; }
 }
 
+/* The profile is the block's header, with the site's coral line under it. */
 .yani-account__profile {
     display: flex;
     align-items: center;
-    padding: 1.2em;
+    padding: .6em .8em .9em;
+    border-bottom: .28em solid #f66;
     border-radius: .5em;
-    background: rgba(255, 255, 255, 0.1);
 }
 
 .yani-account__profile.focus,
 .yani-account__info.focus,
 .yani-account__list.focus,
 .yani-account__notice.focus {
-    background: #fff;
-    color: #111;
+    z-index: 3; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27;
 }
 
 .yani-account__avatar {
@@ -2202,8 +2201,8 @@ body.yani-player-open .head--simple {
 .yani-account__list,
 .yani-account__notice {
     padding: 1em;
-    border-radius: 0.65em;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-account__info-title,
@@ -2230,9 +2229,12 @@ body.yani-player-open .head--simple {
 }
 
 .yani-account__section-title {
-    margin-top: 1.5em;
-    font-size: 1.45em;
+    margin-top: 1.6em;
+    color: rgba(255,255,255,.62);
+    font-size: .95em;
     font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
 }
 
 .yani-user-lists__heading {
@@ -2350,11 +2352,9 @@ body.yani-player-open .head--simple {
     min-height: 3.25em;
     padding: .48em .72em;
     overflow: hidden;
-    border: .08em solid rgba(255, 255, 255, .12);
-    border-radius: 1em;
-    background: radial-gradient(circle at 94% 0, rgba(255, 104, 120, .18), transparent 35%), linear-gradient(125deg, rgba(34, 35, 48, .94), rgba(24, 22, 32, .9));
-    box-shadow: 0 .8em 2.2em rgba(0, 0, 0, .22), inset 0 .06em 0 rgba(255, 255, 255, .08);
-    backdrop-filter: blur(.8em);
+    border: .09em solid transparent;
+    border-radius: .5em;
+    background: #414141;
     transition: background .16s ease, border-color .16s ease, transform .16s ease;
 }
 .yani-account-list-sort-panel__list-icon { display: flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; margin-right: .55em; border-radius: .58em; color: #fff; background: var(--yani-list-accent); box-shadow: 0 .25em .7em rgba(0, 0, 0, .2); }
@@ -2364,7 +2364,7 @@ body.yani-player-open .head--simple {
 .yani-account-list-sort-trigger__meta { margin-top: .12em; color: rgba(255, 255, 255, .5); font-size: .68em; }
 .yani-account-list-sort-trigger__label { margin-left: 1em; color: rgba(255, 255, 255, .65); font-size: .75em; font-weight: 650; }
 .yani-account-list-sort-trigger__chevron { display: flex; align-items: center; justify-content: center; width: 1.8em; height: 1.8em; margin-left: .55em; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, .1); transition: transform .18s ease; }
-.yani-account-list-sort-trigger.focus { color: #17151c; border-color: #fff; background: #fff; box-shadow: 0 0 0 .15em rgba(255, 255, 255, .2), 0 .65em 1.5em rgba(0, 0, 0, .24); transform: translateY(-.08em); }
+.yani-account-list-sort-trigger.focus { z-index: 3; color: #201d27; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; }
 .yani-account-list-sort-trigger.focus .yani-account-list-sort-trigger__meta,
 .yani-account-list-sort-trigger.focus .yani-account-list-sort-trigger__label { color: rgba(23, 21, 28, .58); }
 .yani-account-list-sort-trigger.focus .yani-account-list-sort-trigger__chevron { color: #fff; background: var(--yani-list-accent); }
@@ -2373,7 +2373,7 @@ body.yani-player-open .head--simple {
 .yani-account-list-sort-rail { display: grid; grid-template-columns: repeat(5, minmax(7.2em, 1fr)); gap: .42em; max-height: 0; margin-top: 0; padding: 0 .12em; overflow: hidden; opacity: 0; scrollbar-width: none; transform: translateY(-.4em); transition: max-height .2s ease, margin .2s ease, padding .2s ease, opacity .16s ease, transform .2s ease; }
 .yani-account-list-sort-panel.is-expanded .yani-account-list-sort-rail { max-height: 5.2em; margin-top: .42em; padding: .12em; overflow-x: auto; opacity: 1; transform: none; }
 .yani-account-list-sort-rail::-webkit-scrollbar { display: none; }
-.yani-account-list-sort-option { position: relative; display: grid; grid-template-columns: 2.25em 1fr; grid-template-rows: 1fr auto; min-height: 3.65em; padding: .48em .56em; overflow: hidden; border: .08em solid rgba(255, 255, 255, .09); border-radius: .82em; background: rgba(255, 255, 255, .055); transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.yani-account-list-sort-option { position: relative; display: grid; grid-template-columns: 2.25em 1fr; grid-template-rows: 1fr auto; min-height: 3.65em; padding: .48em .56em; overflow: hidden; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .15s ease, background .15s ease, border-color .15s ease; }
 .yani-account-list-sort-option__index { position: absolute; right: .55em; top: .42em; color: rgba(255, 255, 255, .24); font-size: .6em; font-weight: 800; letter-spacing: .08em; }
 .yani-account-list-sort-option__icon { display: flex; grid-row: 1 / span 2; align-self: center; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; border-radius: .58em; color: #ff8794; background: rgba(255, 255, 255, .08); }
 .yani-account-list-sort-option:nth-child(2) .yani-account-list-sort-option__icon { color: #60c7ed; }
@@ -2383,9 +2383,9 @@ body.yani-player-open .head--simple {
 .yani-account-list-sort-option__icon svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .yani-account-list-sort-option__title { align-self: end; overflow: hidden; font-size: .78em; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .yani-account-list-sort-option__state { align-self: start; width: 1.5em; height: .18em; margin-top: .25em; border-radius: 99em; background: rgba(255, 255, 255, .13); }
-.yani-account-list-sort-option.active { border-color: rgba(255, 104, 120, .45); background: rgba(255, 104, 120, .1); }
-.yani-account-list-sort-option.active .yani-account-list-sort-option__state { background: var(--yani-list-accent); box-shadow: 0 0 .55em var(--yani-list-accent); }
-.yani-account-list-sort-option.focus { color: #17151c; border-color: #fff; background: #fff; box-shadow: 0 0 0 .15em rgba(255, 255, 255, .2), 0 .6em 1.35em rgba(0, 0, 0, .25); transform: translateY(-.12em); }
+.yani-account-list-sort-option.active { border-color: #f66; background: #4a4444; }
+.yani-account-list-sort-option.active .yani-account-list-sort-option__state { background: var(--yani-list-accent); }
+.yani-account-list-sort-option.focus { z-index: 3; color: #201d27; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; }
 .yani-account-list-sort-option.focus .yani-account-list-sort-option__index { color: rgba(23, 21, 28, .3); }
 .yani-account-list-sort-option.focus .yani-account-list-sort-option__icon { color: #fff; background: var(--yani-list-accent); }
 .yani-account-list-sort-option.focus .yani-account-list-sort-option__state { background: #a84374; box-shadow: none; }
@@ -2683,8 +2683,8 @@ body.yani-player-open .head--simple {
     width: min(100%, 34em);
     margin: 0.7em 0.7em 0 0;
     padding: 0.8em;
-    border-radius: 0.65em;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: .5em;
+    background: #414141;
     vertical-align: top;
 }
 
@@ -2699,12 +2699,11 @@ body.yani-player-open .head--simple {
     justify-content: space-between;
     gap: 1em;
     padding: 0.4em 0.55em;
-    border-radius: 0.35em;
+    border-radius: .5em;
 }
 
 .yani-account__stats-row.focus {
-    background: #fff;
-    color: #111;
+    z-index: 3; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27;
 }
 
 .yani-auth__content {
@@ -3506,3 +3505,12 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .head__action.yani-anime-search { display: flex; align-items: center; gap: .4em; width: auto; padding: 0 .75em; }
 .head__action.yani-anime-search svg { width: 1.2em; height: 1.2em; flex: none; }
 .yani-anime-search__label { font-size: .85em; white-space: nowrap; }
+
+/* Support window: the QR code on a white plate so a phone camera reads it. */
+.yani-support { display: flex; flex-direction: column; align-items: center; gap: .8em; text-align: center; }
+.yani-support__qr { width: 13em; height: 13em; padding: .4em; border-radius: .5em; background: #fff; }
+.yani-support__qr svg { display: block; width: 100%; height: 100%; }
+.yani-support__hint { color: rgba(255,255,255,.62); font-size: .86em; }
+.yani-support__url { font-size: 1.05em; font-weight: 600; word-break: break-all; }
+.yani-support__open { width: 100%; box-sizing: border-box; padding: .8em 1em; border: .09em solid transparent; border-radius: .5em; background: #414141; font-weight: 600; }
+.yani-support__open.focus { border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; }

@@ -1784,6 +1784,29 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.settings_quick_section = 'Основне';
     messages.uk.settings_sync_section = 'Синхронізація та сповіщення';
 
+    // 0.63.7: where to ask for help.
+    messages.ru.support_title = 'Поддержка';
+    messages.ru.support_help = 'Нужна помощь?';
+    messages.ru.support_discord = 'Поддержка в Discord';
+    messages.ru.support_telegram = 'Поддержка в Telegram';
+    messages.ru.support_description = 'Вопросы и ошибки: напишите нам, приложите данные из «Диагностики сборки»';
+    messages.ru.support_scan = 'Наведите камеру телефона на код или откройте ссылку';
+    messages.ru.support_open = 'Открыть ссылку';
+    messages.en.support_title = 'Support';
+    messages.en.support_help = 'Need help?';
+    messages.en.support_discord = 'Support on Discord';
+    messages.en.support_telegram = 'Support on Telegram';
+    messages.en.support_description = 'Questions and bugs: write to us and attach the data from Build diagnostics';
+    messages.en.support_scan = 'Scan the code with your phone or open the link';
+    messages.en.support_open = 'Open the link';
+    messages.uk.support_title = 'Підтримка';
+    messages.uk.support_help = 'Потрібна допомога?';
+    messages.uk.support_discord = 'Підтримка в Discord';
+    messages.uk.support_telegram = 'Підтримка в Telegram';
+    messages.uk.support_description = 'Питання та помилки: напишіть нам, додайте дані з «Діагностики збірки»';
+    messages.uk.support_scan = 'Наведіть камеру телефона на код або відкрийте посилання';
+    messages.uk.support_open = 'Відкрити посилання';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

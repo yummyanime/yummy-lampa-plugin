@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.7] - 2026-12-07
+
+### Added
+
+- Support contacts (Discord and Telegram) on the All settings page and at the bottom of the account screen; a tap shows the link with a QR code
+
+## [0.63.6] - 2026-12-07
+
+### Changed
+
+- The account screen and the list sort control follow the YummyAnime site: one block, plain tiles, coral line under the profile, no gradients or glows
+
 ## [0.63.5] - 2026-12-07
 
 ### Changed
