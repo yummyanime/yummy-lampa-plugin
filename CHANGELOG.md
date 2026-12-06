@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-07
+
+### Added
+
+- A YummyAnime tab in Lampa's own notifications panel (the bell), next to Lampa and CUB: your YummyAnime notifications with posters, a tap opens the title and marks it read; the badge counts what is new, the tab can be switched off in the settings
+
 ## [0.63.2] - 2026-12-07
 
 ### Changed

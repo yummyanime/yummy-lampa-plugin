@@ -1753,6 +1753,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.anime_search_button = 'Кнопка «Пошук аніме» в Lampa';
     messages.uk.anime_search_button_description = 'Показувати в шапці розділу «Аніме» кнопку пошуку по YummyAnime';
 
+    // 0.64.0: a YummyAnime tab in Lampa's notifications panel.
+    messages.ru.lampa_notice_tab = 'Вкладка в уведомлениях Lampa';
+    messages.ru.lampa_notice_tab_description = 'Показывать уведомления YummyAnime во вкладке рядом с «Lampa» и «CUB» в колокольчике Lampa (нужен вход в аккаунт)';
+    messages.ru.lampa_notice_empty = 'Уведомлений YummyAnime пока нет';
+    messages.ru.lampa_notice_sign_in = 'Войдите в аккаунт YummyAnime в настройках, чтобы видеть здесь уведомления';
+    messages.en.lampa_notice_tab = 'Tab in Lampa notifications';
+    messages.en.lampa_notice_tab_description = 'Show YummyAnime notifications in a tab next to “Lampa” and “CUB” in the Lampa bell (needs an account)';
+    messages.en.lampa_notice_empty = 'No YummyAnime notifications yet';
+    messages.en.lampa_notice_sign_in = 'Sign in to YummyAnime in the settings to see notifications here';
+    messages.uk.lampa_notice_tab = 'Вкладка в сповіщеннях Lampa';
+    messages.uk.lampa_notice_tab_description = 'Показувати сповіщення YummyAnime у вкладці поруч із «Lampa» та «CUB» у дзвіночку Lampa (потрібен вхід в акаунт)';
+    messages.uk.lampa_notice_empty = 'Сповіщень YummyAnime поки немає';
+    messages.uk.lampa_notice_sign_in = 'Увійдіть в акаунт YummyAnime в налаштуваннях, щоб бачити тут сповіщення';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

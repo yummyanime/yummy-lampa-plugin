@@ -477,6 +477,23 @@
                 console.error('[YummyAnime] Anime search button failed', animeSearchError);
             }
 
+            try {
+                LampaYaniLampaNoticeTab.create({
+                    t: t,
+                    authorized: function () { return Boolean(LampaYaniAuth.token()); },
+                    fetch: LampaYaniApi.notifications,
+                    normalize: normalizeNotifications,
+                    markRead: LampaYaniApi.markNotificationRead,
+                    toCard: toCard,
+                    openDetail: openYummyDetail,
+                    resolveAnime: LampaYaniApi.detail,
+                    openNotifications: function () { openNotifications(); },
+                    onCount: function (listener) { return window.LampaYaniRealtime ? LampaYaniRealtime.onCount(listener) : function () {}; }
+                }).start();
+            } catch (noticeTabError) {
+                console.error('[YummyAnime] Notification tab failed', noticeTabError);
+            }
+
             // Before Lampa builds its main screen, hence not in addInterface.
             try {
                 mainRows.register();
