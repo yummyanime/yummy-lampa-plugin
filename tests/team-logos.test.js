@@ -40,6 +40,27 @@ Object.keys(withLogo).forEach((name) => {
     assert.match(info.logo, /^data:image\/webp;base64,/, name + ' has a logo');
 });
 
+// Sub-projects and variants keep their team's badge.
+const variants = {
+    'AniDUB Online': 'anidub', 'StudioBand Junior': 'studio-band', 'KANSAI Studio': 'kansai',
+    'YakuSub Studio': 'yakusub', 'AniStar Многоголосый': 'anistar', 'AniLibria Old': 'anilibria',
+    'КОМНАТА ДИДИ (Альтернативная)': 'komnata-didi', 'OnWave 18+': 'onwave', 'SHIZA Project 18+': 'shiza-project',
+    'ТО Дубляжная Old': 'to-dublyazhnaya', 'AniDorFilm & AniDub Online': 'anidub'
+};
+Object.keys(variants).forEach((name) => assert.strictEqual(badges.resolve(name, 'voices').id, variants[name], name));
+// Only whole aliases of four letters or more lead a longer name.
+assert.strictEqual(badges.resolve('Jamtrack', 'voices').id, 'other');
+assert.strictEqual(badges.resolve('NDA Something', 'voices').id, 'other');
+assert.strictEqual(badges.resolve('AniDUBber', 'voices').id, 'other');
+assert.strictEqual(badges.resolve('Studio Band Junior', 'voices').id, 'studio-band');
+
+// With a slash the first team names the release, even when only a later one is known.
+assert.strictEqual(badges.resolve('РуАниме / DEEP', 'voices').id, 'ruanime');
+assert.strictEqual(badges.resolve('AniMy / DEEP', 'voices').id, 'other');
+assert.strictEqual(badges.resolve('AniMy / DEEP', 'voices').initials, 'AN');
+assert.strictEqual(badges.resolve('DEEP / AniMy', 'voices').id, 'deep');
+assert.strictEqual(badges.resolve('AniRaid / Naoka & Sedrix', 'voices').initials, 'AN');
+
 // Joint releases take the first known team; unknown names keep initials.
 assert.strictEqual(badges.resolve('AniStar & DEEP', 'voices').id, 'anistar');
 assert.strictEqual(badges.resolve('AEROChannelEkat & Risha', 'voices').id, 'aerochannelekat');

@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.62.16] - 2026-12-06
+
+### Changed
+
+- Sub-projects and variants of a known team keep its logo in the playback browser, such as AniDUB Online, StudioBand Junior, KANSAI Studio, AniStar Многоголосый or SHIZA Project 18+
+- For names with a slash, such as РуАниме / DEEP, the badge always belongs to the first team
+
 ## [0.62.15] - 2026-12-06
 
 ### Added

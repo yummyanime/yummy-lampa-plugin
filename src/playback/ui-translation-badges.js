@@ -125,16 +125,40 @@
                 return false;
             });
         });
+        return found || findByPrefix(key);
+    }
+
+    // A sub-project or variant of a known team keeps its badge: "AniDUB
+    // Online", "StudioBand Junior", "SHIZA Project 18+", "Ancord Многоголосый".
+    // The name must start with a whole alias of at least four letters, so
+    // short marks such as "JAM" or "NDA" never claim a longer name; the
+    // longest matching alias wins.
+    function findByPrefix(key) {
+        var found = null;
+        var best = 0;
+        entries.forEach(function (entry) {
+            entry.aliases.forEach(function (alias) {
+                var name = normalize(alias);
+                if (name.length >= 4 && name.length > best && key.indexOf(name + ' ') === 0) {
+                    found = entry;
+                    best = name.length;
+                }
+            });
+        });
         return found;
     }
 
     function resolve(value, kind) {
+        // "РуАниме / DEEP", "AniRaid / Naoka & Sedrix": the team before the
+        // slash names the release, so only it is looked up (badge or initials).
+        var slash = String(value || '').split('/');
+        if (slash.length > 1 && slash[0].trim()) value = slash[0].trim();
         var key = normalize(value);
         var found = find(key);
         // Joint releases such as "AniStar & DEEP" or "Persona99 & MaxDamage":
         // the first known team gives the badge.
-        if (!found && /[&\/+]/.test(String(value || ''))) {
-            String(value).split(/\s*[&\/+]\s*/).some(function (part) {
+        if (!found && /[&+]/.test(String(value || ''))) {
+            String(value).split(/\s*[&+]\s*/).some(function (part) {
                 found = part ? find(normalize(part)) : null;
                 return Boolean(found);
             });
