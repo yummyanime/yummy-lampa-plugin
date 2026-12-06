@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.10] - 2026-12-07
+
+### Changed
+
+- The schedule keeps its layout and follows the YummyAnime look: one block, plain tiles, coral accents, no gradients or glows
+
 ## [0.63.9] - 2026-12-07
 
 ### Changed

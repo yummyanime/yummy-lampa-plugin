@@ -173,7 +173,6 @@
     box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
 }
 
-
 .yani-catalog-command-deck__heading {
     position: relative;
     z-index: 1;
@@ -1371,7 +1370,13 @@ body.yani-player-open .head--simple {
 }
 
 .yani-schedule__content {
-    padding: 1.2em 2em 3em;
+    box-sizing: border-box;
+    width: min(78em, calc(100vw - 4em));
+    margin: 1.2em auto 3em;
+    padding: 1.4em 2em 2.2em;
+    border-radius: .6em;
+    background: rgba(51,51,51,.86);
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
     color: #f4f7fb !important;
     opacity: 1 !important;
     filter: none !important;
@@ -1390,9 +1395,9 @@ body.yani-player-open .head--simple {
 .yani-user-list-card__shortcut b { font-size: .72em; font-weight: 800; line-height: 1; }
 
 .yani-schedule__scope { display: flex; gap: .5em; margin-bottom: .75em; padding: .15em; }
-.yani-schedule__scope-button { padding: .42em .95em; border: .1em solid rgba(255,255,255,.16); border-radius: .7em; background: rgba(20,31,43,.9); color: #b9c7d5; font-size: .95em; font-weight: 700; white-space: nowrap; }
-.yani-schedule__scope-button.active { border-color: #72d8ff; background: #287da9; color: #fff; }
-.yani-schedule__scope-button.focus { border-color: #fff; box-shadow: 0 0 0 .14em rgba(98,201,255,.65); transform: scale(1.05); }
+.yani-schedule__scope-button { padding: .42em .95em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .95em; font-weight: 600; white-space: nowrap; transition: transform .15s ease, background .15s ease, border-color .15s ease; }
+.yani-schedule__scope-button.active { border-color: #f66; background: #4a4444; color: #fff; }
+.yani-schedule__scope-button.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.04); }
 .yani-schedule__days {
     display: flex;
     gap: 0.65em;
@@ -1406,24 +1411,28 @@ body.yani-player-open .head--simple {
     flex: 0 0 auto;
     min-width: 5.8em;
     padding: 0.55em 0.75em;
-    border: 0.1em solid rgba(255, 255, 255, .16);
-    border-radius: 0.7em;
-    background: rgba(20, 31, 43, .9);
-    color: #b9c7d5;
+    border: .09em solid transparent;
+    border-radius: .5em;
+    background: #414141;
+    color: rgba(255,255,255,.85);
     text-align: center;
     transition: transform .15s ease, background .15s ease, border-color .15s ease;
 }
 
 .yani-schedule__day-chip.selected {
-    background: #287da9;
-    border-color: #72d8ff;
+    background: #4a4444;
+    border-color: #f66;
     color: #ffffff;
 }
 
 .yani-schedule__day-chip.focus {
-    transform: scale(1.05);
-    border-color: #ffffff;
-    box-shadow: 0 0 0 .14em rgba(98, 201, 255, .65);
+    z-index: 3;
+    transform: scale(1.04);
+    border-color: #fff;
+    outline: .16em solid #ef6470;
+    outline-offset: .08em;
+    background: #fff;
+    color: #201d27;
 }
 
 .yani-schedule__day-name {
@@ -1434,12 +1443,13 @@ body.yani-player-open .head--simple {
 
 .yani-schedule__day-count {
     margin-top: 0.25em;
-    color: #72d8ff;
+    color: #f66;
     font-size: 1.2em;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .yani-schedule__day-chip.selected .yani-schedule__day-count { color: #ffffff; }
+.yani-schedule__day-chip.focus .yani-schedule__day-count { color: #d6455a; }
 
 .yani-schedule__selected-title {
     margin: 0.3em 0 0.7em;
@@ -1464,20 +1474,21 @@ body.yani-player-open .head--simple {
     min-height: 9.3em;
     margin-bottom: 0.65em;
     padding: 0.65em 1em;
-    border-radius: 0.65em;
+    border-radius: .5em;
     color: #f4f7fb !important;
-    background: linear-gradient(100deg, #19222d, #313c48) !important;
-    border: 0.08em solid rgba(255, 255, 255, .14);
-    box-shadow: 0 .35em 1em rgba(0, 0, 0, .2);
+    background: #414141 !important;
+    border: .09em solid transparent;
     opacity: 1 !important;
     filter: none !important;
 }
 
 .yani-schedule__item.focus {
-    background: linear-gradient(100deg, #ffffff, #eaf5ff);
-    color: #101820;
-    border-color: #62c9ff;
-    box-shadow: 0 0 0 .14em rgba(98, 201, 255, .75), 0 .5em 1.4em rgba(0, 0, 0, .35);
+    z-index: 3;
+    background: #fff !important;
+    color: #201d27 !important;
+    border-color: #fff;
+    outline: .16em solid #ef6470;
+    outline-offset: .08em;
 }
 
 .yani-schedule__poster {
@@ -1518,10 +1529,9 @@ body.yani-player-open .head--simple {
     width: 100%;
     margin-top: 0.55em;
     padding: 0.55em 0.6em;
-    border: 0.07em solid rgba(255, 255, 255, 0.12);
-    border-radius: 0.58em;
+    border-radius: .5em;
     box-sizing: border-box;
-    background: rgba(12, 18, 28, 0.42);
+    background: #333;
 }
 
 .yani-schedule__translations-title {
@@ -1563,15 +1573,15 @@ body.yani-player-open .head--simple {
 .yani-schedule__translation-heading b {
     min-width: 1.3em;
     padding: 0.14em 0.3em;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: .5em;
+    background: #414141;
     color: #fff;
     font-size: 0.86em;
     text-align: center;
 }
 
-.yani-schedule__translation-row--voices .yani-schedule__translation-heading { color: #91d9ff; }
-.yani-schedule__translation-row--subtitles .yani-schedule__translation-heading { color: #d3afff; }
+.yani-schedule__translation-row--voices .yani-schedule__translation-heading,
+.yani-schedule__translation-row--subtitles .yani-schedule__translation-heading { color: rgba(255,255,255,.72); }
 
 .yani-schedule__translation-list {
     display: flex;
@@ -1584,9 +1594,8 @@ body.yani-player-open .head--simple {
     overflow: hidden;
     max-width: 12em;
     padding: 0.26em 0.46em;
-    border: 0.06em solid rgba(255, 255, 255, 0.13);
-    border-radius: 0.38em;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: .5em;
+    background: #414141;
     color: rgba(255, 255, 255, 0.9);
     font-size: 0.66em;
     font-weight: 600;
@@ -1595,33 +1604,20 @@ body.yani-player-open .head--simple {
     white-space: nowrap;
 }
 
-.yani-schedule__translation-row--voices .yani-schedule__translation-list span {
-    border-color: rgba(93, 190, 240, 0.2);
-    background: rgba(63, 153, 207, 0.12);
-}
-
-.yani-schedule__translation-row--subtitles .yani-schedule__translation-list span {
-    border-color: rgba(191, 143, 242, 0.22);
-    background: rgba(137, 84, 191, 0.13);
-}
-
 .yani-schedule__item.focus .yani-schedule__episode,
-.yani-schedule__item.focus .yani-schedule__timezone { color: #41566b; }
+.yani-schedule__item.focus .yani-schedule__timezone { color: #5d5a66; }
 
-.yani-schedule__item.focus .yani-schedule__translations {
-    border-color: rgba(22, 117, 165, 0.28);
-    background: rgba(255, 255, 255, 0.72);
-}
+.yani-schedule__item.focus .yani-schedule__translations { background: #f0f0f0; }
 
-.yani-schedule__item.focus .yani-schedule__translations-title { color: #2a4054; }
-.yani-schedule__item.focus .yani-schedule__translation-heading { color: #3a5368; }
-.yani-schedule__item.focus .yani-schedule__translation-row--voices .yani-schedule__translation-heading { color: #1675a5; }
-.yani-schedule__item.focus .yani-schedule__translation-row--subtitles .yani-schedule__translation-heading { color: #6b4a96; }
+.yani-schedule__item.focus .yani-schedule__translations-title { color: #2a2733; }
+.yani-schedule__item.focus .yani-schedule__translation-heading { color: #3a3744; }
+.yani-schedule__item.focus .yani-schedule__translation-row--voices .yani-schedule__translation-heading,
+.yani-schedule__item.focus .yani-schedule__translation-row--subtitles .yani-schedule__translation-heading { color: #3a3744; }
+
 .yani-schedule__item.focus .yani-schedule__translation-heading b { background: rgba(16, 24, 32, 0.1); color: #101820; }
 .yani-schedule__item.focus .yani-schedule__translation-list span {
-    border-color: rgba(16, 24, 32, 0.12);
-    background: rgba(16, 24, 32, 0.06);
-    color: #101820;
+    background: #e0e0e0;
+    color: #201d27;
 }
 
 @media (max-width: 720px) {
@@ -1637,10 +1633,10 @@ body.yani-player-open .head--simple {
 .yani-schedule__time {
     font-size: 1.25em;
     font-weight: 600;
-    color: #72d8ff;
+    color: #f66;
 }
 
-.yani-schedule__item.focus .yani-schedule__time { color: #1675a5; }
+.yani-schedule__item.focus .yani-schedule__time { color: #d6455a; }
 
 .yani-schedule__timezone,
 .yani-schedule__empty {
@@ -1650,8 +1646,8 @@ body.yani-player-open .head--simple {
 
 .yani-schedule__empty {
     padding: 1em;
-    border-radius: 0.65em;
-    background: rgba(255, 255, 255, 0.06);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-detail__schedule {
