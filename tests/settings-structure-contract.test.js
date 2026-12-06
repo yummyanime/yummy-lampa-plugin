@@ -39,10 +39,17 @@ assert.match(settingsSource, /if \(isAndroidTvPlatform\(\)\) \{[\s\S]{0,260}name
     'the disabled-by-default YummyTV setting must only be registered on Android TV');
 assert.match(externalPlayer, /function yummyTvEnabled\(\) \{[\s\S]{0,100}if \(!isAndroidTvPlatform\(\)\) return false/,
     'stored YummyTV state must stay inactive outside Android TV');
-assert.match(settingsSource, /function settingsSectionParam\(name, label, tone, first, description\)/,
+assert.match(settingsSource, /function settingsSectionParam\(name, label, tone, first, description, component\)/,
     'settings section headers must share one non-interactive decorator');
 assert.match(settingsSource, /name: 'yani_settings_entry_guard', type: 'button'[\s\S]{0,240}onChange: function \(\) \{ return false; \}/,
     'the first focus target must absorb repeated OK presses without opening another screen');
+// 0.65.0: the menu keeps the account and a few everyday options; the rest is a page of its own.
+assert.match(settingsSource, /name: 'yani_open_options', type: 'button'/);
+assert.match(settingsSource, /Lampa\.Settings\.create\('yani_options', \{onBack:/);
+assert.ok(settingsSource.indexOf("name: 'yani_auto_next'") < settingsSource.indexOf("name: 'yani_open_options'"));
+const menuParams = [...settingsSource.matchAll(/component: 'yani',\s*param: \{\s*name: '([a-z_]+)'/g)].map((m) => m[1]);
+assert.deepStrictEqual(menuParams.sort(), ['yani_account_state', 'yani_aniskip', 'yani_auto_next', 'yani_auto_sync_progress', 'yani_language',
+    'yani_open_options', 'yani_playback_target', 'yani_playback_target_locked', 'yani_settings_entry_guard'].sort(), 'the menu keeps only the essentials');
 assert.match(css, /\.settings-param\.yani-settings-entry-guard\.focus/,
     'the inert entry guard must still have a clear TV focus state');
 ['account', 'interface', 'playback', 'sources', 'integrations', 'lampa', 'home', 'about'].forEach((tone) => {

@@ -1767,6 +1767,23 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.lampa_notice_empty = 'Сповіщень YummyAnime поки немає';
     messages.uk.lampa_notice_sign_in = 'Увійдіть в акаунт YummyAnime в налаштуваннях, щоб бачити тут сповіщення';
 
+    // 0.65.0: the options live on a page of their own.
+    messages.ru.options_page_title = 'Настройки YummyAnime';
+    messages.ru.options_open = 'Все настройки YummyAnime';
+    messages.ru.options_open_description = 'Внешний вид, воспроизведение, источники озвучки, интеграция с Lampa, главная и диагностика';
+    messages.ru.settings_quick_section = 'Основное';
+    messages.ru.settings_sync_section = 'Синхронизация и уведомления';
+    messages.en.options_page_title = 'YummyAnime settings';
+    messages.en.options_open = 'All YummyAnime settings';
+    messages.en.options_open_description = 'Look, playback, dubbing sources, Lampa integration, home screen and diagnostics';
+    messages.en.settings_quick_section = 'Essentials';
+    messages.en.settings_sync_section = 'Sync and notifications';
+    messages.uk.options_page_title = 'Налаштування YummyAnime';
+    messages.uk.options_open = 'Усі налаштування YummyAnime';
+    messages.uk.options_open_description = 'Вигляд, відтворення, джерела озвучення, інтеграція з Lampa, головна та діагностика';
+    messages.uk.settings_quick_section = 'Основне';
+    messages.uk.settings_sync_section = 'Синхронізація та сповіщення';
+
     function language() {
         var value = window.Lampa && Lampa.Storage ? Lampa.Storage.get(key, 'ru') : 'ru';
         return value === 'en' || value === 'uk' ? value : 'ru';

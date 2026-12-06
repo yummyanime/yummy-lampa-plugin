@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-07
+
+### Changed
+
+- The extension's settings menu keeps the account and a few everyday options, the rest moved to a separate All YummyAnime settings page opened from it (no setting is reset)
+
 ## [0.64.1] - 2026-12-07
 
 ### Changed
