@@ -3391,20 +3391,21 @@ body.yani-player-open .head--simple {
 /* Single-screen playback source, translation, and episode browser. */
 .yani-playback-browser { min-height: 100%; color: #fff; }
 .yani-playback-browser .scroll__content { min-height: 100%; }
-.yani-playback-browser__content { box-sizing: border-box; width: 100%; max-width: 92em; margin: 0 auto; padding: 2.2em 3.2em 5em; }
-.yani-playback-browser__hero { display: flex; margin-bottom: 1.6em; align-items: center; justify-content: space-between; gap: 1.4em; }
+.yani-playback-browser__content { box-sizing: border-box; width: calc(100% - 2em); max-width: 92em; margin: 1.2em auto 3em; padding: 1.4em 2em 2.2em; border-radius: .6em; background: rgba(51,51,51,.86); box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6); }
+.yani-playback-browser__hero { display: flex; margin-bottom: 1.2em; padding-bottom: .7em; border-bottom: .28em solid #f66; align-items: center; justify-content: space-between; gap: 1.4em; }
 .yani-playback-browser__hero-copy { min-width: 0; }
-.yani-playback-browser__eyebrow { margin-bottom: .28em; color: #ef6470; font-size: .72em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+/* The block's header, as on the site: a small uppercase label above the title. */
+.yani-playback-browser__eyebrow { margin-bottom: .28em; color: rgba(255,255,255,.62); font-size: .72em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .yani-playback-browser__hero h1 { overflow: hidden; margin: 0; color: #fff; font-size: 2.05em; font-weight: 700; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-.yani-playback-browser__title-button { flex: 0 0 auto; padding: .72em 1em; border: .09em solid rgba(255,255,255,.14); border-radius: .72em; background: rgba(255,255,255,.075); color: rgba(255,255,255,.78); font-size: .78em; font-weight: 600; }
+.yani-playback-browser__title-button { flex: 0 0 auto; padding: .72em 1em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; }
 .yani-playback-browser__hero-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: .55em; }
-.yani-playback-browser__title-button.focus { border-color: #fff; background: #fff; color: #201d27; box-shadow: 0 .45em 1.35em rgba(0,0,0,.28); transform: scale(1.045); }
+.yani-playback-browser__title-button.focus { border-color: #fff; background: #fff; color: #201d27; transform: scale(1.045); }
 .yani-playback-browser__section { margin-top: 1.35em; }
-.yani-playback-browser__section h2 { margin: 0 0 .62em; color: rgba(255,255,255,.7); font-size: .86em; font-weight: 600; }
+.yani-playback-browser__section h2 { margin: 0 0 .62em; color: rgba(255,255,255,.62); font-size: .78em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .yani-playback-browser__sources, .yani-playback-browser__translations { display: flex; flex-wrap: wrap; gap: .55em; }
-.yani-playback-browser__source, .yani-playback-browser__translation { box-sizing: border-box; min-height: 3.1em; padding: .68em .9em; border: .09em solid rgba(255,255,255,.13); border-radius: .72em; background: rgba(255,255,255,.075); transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.yani-playback-browser__source, .yani-playback-browser__translation { box-sizing: border-box; min-height: 3.1em; padding: .68em .9em; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
 .yani-playback-browser__source { position: relative; display: flex; overflow: hidden; align-items: center; gap: .65em; min-width: 7.4em; }
-.yani-playback-browser__source:before { position: relative; z-index: 1; width: .48em; height: 1.8em; flex: 0 0 .48em; border-radius: 99em; background: var(--yani-source-color, #ef6470); box-shadow: 0 0 .65em var(--yani-source-color, #ef6470); content: ''; }
+.yani-playback-browser__source:before { position: relative; z-index: 1; width: .48em; height: 1.8em; flex: 0 0 .48em; border-radius: 99em; background: var(--yani-source-color, #ef6470); content: ''; }
 .yani-playback-browser__source:after { position: absolute; z-index: 0; inset: 0; background: var(--yani-source-color, #ef6470); content: ''; opacity: 0; pointer-events: none; transition: opacity .16s ease; }
 .yani-playback-browser__source > * { position: relative; z-index: 1; }
 .yani-playback-browser__source strong, .yani-playback-browser__translation strong { display: block; overflow: hidden; font-size: .9em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -3436,9 +3437,9 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__translation { width: min(18em, calc(33.333% - .4em)); min-width: 10em; min-height: 5.55em; }
 .yani-playback-browser__translation-heading { display: flex; min-width: 0; align-items: center; gap: .62em; }
 .yani-playback-browser__translation-heading strong { min-width: 0; }
-.yani-translation-badge { position: relative; display: inline-flex; width: 2.25em; height: 2.25em; flex: 0 0 2.25em; overflow: hidden; align-items: center; justify-content: center; border: .08em solid rgba(255,255,255,.2); border-radius: .62em; box-shadow: inset 0 .08em 0 rgba(255,255,255,.18), 0 .16em .5em rgba(0,0,0,.2); color: #fff; }
+.yani-translation-badge { position: relative; display: inline-flex; width: 2.25em; height: 2.25em; flex: 0 0 2.25em; overflow: hidden; align-items: center; justify-content: center; border: .08em solid rgba(255,255,255,.2); border-radius: .5em; color: #fff; }
 .yani-translation-badge svg { position: absolute; width: 78%; height: 78%; opacity: .34; fill: currentColor; }
-.yani-translation-badge b { position: relative; font-size: .63em; font-weight: 800; letter-spacing: -.04em; line-height: 1; text-shadow: 0 .08em .18em rgba(0,0,0,.45); }
+.yani-translation-badge b { position: relative; font-size: .63em; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .yani-translation-badge--logo { background: rgba(255,255,255,.96) !important; }
 .yani-translation-badge--logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .yani-translation-badge--fallback { border-radius: 50%; }
@@ -3446,28 +3447,30 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__translation-meta { display: block; overflow: hidden; margin-top: .16em; color: rgba(255,255,255,.52); font-size: .67em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__translation-meta--primary { margin-top: .3em; color: rgba(255,255,255,.64); }
 .yani-playback-browser__translation-meta--secondary { color: rgba(255,255,255,.46); }
-.yani-playback-browser__translation.active { border-color: rgba(145,217,255,.85); background: rgba(86,174,221,.2); }
-.yani-playback-browser__section--translations + .yani-playback-browser__section--translations .yani-playback-browser__translation.active { border-color: rgba(211,175,255,.9); background: rgba(170,116,225,.2); }
-.yani-playback-browser__source.focus, .yani-playback-browser__translation.focus, .yani-playback-browser__episode.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.055); box-shadow: 0 0 0 .28em rgba(239,100,112,.28), 0 .55em 1.45em rgba(0,0,0,.38); }
+/* The chosen tile is marked with the site's coral, whatever the section. */
+.yani-playback-browser__translation.active { border-color: #f66; background: #4a4444; }
+
+.yani-playback-browser__source.focus, .yani-playback-browser__translation.focus, .yani-playback-browser__episode.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.055); }
 .yani-playback-browser__source.focus span { background: rgba(25,24,31,.1); color: rgba(25,24,31,.7); }
 .yani-playback-browser__translation.focus .yani-playback-browser__translation-meta { color: rgba(25,24,31,.62); }
 .yani-playback-browser .disabled { opacity: .42; }
-.yani-playback-browser__hint { padding: 1.1em; border: .08em dashed rgba(255,255,255,.14); border-radius: .7em; color: rgba(255,255,255,.48); font-size: .8em; }
+.yani-playback-browser__hint { padding: 1.1em; border-radius: .5em; background: #414141; color: rgba(255,255,255,.62); font-size: .8em; }
 .yani-playback-browser__ranges { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .75em; }
-.yani-playback-browser__range { padding: .42em .75em; border: .09em solid rgba(255,255,255,.13); border-radius: .6em; background: rgba(255,255,255,.075); color: rgba(255,255,255,.78); font-size: .78em; font-weight: 600; white-space: nowrap; }
-.yani-playback-browser__range.active { border-color: rgba(145,217,255,.85); background: rgba(86,174,221,.2); color: #fff; }
-.yani-playback-browser__range.focus { z-index: 3; border-color: #fff; outline: .14em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; box-shadow: 0 0 0 .24em rgba(239,100,112,.25), 0 .5em 1.35em rgba(0,0,0,.34); transform: scale(1.045); }
+.yani-playback-browser__range { padding: .42em .75em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; white-space: nowrap; }
+.yani-playback-browser__range.active { border-color: #f66; background: #4a4444; color: #fff; }
+.yani-playback-browser__range.focus { z-index: 3; border-color: #fff; outline: .14em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.045); }
 .yani-playback-browser__episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.2em, 1fr)); gap: .7em; }
-.yani-playback-browser__episode { position: relative; box-sizing: border-box; min-height: 7.2em; overflow: hidden; padding: .85em .88em 1.05em; border: .09em solid rgba(255,255,255,.12); border-radius: .72em; background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.055)); transition: transform .16s ease, background .16s ease, border-color .16s ease; }
-.yani-playback-browser__episode--resume { border-color: rgba(239,100,112,.82); }
-.yani-playback-browser__episode.watched { border-color: rgba(95,204,156,.45); }
+.yani-playback-browser__episode { position: relative; box-sizing: border-box; min-height: 7.2em; overflow: hidden; padding: .85em .88em 1.05em; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.yani-playback-browser__episode--resume { border-color: #f66; }
+.yani-playback-browser__episode.watched { border-color: rgba(95,204,156,.55); }
 .yani-playback-browser__episode-number { position: relative; z-index: 1; font-size: 1.12em; font-weight: 700; }
 .yani-playback-browser__episode--series .yani-playback-browser__episode-number { font-size: 1.62em; line-height: 1; }
 .yani-playback-browser__episode-preview { position: absolute; z-index: 0; top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
-.yani-playback-browser__episode--preview:after { position: absolute; z-index: 0; inset: 0; background: linear-gradient(90deg, rgba(25,24,31,.88), rgba(25,24,31,.12)); content: ''; pointer-events: none; }
+/* A flat dimming layer keeps the number readable over the frame. */
+.yani-playback-browser__episode--preview:after { position: absolute; z-index: 0; inset: 0; background: rgba(25,24,31,.5); content: ''; pointer-events: none; }
 .yani-playback-browser__episode.focus .yani-playback-browser__episode-preview { opacity: .46; }
 .yani-playback-browser__episode-preview--banner { object-position: center 25%; }
-.yani-playback-browser__episode.focus.yani-playback-browser__episode--preview:after { background: linear-gradient(90deg, rgba(255,255,255,.9), rgba(255,255,255,.28)); }
+.yani-playback-browser__episode.focus.yani-playback-browser__episode--preview:after { background: rgba(255,255,255,.55); }
 .yani-playback-browser__episode-title { position: relative; z-index: 1; overflow: hidden; margin-top: .42em; color: rgba(255,255,255,.66); font-size: .68em; line-height: 1.28; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__episode-status { position: absolute; z-index: 1; right: .75em; top: .8em; color: rgba(255,255,255,.58); font-size: .62em; font-weight: 600; }
 .yani-playback-browser__episode.focus .yani-playback-browser__episode-title, .yani-playback-browser__episode.focus .yani-playback-browser__episode-status { color: rgba(25,24,31,.62); }

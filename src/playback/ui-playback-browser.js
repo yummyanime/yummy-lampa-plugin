@@ -786,7 +786,7 @@
                 content.empty();
                 var hero = $('<header class="yani-playback-browser__hero"></header>');
                 var heroCopy = $('<div class="yani-playback-browser__hero-copy"></div>');
-                heroCopy.append($('<div class="yani-playback-browser__eyebrow"></div>').text('YummyAnime'));
+                heroCopy.append($('<div class="yani-playback-browser__eyebrow"></div>').text(t('watch')));
                 heroCopy.append($('<h1></h1>').text(card.title || card.name || object.title || 'YummyAnime'));
                 var titleButton = $('<div class="yani-playback-browser__title-button selector"></div>').text(t('back_to_title'));
                 bindFocus(titleButton);

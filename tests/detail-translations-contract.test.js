@@ -46,7 +46,9 @@ const cases = [
     ['Озвучка Amazing Dubbing', 'voices', 'Amazing Dubbing'],
     ['Озвучка Kazoku Sub', 'voices', 'Kazoku Sub'],
     ['Озвучка SubVost', 'voices', 'SubVost'],
-    ['Дубляж ReAnimedia', 'voices', 'ReAnimedia'],
+    // "Дубляж" changes what the viewer gets, so it stays after the team name.
+    ['Дубляж ReAnimedia', 'voices', 'ReAnimedia (Дубляж)'],
+    ['Dub ReAnimedia', 'voices', 'ReAnimedia (Dub)'],
     ['Арт-Дубляж', 'voices', 'Арт-Дубляж'],
     ['Озвучка', 'voices', 'Озвучка']
 ];
@@ -56,6 +58,19 @@ cases.forEach(function (entry) {
     var label = utils.translationLabel(entry[0], kind);
     assert.strictEqual(kind, entry[1], entry[0] + ' kind');
     assert.strictEqual(label, entry[2], entry[0] + ' label');
+});
+
+// The tag follows the interface language; without translations the API's word stays.
+['ru', 'en', 'uk'].forEach(function (language) {
+    assert.match(i18n, new RegExp('messages\\.' + language + '\\.dubbing_tag = '));
+});
+['Дубляж ReAnimedia', 'Dub ReAnimedia'].forEach(function (name) {
+    var translated = {window: {LampaYaniI18n: {t: function (key) { return key === 'dubbing_tag' ? 'Dubbed' : key; }}}};
+    vm.runInNewContext(utilsSource, translated);
+    assert.strictEqual(translated.window.LampaYaniUiUtils.translationLabel(name, 'voices'), 'ReAnimedia (Dubbed)', name);
+    var missing = {window: {LampaYaniI18n: {t: function (key) { return key; }}}};
+    vm.runInNewContext(utilsSource, missing);
+    assert.match(missing.window.LampaYaniUiUtils.translationLabel(name, 'voices'), /^ReAnimedia \((?:Дубляж|Dub)\)$/, name);
 });
 
 console.log('detail translations contract checks passed');

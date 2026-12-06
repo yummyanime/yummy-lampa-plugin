@@ -785,7 +785,18 @@
             ? /^(?:субтитры|субтитри|sub(?:title|titles)?s?|сабы?)\s*[:\-–—]?\s+/i
             : /^(?:озвучка|озвучення|дубляж|dub(?:bing)?|voice(?:\s*over)?)\s*[:\-–—]?\s+/i;
         var withoutPrefix = cleaned.replace(prefix, '').trim();
-        return withoutPrefix || cleaned;
+        if (!withoutPrefix) return cleaned;
+        // "Озвучка" is the heading's word, but "Дубляж" changes what the viewer
+        // gets, so it stays after the team name: "Freedub (Дубляж)".
+        var matched = kind === 'subtitles' ? null : cleaned.match(prefix);
+        if (matched && /^(?:дубляж|dub)/i.test(matched[0])) {
+            // Written in the interface language; the API's own word is the fallback.
+            var word = matched[0].replace(/[\s:\-–—]+$/, '');
+            var tag = window.LampaYaniI18n && window.LampaYaniI18n.t ? window.LampaYaniI18n.t('dubbing_tag') : '';
+            if (!tag || tag === 'dubbing_tag') tag = word.charAt(0).toUpperCase() + word.slice(1);
+            return withoutPrefix + ' (' + tag + ')';
+        }
+        return withoutPrefix;
     }
 
     window.LampaYani = window.LampaYani || {};

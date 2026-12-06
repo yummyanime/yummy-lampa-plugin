@@ -125,7 +125,26 @@
                 return false;
             });
         });
-        return found || findByPrefix(key);
+        return found || findFlat(key) || findByPrefix(key);
+    }
+
+    // The same team is written with and without spaces: "Red Head Sound" and
+    // "RedHeadSound". Compared without spaces, and only for names of at least
+    // six letters, so short marks stay exact.
+    function findFlat(key) {
+        var flat = key.replace(/ /g, '');
+        if (flat.length < 6) return null;
+        var found = null;
+        entries.some(function (entry) {
+            return entry.aliases.some(function (alias) {
+                if (flat === normalize(alias).replace(/ /g, '')) {
+                    found = entry;
+                    return true;
+                }
+                return false;
+            });
+        });
+        return found;
     }
 
     // A sub-project or variant of a known team keeps its badge: "AniDUB
@@ -153,6 +172,8 @@
         // slash names the release, so only it is looked up (badge or initials).
         var slash = String(value || '').split('/');
         if (slash.length > 1 && slash[0].trim()) value = slash[0].trim();
+        // The "(Дубляж)" tag after a team name is not part of the name.
+        value = String(value || '').replace(/\s*\((?:дубляж|dub(?:bing)?)\)\s*$/i, '');
         var key = normalize(value);
         var found = find(key);
         // Joint releases such as "AniStar & DEEP" or "Persona99 & MaxDamage":

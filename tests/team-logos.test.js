@@ -54,6 +54,20 @@ assert.strictEqual(badges.resolve('NDA Something', 'voices').id, 'other');
 assert.strictEqual(badges.resolve('AniDUBber', 'voices').id, 'other');
 assert.strictEqual(badges.resolve('Studio Band Junior', 'voices').id, 'studio-band');
 
+// The same team written without spaces keeps its badge ("RedHeadSound"), also
+// behind the "Дубляж" prefix once the label is cleaned; short marks stay exact.
+assert.strictEqual(badges.resolve('RedHeadSound', 'voices').id, 'red-head-sound');
+assert.match(badges.resolve('RedHeadSound', 'voices').logo, /^data:image\/webp;base64,/);
+assert.strictEqual(badges.resolve('Red Head Sound', 'voices').id, 'red-head-sound');
+assert.strictEqual(badges.resolve('FreeDub', 'voices').id, badges.resolve('Freedub', 'voices').id);
+// The "(Дубляж)" tag is not part of the team name, even for short marks.
+assert.strictEqual(badges.resolve('Freedub (Дубляж)', 'voices').id, badges.resolve('Freedub', 'voices').id);
+assert.strictEqual(badges.resolve('RedHeadSound (Дубляж)', 'voices').id, 'red-head-sound');
+assert.strictEqual(badges.resolve('JAM (Дубляж)', 'voices').id, 'jam-club');
+assert.strictEqual(badges.resolve('ТО Дубляжная (Дубляж)', 'voices').id, 'to-dublyazhnaya');
+assert.strictEqual(badges.resolve('DEEP', 'voices').id, 'deep');
+assert.strictEqual(badges.resolve('Jam', 'voices').id, 'jam-club');
+
 // With a slash the first team names the release, even when only a later one is known.
 assert.strictEqual(badges.resolve('РуАниме / DEEP', 'voices').id, 'ruanime');
 assert.strictEqual(badges.resolve('AniMy / DEEP', 'voices').id, 'other');

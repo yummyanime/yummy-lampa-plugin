@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.2] - 2026-12-07
+
+### Changed
+
+- The playback browser follows the YummyAnime site: one block with a coral header line, plain tiles with even corners, the chosen tile marked in coral, no glows or gradients
+- A dubbing keeps its word after the team name, such as Freedub (Дубляж) or Freedub (Dub), written in the interface language, in the playback browser, the title page and the schedule
+
+### Fixed
+
+- The Red Head Sound logo is back for the name written without spaces (RedHeadSound), and other teams written both ways keep their logo too
+
 ## [0.63.1] - 2026-12-07
 
 ### Changed
