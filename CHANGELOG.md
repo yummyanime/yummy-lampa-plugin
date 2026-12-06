@@ -9,6 +9,20 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-07
+
+### Changed
+
+- The home screen follows the YummyAnime site: plain blocks with a soft shadow, even corners, section headers with an icon and a coral line, a plain white focused tile
+
+### Removed
+
+- Decorations on the home screen: background waves and glows, the section rail and chapter numbers, the intro block, drawn tile pictures and coloured icon squares
+
+### Fixed
+
+- The status tile no longer stretches into an ellipse on narrow screens; signed out, Account takes the whole row
+
 ## [0.62.16] - 2026-12-06
 
 ### Changed

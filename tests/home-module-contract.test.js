@@ -11,7 +11,7 @@ assert.match(build, /'src\/home\/ui-home-insights\.js', 'src\/home\/ui-home\.js'
 assert.match(ui, /var homeScreen = LampaYaniHomeScreen\.create\(\{/);
 assert.match(ui, /var Home = homeScreen\.Component;/);
 assert.match(ui, /Lampa\.Component\.add\('yani_home', Home\)/);
-['Home', 'homeIcon', 'homeExploreDecoration', 'homeFlowIcon'].forEach((name) => {
+['Home', 'homeIcon', 'homeFlowIcon'].forEach((name) => {
     assert.doesNotMatch(ui, new RegExp('function ' + name + '\\('), name + ' belongs to ui-home.js');
     assert.match(source, new RegExp('function ' + name + '\\('), name + ' must live in ui-home.js');
 });

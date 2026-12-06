@@ -1,41 +1,16 @@
 const assert = require('assert');
 const fs = require('fs');
 
-const ui = fs.readFileSync('src/ui.js', 'utf8');
 const homeScreen = fs.readFileSync('src/home/ui-home.js', 'utf8');
 const css = fs.readFileSync('style.css', 'utf8');
 
-assert.match(homeScreen, /yani-home__intro-summary/);
-assert.match(homeScreen, /label: t\('broadcasts_today'\)/);
-assert.doesNotMatch(homeScreen, /key: 'today', label: t\('today'\)/);
-assert.match(homeScreen, /setIntroMetric\('continue', continuing\.length, continueMetricDetail\(continuing\[0\]\)\)/);
-assert.match(homeScreen, /setIntroMetric\('today', scheduleKnown \? schedule\.today : null, \[releaseTime, schedule\.preview\.title\]/);
-assert.match(homeScreen, /setIntroMetric\('translations', translationsKnown \? translations\.count : null, \[translation\.title, translation\.dubbing\]/);
-assert.match(homeScreen, /function setIntroMetric\(key, value, detail\)/);
-assert.match(homeScreen, /var known = value !== null && value !== undefined/);
-assert.match(homeScreen, /yani-home__intro-metric--unknown/);
-assert.match(homeScreen, /scheduleKnown \? schedule\.today : null/);
-assert.match(homeScreen, /translationsKnown \? translations\.count : null/);
-assert.match(homeScreen, /yani-home__intro-metric-detail--visible/);
-assert.match(homeScreen, /function continueMetricDetail\(entry\)/);
-assert.match(homeScreen, /if \(!homeButtons\.schedule\) introMetrics\.today\.remove\(\)/);
-assert.match(homeScreen, /if \(!homeButtons\.new_translations\) introMetrics\.translations\.remove\(\)/);
-assert.match(homeScreen, /if \(!homeButtons\.continue_watching\) introMetrics\.continue\.remove\(\)/);
-assert.match(homeScreen, /function bindIntroMetric\(metricKey, targetKey\)/);
-assert.match(homeScreen, /bindIntroMetric\('today', 'schedule'\)/);
-assert.match(homeScreen, /bindIntroMetric\('translations', 'new_translations'\)/);
-assert.match(homeScreen, /bindIntroMetric\('continue', 'continue_watching'\)/);
-assert.match(homeScreen, /metric\.addClass\('selector'\)/);
-assert.match(homeScreen, /metric\.on\('hover:enter click\.yaniHomeMetric', definition\.action\)/);
-assert.match(css, /\.yani-home__intro-summary\s*\{/);
-assert.match(css, /\.yani-home__intro-summary[^\n]+width: min\(38em, 48%\)/);
-assert.match(css, /\.yani-home__intro-metric-copy small[^\n]+-webkit-line-clamp: 2/);
-assert.match(css, /\.yani-home__intro-metric--ready/);
-assert.match(css, /\.yani-home__intro-metric--active/);
-assert.match(css, /\.yani-home__intro-metric--unknown/);
-assert.match(css, /\.yani-home__intro-metric-copy em\.yani-home__intro-metric-detail--visible/);
-assert.match(css, /\.yani-home__intro-metric\.focus/);
-assert.match(css, /\.yani-home__intro-metric-arrow/);
-assert.match(css, /@media \(max-width: 700px\)[\s\S]+\.yani-home__intro-summary/);
+// The home screen has no showcase block on top: its three counters repeated the
+// tile badges and its title followed focus. The counts live on the tiles.
+assert.doesNotMatch(homeScreen, /intro|Intro/);
+assert.doesNotMatch(css, /yani-home__intro/);
+assert.match(homeScreen, /setCount\(homeButtons\.schedule, schedule\.today\)/);
+assert.match(homeScreen, /setCount\(homeButtons\.continue_watching, personal\.continue_count\)/);
+assert.match(homeScreen, /setPreview\(homeButtons\.schedule, schedule\.preview\.title/);
+assert.match(homeScreen, /setPreview\(homeButtons\.new_translations, translation\.title/);
 
 console.log('dashboard summary contract checks passed');

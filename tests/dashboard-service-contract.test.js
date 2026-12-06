@@ -29,7 +29,8 @@ assert.match(homeScreen, /yani-home__service-hub/);
 assert.match(homeScreen, /setServiceHub\(serviceState, serviceTitle/);
 assert.match(homeScreen, /homeButtons\.status = serviceHub/);
 assert.match(homeScreen, /component: 'yani_status'/);
-assert.match(homeScreen, /definition\.key === 'service' \|\| items\.some/);
+// The status hub is the first stop of the service section for Up/Down.
+assert.match(homeScreen, /if \(group === 'service' && homeButtons\.status && keys\.indexOf\('status'\) < 0\) keys\.unshift\('status'\)/);
 assert.match(homeScreen, /if \(!panelRoots\.service\) panel\('service'\)/);
 assert.match(css, /\.yani-home__service-state--up/);
 assert.match(css, /\.yani-home__service-state--degraded/);
@@ -37,7 +38,13 @@ assert.match(css, /\.yani-home__service-state--down/);
 assert.match(css, /\.yani-home__service-constellation/);
 assert.match(css, /\.yani-home__service-hub\.focus/);
 assert.match(css, /\.yani-home__profile-card/);
-assert.match(css, /@keyframes yani-home-service-orbit/);
+// The status hub is a plain rounded block: a percentage radius turned it into
+// an ellipse when it took the whole row on narrow screens.
+assert.match(css, /\.yani-home__service-hub \{[^}]*border-radius: \.6em;/);
+assert.doesNotMatch(css, /\.yani-home__service-hub[^{]*\{[^}]*border-radius: [0-9.]+%/);
+assert.match(css, /\.yani-home__profile-card \.yani-home__item:only-child \{ grid-column: 1 \/ -1; \}/);
+assert.doesNotMatch(homeScreen, /yani-home__service-hub-orbit/);
+assert.doesNotMatch(css, /@keyframes yani-home-service-orbit/);
 
 (async () => {
     const partial = await insights.dashboard({

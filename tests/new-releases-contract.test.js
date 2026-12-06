@@ -16,7 +16,7 @@ assert.match(ui, /Lampa\.Component\.add\('yani_new_releases', NewReleases\)/);
 assert.match(homeScreen, /key: 'new_releases'/);
 assert.ok(homeScreen.indexOf("key: 'user_lists'") < homeScreen.indexOf("key: 'new_releases'"), 'My Lists must retain its dashboard position');
 assert.match(homeScreen, /component: 'yani_new_releases'/);
-assert.match(css, /\.yani-home__item--new_releases \.yani-home__icon/);
+assert.match(homeScreen, /new_releases: '<svg/);
 
 const context = {window: {}};
 vm.runInNewContext(releases, context);

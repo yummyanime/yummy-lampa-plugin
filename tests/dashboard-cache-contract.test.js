@@ -36,7 +36,9 @@ assert.match(ui, /yani_home_dashboard_snapshot/);
 assert.match(ui, /readHomeDashboardSnapshot\(\)/);
 assert.match(ui, /cacheHomeDashboardSnapshot\(dashboard\)/);
 assert.match(homeScreen, /service\.feed && service\.schedule/);
-assert.match(homeScreen, /setIntroDataState\('offline', dashboardCache\.updated_at\)/);
-assert.match(css, /\.yani-home__intro-data--offline i/);
+// Without a connection the sections say so on their own labels.
+assert.match(homeScreen, /setChapterState\('episode_flow', dashboardCache\.available \? 'cached' : 'offline'\)/);
+assert.match(homeScreen, /setChapterState\('service', 'offline'\)/);
+assert.match(css, /\.yani-home__chapter-state--offline \{ display: flex; \}/);
 
 console.log('dashboard cache contract checks passed');

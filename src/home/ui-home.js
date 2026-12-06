@@ -56,23 +56,10 @@
             return icons[key] || icons.catalog;
         }
 
-        function homeExploreDecoration(key) {
-            if (key === 'catalog') {
-                return '<span class="yani-home__explore-art yani-home__explore-art--catalog" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>';
-            }
-            if (key === 'genres') {
-                return '<span class="yani-home__explore-art yani-home__explore-art--genres" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>';
-            }
-            if (key === 'search') {
-                return '<span class="yani-home__explore-art yani-home__explore-art--search" aria-hidden="true"><i></i><b></b><em></em></span>';
-            }
-            return '';
-        }
-
-        function homeTileDecoration(key) {
-            var decorated = ['schedule', 'new_translations', 'continue_watching', 'user_lists', 'personal_feed', 'new_releases', 'top_rated', 'collections', 'notifications', 'account'];
-            if (decorated.indexOf(key) < 0) return '';
-            return '<span class="yani-home__tile-art yani-home__tile-art--' + key + '" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>';
+        // Small single-colour icon in front of a section title, as on the site.
+        function sectionIcon(group) {
+            var keys = {explore: 'search', episode_flow: 'schedule', library: 'user_lists', discover: 'top_rated', service: 'account'};
+            return homeIcon(keys[group] || 'catalog');
         }
 
         function homeFlowIcon(key) {
@@ -101,21 +88,15 @@
             var homeTimers = [];
             var currentEpisodeFlow;
             var preferredHomeKey = 'catalog';
-            var renderIntroContext = function () {};
+            var syncSectionFromFocus = function () {};
             var activateHomeFocus = function () {};
             var updateEpisodeCountdown = function () {};
             var homeCollection = function () { return scroll.render(); };
-            var railCollection = function () { return scroll.render(); };
-            var railNodes = function () { return $(); };
-            var isRailFocus = function () { return false; };
             var focusHomeElement = function () { return false; };
-            var focusSectionRail = function () { return false; };
             var moveHomeVertical = function () { return false; };
             var lastHomeSection = 'explore';
             var lastHomeKey = '';
             var sectionFocusMemory = {};
-            var lastIntroContext = '';
-            var lastIntroPoster = '';
             var lastStoredFocusKey = '';
             var refreshContinueWatching = function () {};
             var homeFocusFrame = 0;
@@ -240,22 +221,6 @@
             });
 
             this.create = function () {
-                var waves = $(
-                    '<div class="yani-home__waves" aria-hidden="true">' +
-                        '<span class="yani-home__ambient yani-home__ambient--explore"></span>' +
-                        '<span class="yani-home__ambient yani-home__ambient--episode_flow"></span>' +
-                        '<span class="yani-home__ambient yani-home__ambient--library"></span>' +
-                        '<span class="yani-home__ambient yani-home__ambient--discover"></span>' +
-                        '<span class="yani-home__ambient yani-home__ambient--service"></span>' +
-                        '<svg viewBox="0 0 1440 760" preserveAspectRatio="none" focusable="false">' +
-                            '<path class="yani-home__wave yani-home__wave--far" d="M-120 190 C 120 25 315 335 555 188 S 940 48 1135 215 S 1450 292 1570 115"/>' +
-                            '<path class="yani-home__wave yani-home__wave--middle" d="M-110 445 C 115 235 330 565 565 380 S 925 245 1130 420 S 1455 505 1560 330"/>' +
-                            '<path class="yani-home__wave yani-home__wave--near" d="M-100 650 C 170 430 350 735 625 560 S 1015 430 1210 585 S 1465 660 1570 505"/>' +
-                        '</svg>' +
-                        '<span class="yani-home__pulse yani-home__pulse--one"></span>' +
-                        '<span class="yani-home__pulse yani-home__pulse--two"></span>' +
-                    '</div>'
-                );
                 var episodeFlow;
                 var episodeFlowItems;
                 var episodeFlowTimeline;
@@ -264,85 +229,31 @@
                 var libraryPulse;
                 var serviceHub;
                 var serviceProfile;
-                var introMetrics = {};
-                var sectionRailNodes = {};
                 var panels = {};
                 var panelRoots = {};
-                var sectionRail = $('<div class="yani-home__section-rail"></div>');
                 var sectionDefinitions = [
-                    {key: 'explore', chapter: '01', title: t('dashboard_browse')},
-                    {key: 'episode_flow', chapter: '02', title: t('episode_flow')},
-                    {key: 'library', chapter: '03', title: t('dashboard_library')},
-                    {key: 'discover', chapter: '04', title: t('discover')},
-                    {key: 'service', chapter: '05', title: t('dashboard_service')}
+                    {key: 'explore', title: t('dashboard_browse')},
+                    {key: 'episode_flow', title: t('episode_flow')},
+                    {key: 'library', title: t('dashboard_library')},
+                    {key: 'discover', title: t('discover')},
+                    {key: 'service', title: t('dashboard_service')}
                 ];
-                sectionDefinitions.forEach(function (definition) {
-                    var available = definition.key === 'service' || items.some(function (item) { return item.group === definition.key; });
-                    if (!available) return;
-                    var node = $('<span class="yani-home__section-rail-node yani-home__section-rail-node--' + definition.key + '"><i><small></small></i><b></b></span>');
-                    node.find('small').text(definition.chapter);
-                    node.find('b').text(definition.title);
-                    sectionRailNodes[definition.key] = node;
-                    sectionRail.append(node);
-                });
-                var intro = $(
-                    '<div class="yani-home__intro" data-yani-section="explore">' +
-                        '<span class="yani-home__intro-context-art"></span>' +
-                        '<div class="yani-home__intro-mark"></div>' +
-                        '<div class="yani-home__intro-copy">' +
-                            '<div class="yani-home__intro-brand"><span>YummyAnime</span><i aria-hidden="true"></i><em></em></div>' +
-                            '<div class="yani-home__intro-title"></div>' +
-                            '<div class="yani-home__intro-subtitle"></div>' +
-                            '<div class="yani-home__intro-data" aria-hidden="true"><i></i><span></span></div>' +
-                        '</div>' +
-                        '<div class="yani-home__intro-orbit"><i></i><i></i><i></i></div>' +
-                    '</div>'
-                );
-                intro.find('.yani-home__intro-mark').html(yummyAnimeIcon());
-                intro.find('.yani-home__intro-brand em').text(t('dashboard_browse'));
-                intro.find('.yani-home__intro-title').text(t('dashboard_title'));
-                intro.find('.yani-home__intro-subtitle').text(t('dashboard_subtitle'));
-                var introSummary = $('<div class="yani-home__intro-summary"></div>');
-                [
-                    {key: 'today', label: t('broadcasts_today'), icon: homeIcon('schedule')},
-                    {key: 'translations', label: t('new_translations'), icon: homeIcon('new_translations')},
-                    {key: 'continue', label: t('continue_watching'), icon: homeIcon('continue_watching')}
-                ].forEach(function (metric) {
-                    var node = $('<div class="yani-home__intro-metric yani-home__intro-metric--' + metric.key + '"></div>');
-                    node.data('yani-home-metric-label', metric.label);
-                    node.append(
-                        $('<span class="yani-home__intro-metric-icon"></span>').html(metric.icon),
-                        $('<span class="yani-home__intro-metric-copy"></span>').append(
-                            $('<small></small>').text(metric.label),
-                            $('<b></b>').text('—'),
-                            $('<em></em>')
-                        ),
-                        $('<span class="yani-home__intro-metric-arrow" aria-hidden="true">›</span>')
-                    );
-                    introMetrics[metric.key] = node;
-                    introSummary.append(node);
-                });
-                intro.append(introSummary);
-                grid.append(intro);
 
                 function panel(group) {
                     if (panels[group]) return panels[group];
                     var title = group === 'explore' ? t('dashboard_browse') :
                         group === 'library' ? t('dashboard_library') :
                         group === 'service' ? t('dashboard_service') : '';
-                    var chapter = group === 'explore' ? '01' : group === 'library' ? '03' : group === 'service' ? '05' : '';
                     var root = $('<div class="yani-home__panel yani-home__panel--' + group + '"></div>');
-                    var head = $('<div class="yani-home__panel-head"><span class="yani-home__panel-chapter" aria-hidden="true"></span><span class="yani-home__panel-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span></div>');
+                    var head = $('<div class="yani-home__panel-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__panel-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span></div>');
                     var content = $('<div class="yani-home__panel-items"></div>');
-                    head.find('.yani-home__panel-chapter').text(chapter);
+                    head.find('.yani-home__panel-icon').html(sectionIcon(group));
                     head.find('.yani-home__panel-title').text(title);
                     root.append(head);
                     if (group === 'library') {
                         libraryPulse = $(
                             '<div class="yani-home__library-pulse" aria-live="polite">' +
-                                '<span class="yani-home__library-pulse-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
                                 '<span class="yani-home__library-pulse-copy"><small></small><b>—</b><em></em></span>' +
-                                '<span class="yani-home__library-pulse-meter" aria-hidden="true"><i></i></span>' +
                             '</div>'
                         );
                         libraryPulse.find('small').text(t('dashboard_library'));
@@ -353,7 +264,6 @@
                         var constellation = $('<div class="yani-home__service-constellation"></div>');
                         serviceHub = $(
                             '<div class="yani-home__service-hub yani-home__service-hub--loading selector" aria-live="polite" role="button" tabindex="-1">' +
-                                '<span class="yani-home__service-hub-orbit" aria-hidden="true"><i></i><i></i><i></i></span>' +
                                 '<span class="yani-home__service-hub-logo"></span>' +
                                 '<span class="yani-home__service-hub-copy"><small>YummyAnime</small><b></b><em></em></span>' +
                             '</div>'
@@ -362,7 +272,6 @@
                         serviceHub.find('b').text(t('status'));
                         serviceHub.find('em').text(t('dashboard_data_cached'));
                         serviceHub.attr('data-yani-home-key', 'status');
-                        serviceHub.data('yani-home-title', t('status'));
                         serviceHub.data('yani-home-group', 'service');
                         serviceHub.on('hover:focus', function (event) {
                             activateHomeFocus(event.currentTarget || event.target, {countdown: false});
@@ -405,7 +314,6 @@
                     if (item.subtitle) text.append($('<div class="yani-home__subtitle"></div>').text(item.subtitle));
                     var button = $('<div class="yani-home__item yani-home__item--' + item.key + ' selector"></div>');
                     button.attr('data-yani-home-key', item.key);
-                    button.data('yani-home-title', item.title);
                     button.data('yani-home-group', item.group || 'explore');
                     button.append(
                         $('<div class="yani-home__icon"></div>').html(homeIcon(item.key)),
@@ -413,8 +321,6 @@
                         $('<span class="yani-home__count" aria-hidden="true"></span>'),
                         $('<div class="yani-home__arrow">›</div>')
                     );
-                    if (item.group === 'explore') button.append(homeExploreDecoration(item.key));
-                    else button.append(homeTileDecoration(item.key));
                     homeButtons[item.key] = button;
                     button.on('hover:focus', function (event) {
                         activateHomeFocus(event.currentTarget || event.target, {countdown: true});
@@ -422,7 +328,8 @@
                     button.on('hover:enter click.yaniHome', item.action);
                     if (item.group === 'episode_flow') {
                         if (!episodeFlow) {
-                            episodeFlow = $('<div class="yani-home__panel yani-home__panel--episode-flow yani-home__episode-flow"><div class="yani-home__panel-head"><span class="yani-home__panel-chapter" aria-hidden="true">02</span><span class="yani-home__episode-flow-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span><span class="yani-home__episode-flow-live" aria-hidden="true"><i></i><b></b></span></div><div class="yani-home__episode-timeline"></div><div class="yani-home__episode-flow-items"></div></div>');
+                            episodeFlow = $('<div class="yani-home__panel yani-home__panel--episode-flow yani-home__episode-flow"><div class="yani-home__panel-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__episode-flow-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span><span class="yani-home__episode-flow-live" aria-hidden="true"><i></i><b></b></span></div><div class="yani-home__episode-timeline"></div><div class="yani-home__episode-flow-items"></div></div>');
+                            episodeFlow.find('.yani-home__panel-icon').html(sectionIcon('episode_flow'));
                             episodeFlow.find('.yani-home__episode-flow-title').text(t('episode_flow'));
                             episodeFlowTimeline = episodeFlow.find('.yani-home__episode-timeline');
                             episodeFlowItems = episodeFlow.find('.yani-home__episode-flow-items');
@@ -431,7 +338,8 @@
                         episodeFlowItems.append(button);
                     } else if (item.group === 'discover') {
                         if (!discover) {
-                            discover = $('<div class="yani-home__panel yani-home__panel--discover yani-home__discover"><div class="yani-home__discover-head"><span class="yani-home__panel-chapter" aria-hidden="true">04</span><span class="yani-home__discover-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span><span class="yani-home__discover-mark" aria-hidden="true"><i></i><i></i><i></i></span></div><div class="yani-home__discover-items"></div></div>');
+                            discover = $('<div class="yani-home__panel yani-home__panel--discover yani-home__discover"><div class="yani-home__discover-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__discover-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span></div><div class="yani-home__discover-items"></div></div>');
+                            discover.find('.yani-home__panel-icon').html(sectionIcon('discover'));
                             discover.find('.yani-home__discover-title').text(t('discover'));
                             discoverItems = discover.find('.yani-home__discover-items');
                             grid.append(discover);
@@ -459,28 +367,17 @@
                 setChapterState('service', 'loading');
 
                 homeCollection = function () {
-                    // Keep the section rail out of spatial Navigator: on Android TV it
-                    // sits between tiles and steals one invisible focus step.
                     return scroll.render();
-                };
-                railCollection = function () {
-                    return scroll.render().add(sectionRail);
-                };
-                railNodes = function () {
-                    return sectionRail.find('.yani-home__section-rail-node.selector');
-                };
-                isRailFocus = function (element) {
-                    return Boolean(element && $(element).hasClass('yani-home__section-rail-node'));
                 };
                 function rememberHomeFocus(element) {
                     var node = $(element);
-                    var key = String(node.attr('data-yani-home-key') || node.data('yani-home-target-key') || node.data('yani-home-context-key') || '');
+                    var key = String(node.attr('data-yani-home-key') || node.data('yani-home-context-key') || '');
                     var button = key && homeButtons[key];
                     if (!button || !button.length) return;
                     var group = String(button.data('yani-home-group') || 'explore');
                     lastHomeKey = key;
                     sectionFocusMemory[group] = key;
-                    if (group !== lastHomeSection) setSectionRail(group);
+                    if (group !== lastHomeSection) setActiveSection(group);
                 }
                 focusHomeElement = function (element, collection) {
                     if (!element) return false;
@@ -489,20 +386,12 @@
                     // its deferred focus event, so repeated remote presses never
                     // operate on the previous section.
                     rememberHomeFocus(element);
-                    collection = collection && collection.length ? collection : (isRailFocus(element) ? railCollection() : homeCollection());
+                    collection = collection && collection.length ? collection : homeCollection();
                     Lampa.Controller.collectionSet(collection);
                     if (window.Navigator && Navigator.add) Navigator.add(element);
                     Lampa.Controller.collectionFocus(element, collection);
-                    if (!isRailFocus(element)) scroll.update($(element), true);
+                    scroll.update($(element), true);
                     return true;
-                };
-                focusSectionRail = function (preferred) {
-                    var nodes = railNodes();
-                    if (!nodes.length) return false;
-                    var target = preferred && nodes.filter(function () { return this === preferred; }).first();
-                    if (!target || !target.length) target = sectionRail.find('.yani-home__section-rail-node--active.selector').first();
-                    if (!target.length) target = nodes.first();
-                    return focusHomeElement(target[0], railCollection());
                 };
 
                 function sectionKeys(group) {
@@ -526,7 +415,7 @@
                 // It does not depend on element coordinates, which change while
                 // account and schedule data are being refreshed in the background.
                 moveHomeVertical = function (direction) {
-                    if (!last || isRailFocus(last)) return false;
+                    if (!last) return false;
                     var currentGroup = lastHomeSection;
                     if (lastHomeKey && homeButtons[lastHomeKey]) {
                         currentGroup = String(homeButtons[lastHomeKey].data('yani-home-group') || currentGroup);
@@ -548,54 +437,9 @@
                     return focusSection(targetGroup, targetKey);
                 };
 
-                sectionDefinitions.forEach(function (definition) {
-                    var node = sectionRailNodes[definition.key];
-                    var target = items.filter(function (item) { return item.group === definition.key && homeButtons[item.key]; })[0];
-                    if (!target && definition.key === 'service' && homeButtons.status) target = {key: 'status'};
-                    if (!node || !target) return;
-                    node.addClass('selector').attr({role: 'button', tabindex: '-1', 'aria-label': definition.title});
-                    node.data('yani-home-target-key', target.key);
-                    node.data('yani-home-group', definition.key);
-                    node.on('hover:focus', function (event) {
-                        activateHomeFocus(event.currentTarget || event.target, {
-                            storageKey: target.key,
-                            context: homeButtons[target.key],
-                            panel: homeButtons[target.key].closest('.yani-home__panel')
-                        });
-                    });
-                    node.on('hover:enter click.yaniHomeRail', function () {
-                        focusSection(definition.key, target.key);
-                    });
-                });
-                if (!homeButtons.schedule) introMetrics.today.remove();
-                if (!homeButtons.new_translations) introMetrics.translations.remove();
-                if (!homeButtons.continue_watching) introMetrics.continue.remove();
 
-                function bindIntroMetric(metricKey, targetKey) {
-                    var metric = introMetrics[metricKey];
-                    var target = homeButtons[targetKey];
-                    var definition = items.filter(function (item) { return item.key === targetKey; })[0];
-                    if (!metric || !metric.length || !target || !definition) return;
-                    metric.addClass('selector').attr({role: 'button', tabindex: '-1'});
-                    metric.data('yani-home-target-key', targetKey);
-                    metric.on('hover:focus', function (event) {
-                        activateHomeFocus(event.currentTarget || event.target, {
-                            storageKey: targetKey,
-                            context: target,
-                            panel: target.closest('.yani-home__panel'),
-                            countdown: true
-                        });
-                    });
-                    metric.on('hover:enter click.yaniHomeMetric', definition.action);
-                }
-
-                bindIntroMetric('today', 'schedule');
-                bindIntroMetric('translations', 'new_translations');
-                bindIntroMetric('continue', 'continue_watching');
                 scroll.append(grid);
-                html.append(waves);
                 html.append(scroll.render(true));
-                html.append(sectionRail);
                 this.activity.loader(false);
                 this.activity.toggle();
 
@@ -613,34 +457,9 @@
                         .addClass('yani-home__count--visible');
                 }
 
-                renderIntroContext = function (button) {
+                syncSectionFromFocus = function (button) {
                     if (!button || !button.length) return;
-                    var key = String(button.data('yani-home-context-key') || button.attr('data-yani-home-key') || 'catalog');
-                    setSectionRail(String(button.data('yani-home-group') || 'explore'));
-                    var title = String(button.data('yani-home-title') || t('dashboard_title'));
-                    var insight = String(button.data('yani-home-insight-title') || '');
-                    var meta = String(button.data('yani-home-insight-meta') || '');
-                    var poster = String(button.data('yani-home-poster') || '').replace(/["\\]/g, '');
-                    var subtitle = [insight, meta].filter(Boolean).join(' · ') || t('dashboard_subtitle');
-                    var contextToken = key + '\n' + title + '\n' + subtitle;
-                    if (contextToken !== lastIntroContext) {
-                        lastIntroContext = contextToken;
-                        intro.attr('data-yani-context', key);
-                        intro.find('.yani-home__intro-title').text(title);
-                        intro.find('.yani-home__intro-subtitle').text(subtitle);
-                    }
-                    var art = intro.find('.yani-home__intro-context-art');
-                    var showArt = !lightHome && /^https?:\/\//i.test(poster);
-                    if (!showArt) {
-                        if (lastIntroPoster) {
-                            lastIntroPoster = '';
-                            art.removeClass('yani-home__intro-context-art--visible').css('background-image', '');
-                        }
-                        return;
-                    }
-                    if (poster === lastIntroPoster) return;
-                    lastIntroPoster = poster;
-                    art.css('background-image', 'url("' + poster + '")').addClass('yani-home__intro-context-art--visible');
+                    setActiveSection(String(button.data('yani-home-group') || 'explore'));
                 };
 
                 activateHomeFocus = function (target, options) {
@@ -670,7 +489,7 @@
                             html.find('.yani-home__panel--active').removeClass('yani-home__panel--active');
                             panel.addClass('yani-home__panel--active');
                         }
-                        renderIntroContext(context);
+                        syncSectionFromFocus(context);
                         if (options.countdown && currentEpisodeFlow) updateEpisodeCountdown(currentEpisodeFlow.japan);
                         if (options.scroll === false) return;
                         var node = element[0];
@@ -684,54 +503,28 @@
                     });
                 };
 
-                function setSectionRail(group) {
+                function setActiveSection(group) {
                     var activeGroup = 'explore';
-                    var activeTitle = t('dashboard_browse');
                     sectionDefinitions.some(function (definition) {
                         if (definition.key !== group) return false;
                         activeGroup = definition.key;
-                        activeTitle = definition.title;
                         return true;
                     });
                     if (activeGroup === lastHomeSection && html.attr('data-yani-section') === activeGroup) return;
                     lastHomeSection = activeGroup;
                     html.attr('data-yani-section', activeGroup);
-                    intro.attr('data-yani-section', activeGroup);
-                    intro.find('.yani-home__intro-brand em').text(activeTitle);
-                    var reached = true;
-                    sectionDefinitions.forEach(function (definition) {
-                        var node = sectionRailNodes[definition.key];
-                        if (!node) return;
-                        node.removeClass('yani-home__section-rail-node--active yani-home__section-rail-node--passed');
-                        if (definition.key === activeGroup) {
-                            node.addClass('yani-home__section-rail-node--active');
-                            reached = false;
-                        } else if (reached) {
-                            node.addClass('yani-home__section-rail-node--passed');
-                        }
-                    });
-                }
-
-                function refreshIntroContext(button) {
-                    if (button && button.length && last === button[0]) renderIntroContext(button);
                 }
 
                 function setPreview(button, title, meta) {
                     if (!button) return;
                     $('.yani-home__item-insight', button).remove();
                     button.removeClass('yani-home__item--with-insight');
-                    button.data('yani-home-insight-title', title || '');
-                    button.data('yani-home-insight-meta', meta || '');
-                    if (!title) {
-                        refreshIntroContext(button);
-                        return;
-                    }
+                    if (!title) return;
                     var insight = $('<div class="yani-home__item-insight"></div>');
                     insight.append($('<div class="yani-home__item-insight-title"></div>').text(title));
                     if (meta) insight.append($('<div class="yani-home__item-insight-meta"></div>').text(meta));
                     $('.yani-home__text', button).append(insight);
                     button.addClass('yani-home__item--with-insight');
-                    refreshIntroContext(button);
                 }
 
                 function setServiceState(button, state) {
@@ -748,63 +541,19 @@
                     serviceHub.find('em').text(detail || '');
                 }
 
-                function setIntroMetric(key, value, detail) {
-                    var metric = introMetrics[key];
-                    if (!metric || !metric.length) return;
-                    var known = value !== null && value !== undefined && value !== '';
-                    var metricLabel = String(metric.data('yani-home-metric-label') || '');
-                    metric.removeClass('yani-home__intro-metric--active yani-home__intro-metric--ready yani-home__intro-metric--unknown');
-                    if (!known) {
-                        metric.addClass('yani-home__intro-metric--unknown');
-                        metric.find('b').text('—');
-                        metric.find('em').text('').removeClass('yani-home__intro-metric-detail--visible');
-                        metric.attr('aria-label', metricLabel);
-                        return;
-                    }
-                    value = Math.max(0, Number(value) || 0);
-                    metric.find('b').text(value > 99 ? '99+' : String(value));
-                    metric.find('em').text(String(detail || '')).toggleClass('yani-home__intro-metric-detail--visible', Boolean(detail));
-                    metric.attr('aria-label', [metricLabel, value, detail].filter(function (part) { return part !== ''; }).join(': '));
-                    metric.addClass('yani-home__intro-metric--ready');
-                    if (value) metric.addClass('yani-home__intro-metric--active');
-                }
 
-                function setIntroDataState(state, updatedAt) {
-                    var status = intro.find('.yani-home__intro-data');
-                    var labels = {
-                        live: t('dashboard_data_live'),
-                        partial: t('dashboard_data_partial'),
-                        cached: t('dashboard_data_cached'),
-                        offline: t('dashboard_data_offline')
-                    };
-                    var label = labels[state] || '';
-                    if (!label) return status.removeClass('yani-home__intro-data--visible');
-                    var time = '';
-                    if (updatedAt) {
-                        try { time = new Date(updatedAt).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'}); }
-                        catch (error) { time = new Date(updatedAt).toLocaleTimeString(); }
-                    }
-                    status.removeClass('yani-home__intro-data--live yani-home__intro-data--partial yani-home__intro-data--cached yani-home__intro-data--offline')
-                        .addClass('yani-home__intro-data--visible yani-home__intro-data--' + state)
-                        .find('span').text(label + (time ? ' · ' + time : ''));
-                }
 
                 function setArtwork(button, poster) {
                     if (!button) return;
                     $('.yani-home__item-art', button).remove();
                     button.removeClass('yani-home__item--artwork');
                     poster = String(poster || '');
-                    button.data('yani-home-poster', /^https?:\/\//i.test(poster) ? poster : '');
-                    if (lightHome || !/^https?:\/\//i.test(poster)) {
-                        refreshIntroContext(button);
-                        return;
-                    }
+                    if (lightHome || !/^https?:\/\//i.test(poster)) return;
                     poster = poster.replace(/["\\]/g, '');
                     $('<span class="yani-home__item-art" aria-hidden="true"></span>')
                         .css('background-image', 'linear-gradient(90deg, rgba(22,20,29,.98) 3%, rgba(22,20,29,.72) 48%, rgba(22,20,29,.12) 100%), url("' + poster + '")')
                         .prependTo(button);
                     button.addClass('yani-home__item--artwork');
-                    refreshIntroContext(button);
                 }
 
                 var prioritySignals = {
@@ -895,20 +644,12 @@
                     indicator.addClass('yani-home__episode-flow-live--visible yani-home__episode-flow-live--' + countdown.state).find('b').text(text);
                 };
 
-                function continueMetricDetail(entry) {
-                    entry = entry || {};
-                    var meta = [];
-                    if (entry.number || entry.episode) meta.push(t('episode') + ' ' + (entry.number || entry.episode));
-                    if (Number(entry.duration || 0) > 0) meta.push(Math.min(99, Math.round(Number(entry.time || 0) / Number(entry.duration) * 100)) + '%');
-                    return [entry.title || '', meta.join(' · ')].filter(Boolean).join(' · ');
-                }
 
                 var account = LampaYaniAuth.get();
                 setServiceHub('loading', t('status'), account && (account.display_name || account.login) ? account.display_name || account.login : t('not_logged_in'));
                 var localHistory = playbackHistory();
                 var localEntries = LampaYaniHomeSections.normalizeLocalHistory(localHistory);
                 var continuing = LampaYaniHomeSections.continueWatchingEntries(localEntries, {});
-                setIntroMetric('continue', continuing.length, continueMetricDetail(continuing[0]));
 
                 function renderPersonal(stats) {
                     if (destroyed) return;
@@ -919,11 +660,9 @@
                         libraryPulse.toggleClass('yani-home__library-pulse--active', Boolean(libraryActivity));
                         libraryPulse.find('b').text(libraryActivity ? personal.continue_count + ' / ' + personal.tracked_total : '—');
                         libraryPulse.find('em').text(t('continue_watching') + ' ' + personal.continue_count + ' · ' + t('personal_feed') + ' ' + personal.tracked_total);
-                        libraryPulse.find('.yani-home__library-pulse-meter i').css('width', String(resumeShare) + '%');
                     }
                     prioritySignals.continue_count = personal.continue_count;
                     setCount(homeButtons.continue_watching, personal.continue_count);
-                    setIntroMetric('continue', personal.continue_count, continueMetricDetail(personal.continue_preview));
                     if (personal.continue_preview) {
                         var resume = personal.continue_preview;
                         var resumeMeta = resume.number ? t('episode') + ' ' + resume.number : '';
@@ -955,7 +694,6 @@
                         localHistory = playbackHistory();
                         var localEntries = LampaYaniHomeSections.normalizeLocalHistory(localHistory);
                         continuing = LampaYaniHomeSections.continueWatchingEntries(localEntries, {});
-                        setIntroMetric('continue', continuing.length, continueMetricDetail(continuing[0]));
                         renderPersonal(personalStats);
                     });
                 };
@@ -1099,7 +837,6 @@
                         setServiceState(homeButtons.status, serviceState);
                         setServiceHub(serviceState, serviceTitle, account && (account.display_name || account.login) ? account.display_name || account.login : t('not_logged_in'));
                         setPreview(homeButtons.status, serviceTitle, [service.feed ? 'API' : '', service.schedule ? t('schedule') : ''].filter(Boolean).join(' · '));
-                        setIntroDataState(dataState, updatedAt);
                         setCount(homeButtons.schedule, schedule.today);
                         if (schedule.preview) {
                             var releaseDate = new Date(schedule.preview.timestamp);
@@ -1110,11 +847,9 @@
                             if (schedule.preview.total) episode += ' ' + t('of') + ' ' + schedule.preview.total;
                             setPreview(homeButtons.schedule, schedule.preview.title, releaseTime + ' · ' + episode);
                             setArtwork(homeButtons.schedule, schedule.preview.poster);
-                            setIntroMetric('today', scheduleKnown ? schedule.today : null, [releaseTime, schedule.preview.title].filter(Boolean).join(' · '));
                         } else {
                             setPreview(homeButtons.schedule, '', '');
                             setArtwork(homeButtons.schedule, '');
-                            setIntroMetric('today', scheduleKnown ? schedule.today : null, '');
                         }
                         var translations = dashboard.translations || {};
                         var translationsKnown = Object.prototype.hasOwnProperty.call(translations, 'count');
@@ -1123,11 +858,9 @@
                         if (translation) {
                             setPreview(homeButtons.new_translations, translation.title, [translation.episode, translation.dubbing, translation.source].filter(Boolean).join(' · '));
                             setArtwork(homeButtons.new_translations, translation.poster);
-                            setIntroMetric('translations', translationsKnown ? translations.count : null, [translation.title, translation.dubbing].filter(Boolean).join(' · '));
                         } else {
                             setPreview(homeButtons.new_translations, '', '');
                             setArtwork(homeButtons.new_translations, '');
-                            setIntroMetric('translations', translationsKnown ? translations.count : null, '');
                         }
                         var discovery = dashboard.discovery || {};
                         var newRelease = discovery.new_release;
@@ -1174,7 +907,6 @@
                     }).catch(function (error) {
                         if (homeRequestCancelled(error)) return;
                         queueHomeRender('dashboard', function () {
-                            if (dashboardCache.available) setIntroDataState('offline', dashboardCache.updated_at);
                             setChapterState('episode_flow', dashboardCache.available ? 'cached' : 'offline');
                             setChapterState('discover', dashboardCache.available ? 'cached' : 'offline');
                             setChapterState('service', 'offline');
@@ -1217,47 +949,24 @@
                             target = availableNodes[focusKey] || false;
                         }
                         if (!target) target = homeCollection().find('.selector')[0] || false;
-                        focusHomeElement(target, isRailFocus(target) ? railCollection() : homeCollection());
-                        if (target) renderIntroContext($(target));
+                        focusHomeElement(target, homeCollection());
+                        if (target) syncSectionFromFocus($(target));
                     },
                     left: function () {
                         noteHomeNavigation();
-                        if (isRailFocus(last)) {
-                            var key = String($(last).data('yani-home-target-key') || '');
-                            var tile = key && homeButtons[key] && homeButtons[key][0];
-                            if (!tile) tile = homeCollection().find('.selector[data-yani-home-key]').first()[0];
-                            if (tile) focusHomeElement(tile, homeCollection());
-                            else Lampa.Controller.toggle('menu');
-                            return;
-                        }
                         if (Navigator.canmove('left')) Navigator.move('left');
                         else Lampa.Controller.toggle('menu');
                     },
                     right: function () {
                         noteHomeNavigation();
-                        if (isRailFocus(last)) return;
                         if (Navigator.canmove('right')) Navigator.move('right');
-                        else focusSectionRail();
                     },
                     up: function () {
                         noteHomeNavigation();
-                        if (isRailFocus(last)) {
-                            var nodes = railNodes();
-                            var index = nodes.index(last);
-                            if (index > 0) focusHomeElement(nodes.get(index - 1), railCollection());
-                            else Lampa.Controller.toggle('head');
-                            return;
-                        }
                         if (!moveHomeVertical('up')) Lampa.Controller.toggle('head');
                     },
                     down: function () {
                         noteHomeNavigation();
-                        if (isRailFocus(last)) {
-                            var nodes = railNodes();
-                            var index = nodes.index(last);
-                            if (index >= 0 && index + 1 < nodes.length) focusHomeElement(nodes.get(index + 1), railCollection());
-                            return;
-                        }
                         moveHomeVertical('down');
                     },
                     back: goBack
@@ -1284,14 +993,10 @@
                 homeButtons = {};
                 currentEpisodeFlow = null;
                 preferredHomeKey = 'catalog';
-                renderIntroContext = function () {};
+                syncSectionFromFocus = function () {};
                 updateEpisodeCountdown = function () {};
                 homeCollection = function () { return scroll.render(); };
-                railCollection = function () { return scroll.render(); };
-                railNodes = function () { return $(); };
-                isRailFocus = function () { return false; };
                 focusHomeElement = function () { return false; };
-                focusSectionRail = function () { return false; };
                 moveHomeVertical = function () { return false; };
                 refreshContinueWatching = function () {};
                 scroll.destroy();

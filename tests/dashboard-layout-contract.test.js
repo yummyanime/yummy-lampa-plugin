@@ -20,15 +20,10 @@ const css = fs.readFileSync('style.css', 'utf8');
 assert.doesNotMatch(homeScreen, /\{key: 'status', title:/);
 assert.match(homeScreen, /yani-home__service-hub[^']*selector/);
 
-assert.match(homeScreen, /yani-home__intro-title/);
-assert.match(homeScreen, /homeExploreDecoration\(item\.key\)/);
-assert.match(homeScreen, /yani-home__explore-art--catalog/);
-assert.match(homeScreen, /yani-home__explore-art--genres/);
-assert.match(homeScreen, /yani-home__explore-art--search/);
+assert.doesNotMatch(homeScreen, /yani-home__intro/);
 assert.match(homeScreen, /yani-home__panel--active/);
-assert.match(homeScreen, /yani-home__panel-chapter[^\n]+02/);
-assert.match(homeScreen, /yani-home__panel-chapter[^\n]+04/);
-assert.match(homeScreen, /group === 'explore' \? '01' : group === 'library' \? '03' : group === 'service' \? '05'/);
+// Sections carry no decorative numbers (01-05); the state pill shows only partial/offline.
+assert.doesNotMatch(homeScreen, /yani-home__panel-chapter/);
 assert.match(homeScreen, /hover:enter click\.yaniHome/);
 assert.match(homeScreen, /last && document\.documentElement\.contains\(last\)/);
 assert.match(homeScreen, /function sectionKeys\(group\)/);
@@ -45,21 +40,27 @@ assert.match(css, /\.yani-home__panel--explore\s*\{[\s\S]{0,100}grid-column: spa
 assert.match(css, /\.yani-home__episode-flow\s*\{[\s\S]{0,180}grid-column: span 8/);
 assert.match(css, /\.yani-home__panel--library\s*\{[\s\S]{0,100}grid-column: span 4/);
 assert.match(css, /\.yani-home__profile-card\s*\{[\s\S]{0,160}grid-template-columns/);
-assert.match(css, /\.yani-home__item--catalog\.focus \.yani-home__explore-art--catalog/);
-assert.match(css, /\.yani-home__item--genres\.focus \.yani-home__explore-art--genres/);
-assert.match(css, /\.yani-home__item--search\.focus \.yani-home__explore-art--search/);
-assert.match(css, /\.yani-home__item > \.yani-home__explore-art\s*\{[^}]*position: absolute/);
-assert.match(css, /\.yani-home__explore-art--catalog i:nth-child\(1\)[^}]*176,132,239/);
-assert.match(css, /\.yani-home__explore-art--catalog i:nth-child\(4\)[^}]*100,224,178/);
-assert.match(css, /\.yani-home__panel-chapter \{/);
-assert.match(css, /\.yani-home__panel--active \.yani-home__panel-chapter/);
-assert.match(css, /\.yani-home__panel--episode-flow \.yani-home__item\.focus[^}]*98,184,255/);
-assert.match(css, /\.yani-home__panel--library \.yani-home__item\.focus[^}]*85,215,149/);
-assert.match(css, /\.yani-home__panel--discover \.yani-home__item\.focus[^}]*191,114,233/);
-assert.match(css, /\.yani-home__panel--service \.yani-home__item\.focus[^}]*236,176,85/);
-assert.match(css, /\.yani-home__panel--service \.yani-home__item\.focus \.yani-home__arrow/);
-['schedule', 'new_translations', 'continue_watching', 'user_lists', 'personal_feed', 'new_releases', 'top_rated', 'collections'].forEach((key) => {
-    assert.match(css, new RegExp(`yani-home__tile-art--${key}`));
-});
+assert.doesNotMatch(css, /yani-home__panel-chapter/);
+assert.match(css, /\.yani-home__chapter-state \{[^}]*display: none/);
+assert.match(css, /\.yani-home__chapter-state--partial,\s*\.yani-home__chapter-state--offline \{ display: flex; \}/);
+// Blocks and tiles follow the site: #333 block with a 10px-like radius, #414141 tile,
+// a plain white focused tile, the same in every section.
+assert.match(css, /\.yani-home__panel \{[^}]*border-radius: \.6em;[^}]*background: #333;/);
+assert.match(css, /\.yani-home__item \{[^}]*border-radius: \.5em;[^}]*background: #414141;/);
+assert.match(css, /\.yani-home__item\.focus \{[^}]*background: #fff;/);
+assert.doesNotMatch(css, /\.yani-home__panel--[a-z-]+ \.yani-home__item(\.focus|::before)/);
+assert.doesNotMatch(css, /\.yani-home__item::before/);
+// Tiles carry no drawn pictures, and icons are plain glyphs in the text colour.
+assert.doesNotMatch(homeScreen, /Decoration\(|explore-art|tile-art/);
+assert.doesNotMatch(css, /explore-art|tile-art/);
+assert.match(css, /\.yani-home__icon \{[^}]*color: inherit;/);
+assert.doesNotMatch(css, /\.yani-home__item--[a-z_]+ \.yani-home__icon \{ background/);
+
+// Section headers follow the YummyAnime site: icon, uppercase title, coral line under it.
+assert.match(homeScreen, /function sectionIcon\(group\)/);
+assert.strictEqual((homeScreen.match(/<span class="yani-home__panel-icon" aria-hidden="true"><\/span>/g) || []).length, 3);
+assert.match(css, /\.yani-home__panel-title, \.yani-home__episode-flow-title, \.yani-home__discover-title \{[^}]*text-transform: uppercase/);
+assert.match(css, /\.yani-home__panel-head \{[^}]*border-bottom: \.28em solid #f66/);
+assert.match(css, /\.yani-home__discover-head \{[^}]*border-bottom: \.28em solid #f66/);
 
 console.log('dashboard layout contract checks passed');
