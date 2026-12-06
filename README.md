@@ -77,6 +77,7 @@ If a dubbing does not start, pick another one: there are usually several.
 | **Android TV and Google TV** — TVs of any brand running this system, and TV boxes | Best: everything works, including other video player apps |
 | **Smart TVs on webOS and Tizen** — LG and Samsung TVs | Almost everything; a few dubbings may be missing |
 | **Computer and phone** — in a browser at [lampa.mx](http://lampa.mx) | The essentials; handy for setting things up |
+| **Apple TV, iPhone and iPad** — the Lampa app or the browser | The essentials should work, but we have not checked them on Apple devices yet |
 
 ## If your TV is slow
 
