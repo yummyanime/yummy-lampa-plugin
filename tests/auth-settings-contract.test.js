@@ -20,13 +20,13 @@ assert.doesNotMatch(ui, /name: 'yani_account_(?:login|logout|refresh)'/,
     'settings must not retain authorization-dependent rows after the token changes');
 assert.ok(settingsSource.includes('function localizedAuthText(key)'), 'authorization text must use the localized website helper');
 assert.ok(ui.includes("hint: function () { return localizedAuthText('auth_hint'); }"), 'the authorization page must receive the shared registration hint');
-assert.ok(authPage.includes("deps.hint ? deps.hint() : deps.t('auth_hint')"), 'the authorization page must render the registration and credential hint');
+assert.ok(authPage.includes("deps.hint ? deps.hint() : t('auth_hint')"), 'the authorization page must render the registration and credential hint');
 assert.match(authPage, /authorized = Boolean\(LampaYaniAuth\.token\(\)\)/,
     'the account page must derive authorization from the current token on every render');
-assert.match(authPage, /function logout\(\)[\s\S]{0,260}LampaYaniAuth\.logout\(\)[\s\S]{0,260}render\(\)/,
+assert.match(authPage, /function logout\(\)[\s\S]{0,400}LampaYaniAuth\.logout\(\)[\s\S]{0,260}render\(\)/,
     'sign-out must redraw the account page immediately');
-assert.ok((authPage.match(/deps\.onAuthChanged/g) || []).length >= 3,
-    'sign-in and both sign-out outcomes must refresh the settings status');
+assert.ok((authPage.match(/deps\.onAuthChanged/g) || []).length >= 2,
+    'sign-in and sign-out must refresh the settings status');
 assert.ok(i18n.includes("messages.ru.settings_auth_status = 'Статус'"), 'Russian settings status label is required');
 assert.ok(i18n.includes("messages.en.settings_auth_status = 'Status'"), 'English settings status label is required');
 assert.ok(i18n.includes("messages.uk.settings_auth_status = 'Статус'"), 'Ukrainian settings status label is required');

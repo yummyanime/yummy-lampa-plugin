@@ -337,6 +337,20 @@
             });
 
             addParam(settingsSectionParam('yani_display_sources_title', t('display_sources'), 'sources', false, t('display_sources_description')));
+            // What the viewer reads under a source's switch.
+            function sourceDescription(sourceId, experimental) {
+                var own = {
+                    cvh: 'cvh_source_description',
+                    sibnet: 'sibnet_source_description',
+                    aniliberty: 'aniliberty_source_description',
+                    animevost: 'animevost_source_description',
+                    animeon: 'animeon_source_description'
+                };
+                if (own[sourceId]) return t(own[sourceId]);
+                if (RESOLVER_SITE_IDS.indexOf(sourceId) >= 0) return t('resolver_site_source_description');
+                return t(experimental ? 'source_external_support_description' : 'source_visibility_description');
+            }
+
             PLAYBACK_SOURCE_IDS.forEach(function (sourceId) {
                 var label = playbackSourceLabel(sourceId);
                 var storageKey = 'yani_source_' + sourceId;
@@ -346,7 +360,7 @@
                     param: {name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled(sourceId)},
                     field: {
                         name: label,
-                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : sourceId === 'animeon' ? t('animeon_source_description') : RESOLVER_SITE_IDS.indexOf(sourceId) >= 0 ? t('resolver_site_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
+                        description: sourceDescription(sourceId, experimental)
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {

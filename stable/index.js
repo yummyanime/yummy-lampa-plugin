@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.0',
-        build: {hash: '8f61cdffcd', date: '2026-12-07', type: 'production'},
+        version: '0.64.1',
+        build: {hash: 'cf96a800df', date: '2026-12-07', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -8943,6 +8943,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             });
 
             addParam(settingsSectionParam('yani_display_sources_title', t('display_sources'), 'sources', false, t('display_sources_description')));
+            // What the viewer reads under a source's switch.
+            function sourceDescription(sourceId, experimental) {
+                var own = {
+                    cvh: 'cvh_source_description',
+                    sibnet: 'sibnet_source_description',
+                    aniliberty: 'aniliberty_source_description',
+                    animevost: 'animevost_source_description',
+                    animeon: 'animeon_source_description'
+                };
+                if (own[sourceId]) return t(own[sourceId]);
+                if (RESOLVER_SITE_IDS.indexOf(sourceId) >= 0) return t('resolver_site_source_description');
+                return t(experimental ? 'source_external_support_description' : 'source_visibility_description');
+            }
+
             PLAYBACK_SOURCE_IDS.forEach(function (sourceId) {
                 var label = playbackSourceLabel(sourceId);
                 var storageKey = 'yani_source_' + sourceId;
@@ -8952,7 +8966,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     param: {name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled(sourceId)},
                     field: {
                         name: label,
-                        description: sourceId === 'cvh' ? t('cvh_source_description') : sourceId === 'sibnet' ? t('sibnet_source_description') : sourceId === 'aniliberty' ? t('aniliberty_source_description') : sourceId === 'animevost' ? t('animevost_source_description') : sourceId === 'animeon' ? t('animeon_source_description') : RESOLVER_SITE_IDS.indexOf(sourceId) >= 0 ? t('resolver_site_source_description') : experimental ? t('source_external_support_description') : t('source_visibility_description')
+                        description: sourceDescription(sourceId, experimental)
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {
@@ -20390,62 +20404,314 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
 (function (window) {
     'use strict';
+
+    // The sign-in page: login and password fields, a submit button, and for a
+    // signed-in viewer the refresh / sign-out actions.
+
     function create(object, deps) {
-        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250}), html = $('<div class="yani-auth"></div>'), content = $('<div class="yani-auth__content"></div>'), login = (LampaYaniAuth.get().login || '').trim(), password = '', last, lastKey = '', ready = false;
+        var t = deps.t;
+        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
+        var html = $('<div class="yani-auth"></div>');
+        var content = $('<div class="yani-auth__content"></div>');
+        var login = (LampaYaniAuth.get().login || '').trim();
+        var password = '';
+        var last;
+        var lastKey = '';
+        var ready = false;
+
         scroll.minus();
-        function focus(element, key) { element.attr('data-yani-focus-key', key); element.on('hover:focus', function (event) { var target = event.currentTarget || event.target; last = target; lastKey = key; scroll.update($(target), true); }); return element; }
-        function focusTarget() { var target = last && document.documentElement.contains(last) ? $(last) : lastKey ? content.find('[data-yani-focus-key="' + lastKey + '"]').first() : $(); if (!target.length) target = content.find('.selector').first(); if (target.length) { last = target[0]; lastKey = target.attr('data-yani-focus-key') || lastKey; } return target; }
-        function refreshFocus() { if (!ready) return; var target = focusTarget(); Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(target.length ? target[0] : false, scroll.render()); if (target.length) scroll.update(target, true); }
+
+        // Remember which element had the focus: render() rebuilds the page, and
+        // the same field must get the focus back afterwards.
+        function focusable(element, key) {
+            element.attr('data-yani-focus-key', key);
+            element.on('hover:focus', function (event) {
+                var target = event.currentTarget || event.target;
+                last = target;
+                lastKey = key;
+                scroll.update($(target), true);
+            });
+            return element;
+        }
+
+        function focusTarget() {
+            var target = $();
+            if (last && document.documentElement.contains(last)) {
+                target = $(last);
+            } else if (lastKey) {
+                target = content.find('[data-yani-focus-key="' + lastKey + '"]').first();
+            }
+            if (!target.length) target = content.find('.selector').first();
+            if (target.length) {
+                last = target[0];
+                lastKey = target.attr('data-yani-focus-key') || lastKey;
+            }
+            return target;
+        }
+
+        function refreshFocus() {
+            if (!ready) return;
+            var target = focusTarget();
+            Lampa.Controller.collectionSet(scroll.render());
+            Lampa.Controller.collectionFocus(target.length ? target[0] : false, scroll.render());
+            if (target.length) scroll.update(target, true);
+        }
+
+        function refocusLater() {
+            render();
+            setTimeout(refreshFocus, 30);
+        }
+
+        function statusText(authorized) {
+            if (authorized) return t('auth_authorized');
+            if (LampaYaniAuth.sessionExpired && LampaYaniAuth.sessionExpired()) return t('auth_session_expired');
+            return t('auth_not_authorized');
+        }
+
+        function addField(parent, key, title, value, handler) {
+            var item = focusable($('<div class="yani-auth__field selector"></div>'), key);
+            item.append(
+                $('<div class="yani-auth__field-title"></div>').text(title),
+                $('<div class="yani-auth__field-value"></div>').text(value)
+            );
+            item.on('hover:enter', handler);
+            parent.append(item);
+        }
+
+        function addAction(parent, key, title, kind, handler) {
+            var classes = 'yani-auth__button selector' + (kind ? ' yani-auth__button--' + kind : '');
+            var item = focusable($('<div class="' + classes + '"></div>').text(title), key);
+            item.on('hover:enter', handler);
+            parent.append(item);
+        }
+
+        function askLogin() {
+            deps.input({title: t('email_prompt'), value: login, nosave: true, align: 'center'}, function (value) {
+                login = String(value || '').trim();
+                refocusLater();
+            });
+        }
+
+        function askPassword() {
+            deps.input({title: t('password_prompt'), value: '', password: true, nosave: true, align: 'center'}, function (value) {
+                password = String(value || '');
+                refocusLater();
+            });
+        }
+
         function render() {
-            content.empty(); if (deps.mark) content.append($('<div class="yani-auth__mark" aria-hidden="true"></div>').html(deps.mark())); var account = LampaYaniAuth.get(), authorized = Boolean(LampaYaniAuth.token());
-            content.append($('<div class="yani-auth__title"></div>').text(deps.t('auth_title'))).append($('<div class="yani-auth__status ' + (authorized ? 'is-authorized' : '') + '"></div>').text(authorized ? deps.t('auth_authorized') : LampaYaniAuth.sessionExpired && LampaYaniAuth.sessionExpired() ? deps.t('auth_session_expired') : deps.t('auth_not_authorized')));
+            var account = LampaYaniAuth.get();
+            var authorized = Boolean(LampaYaniAuth.token());
+            content.empty();
+
+            if (deps.mark) content.append($('<div class="yani-auth__mark" aria-hidden="true"></div>').html(deps.mark()));
+            content.append($('<div class="yani-auth__title"></div>').text(t('auth_title')));
+            content.append($('<div class="yani-auth__status' + (authorized ? ' is-authorized' : '') + '"></div>').text(statusText(authorized)));
+
             var form = $('<div class="yani-auth__form"></div>');
-            field(form, 'login', deps.t('auth_login'), login || deps.t('auth_login_empty'), function () { deps.input({title: deps.t('email_prompt'), value: login, nosave: true, align: 'center'}, function (value) { login = String(value || '').trim(); render(); setTimeout(refreshFocus, 30); }); });
-            field(form, 'password', deps.t('auth_password'), password ? '••••••••' : deps.t('auth_password_empty'), function () { deps.input({title: deps.t('password_prompt'), value: '', password: true, nosave: true, align: 'center'}, function (value) { password = String(value || ''); render(); setTimeout(refreshFocus, 30); }); });
-            content.append(form); var actions = $('<div class="yani-auth__actions"></div>');
-            if (!authorized) action(actions, 'submit', deps.t('auth_submit'), 'primary', submit); else { action(actions, 'refresh', deps.t('refresh_name'), '', refresh); action(actions, 'logout', deps.t('logout_name'), '', logout); }
-            content.append(actions); if (authorized && account.login) content.append($('<div class="yani-auth__account"></div>').text(deps.t('auth_account') + ': ' + account.login)); content.append($('<div class="yani-auth__hint"></div>').text(deps.hint ? deps.hint() : deps.t('auth_hint')));
+            addField(form, 'login', t('auth_login'), login || t('auth_login_empty'), askLogin);
+            addField(form, 'password', t('auth_password'), password ? '••••••••' : t('auth_password_empty'), askPassword);
+            content.append(form);
+
+            var actions = $('<div class="yani-auth__actions"></div>');
+            if (authorized) {
+                addAction(actions, 'refresh', t('refresh_name'), '', refresh);
+                addAction(actions, 'logout', t('logout_name'), '', logout);
+            } else {
+                addAction(actions, 'submit', t('auth_submit'), 'primary', submit);
+            }
+            content.append(actions);
+
+            if (authorized && account.login) {
+                content.append($('<div class="yani-auth__account"></div>').text(t('auth_account') + ': ' + account.login));
+            }
+            content.append($('<div class="yani-auth__hint"></div>').text(deps.hint ? deps.hint() : t('auth_hint')));
             setTimeout(refreshFocus, 0);
         }
-        function field(parent, key, title, value, handler) { var item = focus($('<div class="yani-auth__field selector"></div>'), key); item.append($('<div class="yani-auth__field-title"></div>').text(title), $('<div class="yani-auth__field-value"></div>').text(value)); item.on('hover:enter', handler); parent.append(item); }
-        function action(parent, key, title, kind, handler) { var item = focus($('<div class="yani-auth__button selector ' + (kind ? 'yani-auth__button--' + kind : '') + '"></div>').text(title), key); item.on('hover:enter', handler); parent.append(item); }
+
         // A captcha cannot be solved in Lampa: the viewer signs in once on
         // the website, which clears it. Other refusals use the server's own text.
         function loginErrorText(error) {
-            if (error && error.captcha) return deps.t('login_captcha');
-            return error && error.serverMessage ? error.serverMessage : deps.t('login_error');
+            if (error && error.captcha) return t('login_captcha');
+            return error && error.serverMessage ? error.serverMessage : t('login_error');
         }
+
+        // After a sign-in the display name comes from the profile; a failed
+        // profile request keeps the login as the name.
+        function rememberProfileName() {
+            return LampaYaniApi.profile().then(function (payload) {
+                var profile = payload && payload.response ? payload.response : payload;
+                var current = LampaYaniAuth.get();
+                LampaYaniAuth.save({
+                    token: current.token,
+                    login: current.login,
+                    display_name: profile && (profile.nickname || profile.name) || current.login
+                });
+            }).catch(function () {});
+        }
+
+        function loadingStart() {
+            if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
+        }
+
+        function loadingStop() {
+            if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
+        }
+
         function submit() {
-            if (!login) return Lampa.Noty.show(deps.t('email_required')); if (!password) return Lampa.Noty.show(deps.t('password_required'));
-            Lampa.Loading && Lampa.Loading.start && Lampa.Loading.start();
-            LampaYaniAuth.login(login, password).then(function () { return LampaYaniApi.profile().then(function (payload) { var profile = payload && payload.response ? payload.response : payload, current = LampaYaniAuth.get(); LampaYaniAuth.save({token: current.token, login: current.login, display_name: profile && (profile.nickname || profile.name) || current.login}); }).catch(function () {}); }).then(function () { password = ''; Lampa.Noty.show(deps.t('login_ok')); if (deps.onAuthChanged) deps.onAuthChanged(); if (deps.onAuthorized) deps.onAuthorized(); deps.goBack(); }).catch(function (error) { console.error('[YummyAnime Auth]', error); Lampa.Noty.show(loginErrorText(error)); }).then(function () { Lampa.Loading && Lampa.Loading.stop && Lampa.Loading.stop(); });
+            if (!login) return Lampa.Noty.show(t('email_required'));
+            if (!password) return Lampa.Noty.show(t('password_required'));
+            loadingStart();
+            LampaYaniAuth.login(login, password).then(rememberProfileName).then(function () {
+                password = '';
+                Lampa.Noty.show(t('login_ok'));
+                if (deps.onAuthChanged) deps.onAuthChanged();
+                if (deps.onAuthorized) deps.onAuthorized();
+                deps.goBack();
+            }).catch(function (error) {
+                console.error('[YummyAnime Auth]', error);
+                Lampa.Noty.show(loginErrorText(error));
+            }).then(loadingStop);
         }
+
         function refresh() {
             LampaYaniAuth.refresh().then(function () {
-                Lampa.Noty.show(deps.t('token_refreshed'));
+                Lampa.Noty.show(t('token_refreshed'));
                 render();
             }).catch(function (error) {
                 // An expired session has already been reported and signed out.
-                if (!error || !error.sessionExpired) Lampa.Noty.show(deps.t('token_refresh_error'));
+                if (!error || !error.sessionExpired) Lampa.Noty.show(t('token_refresh_error'));
                 render();
             });
         }
-        function logout() { LampaYaniAuth.logout().then(function () { Lampa.Noty.show(deps.t('logged_out')); if (deps.onAuthChanged) deps.onAuthChanged(); render(); }).catch(function () { Lampa.Noty.show(deps.t('token_removed')); if (deps.onAuthChanged) deps.onAuthChanged(); render(); }); }
-        return {create: function () { render(); scroll.append(content); html.append(scroll.render(true)); ready = true; this.activity.loader(false); this.activity.toggle(); }, start: function () { Lampa.Controller.add('content', {toggle: refreshFocus, left: function () { if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); }, right: function () { Navigator.move('right'); }, up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); }, down: function () { LampaYaniNavigation.moveDown(scroll); }, back: deps.goBack}); Lampa.Controller.toggle('content'); }, render: function (js) { return js ? html[0] : html; }, destroy: function () { ready = false; scroll.destroy(); html.remove(); }};
+
+        function logout() {
+            function finish(message) {
+                Lampa.Noty.show(message);
+                if (deps.onAuthChanged) deps.onAuthChanged();
+                render();
+            }
+            LampaYaniAuth.logout().then(function () {
+                finish(t('logged_out'));
+            }).catch(function () {
+                finish(t('token_removed'));
+            });
+        }
+
+        return {
+            create: function () {
+                render();
+                scroll.append(content);
+                html.append(scroll.render(true));
+                ready = true;
+                this.activity.loader(false);
+                this.activity.toggle();
+            },
+            start: function () {
+                Lampa.Controller.add('content', {
+                    toggle: refreshFocus,
+                    left: function () {
+                        if (Navigator.canmove('left')) Navigator.move('left');
+                        else Lampa.Controller.toggle('menu');
+                    },
+                    right: function () { Navigator.move('right'); },
+                    up: function () {
+                        if (Navigator.canmove('up')) Navigator.move('up');
+                        else Lampa.Controller.toggle('head');
+                    },
+                    down: function () { LampaYaniNavigation.moveDown(scroll); },
+                    back: deps.goBack
+                });
+                Lampa.Controller.toggle('content');
+            },
+            render: function (js) { return js ? html[0] : html; },
+            destroy: function () {
+                ready = false;
+                scroll.destroy();
+                html.remove();
+            }
+        };
     }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.AuthPage = window.LampaYaniAuthPage = {create: create};
 }(window));
 
 (function (window) {
     'use strict';
+
+    // The status page: availability of the YummyAnime domains from the hourly
+    // YummyStatus snapshot, with a period switch and a refresh button.
+
+    var DOMAIN_NAMES = {
+        'old.yummyani.me': 'domain_old',
+        'old.yummy-ani.me': 'domain_old_mirror',
+        'ru.yummyani.me': 'domain_new',
+        'ru.yummy-ani.me': 'domain_new_mirror',
+        'api.yani.tv': 'domain_api',
+        'waf.valtrix.org': 'domain_waf'
+    };
+
+    var HEADLINE_COLORS = {up: '#4caf50', down: '#db4455', unknown: '#888'};
+
     function create(object, deps) {
-        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250}), html = $('<div class="yani-status"></div>'), content = $('<div class="yani-status__content"></div>'), last, lastKey = '', ready = false, period = '3hour', component, snapshotAt = '', refreshing = false;
+        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
+        var html = $('<div class="yani-status"></div>');
+        var content = $('<div class="yani-status__content"></div>');
+        var last;
+        var lastKey = '';
+        var ready = false;
+        var period = '3hour';
+        var component;
+        var snapshotAt = '';
+        var refreshing = false;
+
         scroll.minus();
-        function date(value) { if (!value) return '—'; try { return new Date(value).toLocaleString(deps.locale(), {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); } catch (error) { return new Date(value).toLocaleString(); } }
-        function focus(element, key) { if (key) element.attr('data-yani-focus-key', key); element.on('hover:focus', function (event) { var target = event.currentTarget || event.target; last = target; lastKey = key || $(target).attr('data-yani-focus-key') || ''; scroll.update($(target), true); }); return element; }
-        function metric(title, value) { return $('<div class="yani-status__metric"></div>').append($('<span></span>').text(title), $('<strong></strong>').text(value)); }
-        function domainName(domain) { var names = {'old.yummyani.me': 'domain_old', 'old.yummy-ani.me': 'domain_old_mirror', 'ru.yummyani.me': 'domain_new', 'ru.yummy-ani.me': 'domain_new_mirror', 'api.yani.tv': 'domain_api', 'waf.valtrix.org': 'domain_waf'}; return names[domain.domain] ? deps.t(names[domain.domain]) : (domain.label || domain.domain); }
+
+        function date(value) {
+            if (!value) return '—';
+            try {
+                return new Date(value).toLocaleString(deps.locale(), {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+            } catch (error) {
+                return new Date(value).toLocaleString();
+            }
+        }
+
+        function time(value) {
+            try {
+                return new Date(value).toLocaleTimeString(deps.locale(), {hour: '2-digit', minute: '2-digit'});
+            } catch (error) {
+                return '';
+            }
+        }
+
+        function focus(element, key) {
+            if (key) element.attr('data-yani-focus-key', key);
+            element.on('hover:focus', function (event) {
+                var target = event.currentTarget || event.target;
+                last = target;
+                lastKey = key || $(target).attr('data-yani-focus-key') || '';
+                scroll.update($(target), true);
+            });
+            return element;
+        }
+
+        function metric(title, value) {
+            return $('<div class="yani-status__metric"></div>').append($('<span></span>').text(title), $('<strong></strong>').text(value));
+        }
+
+        function domainName(domain) {
+            var key = DOMAIN_NAMES[domain.domain];
+            return key ? deps.t(key) : (domain.label || domain.domain);
+        }
+
+        function headline(state) {
+            if (state === 'up') return deps.t('all_up');
+            if (state === 'down') return deps.t('all_down');
+            if (state === 'unknown') return deps.t('no_monitoring');
+            return deps.t('degraded');
+        }
+
         function renderError() {
             content.empty();
             var state = LampaYaniSectionState.create({t: deps.t});
@@ -20457,16 +20723,96 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             content.append(state.root);
             refreshFocus();
         }
+
+        function renderPeriods(data, labels) {
+            var switches = $('<div class="yani-status__periods"></div>');
+            Object.keys(labels).forEach(function (key) {
+                var button = focus($('<div class="yani-status__period selector"></div>').text(labels[key]), 'period-' + key);
+                if (key === period) button.addClass('active');
+                button.on('hover:enter', function () {
+                    period = key;
+                    lastKey = 'period-' + key;
+                    render(data);
+                });
+                switches.append(button);
+            });
+            content.append(switches);
+        }
+
+        function renderSummary(selected) {
+            var summary = selected.summary || {};
+            var state = summary.status || 'unknown';
+            var uptime = Number(summary.uptime_percent || 0);
+            var block = focus($('<div class="yani-status__summary selector yani-status--' + state + '"></div>'));
+
+            var ring = $('<div class="yani-status__ring"><div class="yani-status__ring-center"></div></div>');
+            ring.css('background', 'conic-gradient(#4caf50 0 ' + uptime + '%, #db4455 ' + uptime + '% 100%)');
+            ring.find('.yani-status__ring-center').append(
+                $('<strong></strong>').text(summary.checks || 0),
+                $('<span></span>').text(deps.t('checks'))
+            );
+
+            var info = $('<div class="yani-status__summary-info"></div>');
+            info.append($('<div class="yani-status__headline"></div>').css('color', HEADLINE_COLORS[state] || '#f0a33b').text(headline(state)));
+            info.append($('<div class="yani-status__metrics"></div>').append(
+                metric(deps.t('availability'), uptime.toFixed(1) + '%'),
+                metric(deps.t('average_load'), String(summary.average_ms || 0) + ' ' + deps.t('milliseconds')),
+                metric(deps.t('errors'), String(summary.failed || 0)),
+                metric(deps.t('updated'), date(selected.generated_at))
+            ));
+
+            block.append(ring, info);
+            content.append(block);
+        }
+
+        function renderLegend() {
+            var legend = focus($('<div class="yani-status__legend selector"></div>'));
+            legend.html(
+                '<span class="yani-status__dot yani-status__dot--up"></span>' + deps.t('up') + ' ' +
+                '<span class="yani-status__dot yani-status__dot--degraded"></span>' + deps.t('unstable') + ' ' +
+                '<span class="yani-status__dot yani-status__dot--down"></span>' + deps.t('down')
+            );
+            content.append(legend);
+        }
+
+        function renderDomain(domain) {
+            var ms = deps.t('milliseconds');
+            var row = focus($('<div class="yani-status__domain selector yani-status--' + domain.status + '"></div>'));
+            var head = $('<div class="yani-status__domain-head"></div>');
+            var name = $('<div class="yani-status__domain-name"></div>').append(
+                '<span class="yani-status__state"></span>',
+                $('<strong></strong>').text(domainName(domain)),
+                $('<small></small>').text(domain.domain)
+            );
+            var values = $('<div class="yani-status__domain-values"></div>').append(
+                $('<span></span>').text('HTTP ' + (domain.average_ms || 0) + ' ' + ms),
+                $('<span></span>').text('Ping ' + (domain.ping_ms || 0) + ' ' + ms)
+            );
+            var history = $('<div class="yani-status__history"></div>');
+            (domain.history || []).forEach(function (point) {
+                history.append($('<i class="yani-status__bar yani-status__bar--' + point.status + '"></i>').attr('title', date(point.time)));
+            });
+            head.append(name, values);
+            row.append(head, history);
+            content.append(row);
+        }
+
         function render(data) {
-            content.empty(); var periods = data.periods || null, selected = periods ? (periods[period] || periods[data.default_period] || periods['3hour']) : data; if (!selected) return renderError();
-            var labels = {'3hour': deps.t('period_3hour'), day: deps.t('period_day'), week: deps.t('period_week'), month: deps.t('period_month')}, switches = $('<div class="yani-status__periods"></div>');
-            Object.keys(labels).forEach(function (key) { var button = focus($('<div class="yani-status__period selector"></div>').text(labels[key]), 'period-' + key); if (key === period) button.addClass('active'); button.on('hover:enter', function () { period = key; lastKey = 'period-' + key; render(data); }); switches.append(button); }); content.append(switches);
-            var summary = selected.summary || {}, state = summary.status || 'unknown', title = state === 'up' ? deps.t('all_up') : state === 'down' ? deps.t('all_down') : state === 'unknown' ? deps.t('no_monitoring') : deps.t('degraded'), color = state === 'up' ? '#4caf50' : state === 'down' ? '#db4455' : state === 'unknown' ? '#888' : '#f0a33b';
-            var block = focus($('<div class="yani-status__summary selector yani-status--' + state + '"></div>')), ring = $('<div class="yani-status__ring"><div class="yani-status__ring-center"></div></div>'); ring.css('background', 'conic-gradient(#4caf50 0 ' + Number(summary.uptime_percent || 0) + '%, #db4455 ' + Number(summary.uptime_percent || 0) + '% 100%)'); ring.find('.yani-status__ring-center').append($('<strong></strong>').text(summary.checks || 0), $('<span></span>').text(deps.t('checks')));
-            var info = $('<div class="yani-status__summary-info"></div>').append($('<div class="yani-status__headline"></div>').css('color', color).text(title)); var metrics = $('<div class="yani-status__metrics"></div>').append(metric(deps.t('availability'), Number(summary.uptime_percent || 0).toFixed(1) + '%'), metric(deps.t('average_load'), String(summary.average_ms || 0) + ' ' + deps.t('milliseconds')), metric(deps.t('errors'), String(summary.failed || 0)), metric(deps.t('updated'), date(selected.generated_at))); info.append(metrics); block.append(ring, info); content.append(block);
-            var legend = focus($('<div class="yani-status__legend selector"></div>')).html('<span class="yani-status__dot yani-status__dot--up"></span>' + deps.t('up') + ' <span class="yani-status__dot yani-status__dot--degraded"></span>' + deps.t('unstable') + ' <span class="yani-status__dot yani-status__dot--down"></span>' + deps.t('down')); content.append(legend);
-            (selected.domains || []).forEach(function (domain) { var row = focus($('<div class="yani-status__domain selector yani-status--' + domain.status + '"></div>')), head = $('<div class="yani-status__domain-head"></div>'), name = $('<div class="yani-status__domain-name"></div>').append('<span class="yani-status__state"></span>', $('<strong></strong>').text(domainName(domain)), $('<small></small>').text(domain.domain)), values = $('<div class="yani-status__domain-values"></div>').append($('<span></span>').text('HTTP ' + (domain.average_ms || 0) + ' ' + deps.t('milliseconds')), $('<span></span>').text('Ping ' + (domain.ping_ms || 0) + ' ' + deps.t('milliseconds'))), history = $('<div class="yani-status__history"></div>'); (domain.history || []).forEach(function (point) { history.append($('<i class="yani-status__bar yani-status__bar--' + point.status + '"></i>').attr('title', date(point.time))); }); head.append(name, values); row.append(head, history); content.append(row); });
-            content.append(focus($('<div class="yani-status__source selector"></div>').text(deps.t('source') + ': YummyStatus · ' + deps.t('period') + ': ' + labels[period] + ' · ' + deps.t('snapshot_notice'))));
+            content.empty();
+            var periods = data.periods || null;
+            var selected = periods ? (periods[period] || periods[data.default_period] || periods['3hour']) : data;
+            if (!selected) return renderError();
+
+            var labels = {'3hour': deps.t('period_3hour'), day: deps.t('period_day'), week: deps.t('period_week'), month: deps.t('period_month')};
+            renderPeriods(data, labels);
+            renderSummary(selected);
+            renderLegend();
+            (selected.domains || []).forEach(renderDomain);
+
+            content.append(focus($('<div class="yani-status__source selector"></div>').text(
+                deps.t('source') + ': YummyStatus · ' + deps.t('period') + ': ' + labels[period] + ' · ' + deps.t('snapshot_notice')
+            )));
+
             // The button keeps its focus key, so focus stays on it after the page is redrawn.
             var refresh = focus($('<div class="yani-status__refresh selector"></div>').text(deps.t('refresh_status')), 'refresh');
             refresh.on('hover:enter', function () {
@@ -20475,10 +20821,22 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 refresh.addClass('loading').text(deps.t('refreshing_status'));
                 load(false, true);
             });
-            content.append(refresh); refreshFocus();
+            content.append(refresh);
+            refreshFocus();
         }
-        function refreshFocus() { if (!ready) return; var target = last && document.documentElement.contains(last) ? $(last) : lastKey ? content.find('[data-yani-focus-key="' + lastKey + '"]').first() : $(); if (!target.length) target = content.find('.selector').first(); last = target.length ? target[0] : null; Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(last || false, scroll.render()); if (target.length) scroll.update(target, true); }
-        function time(value) { try { return new Date(value).toLocaleTimeString(deps.locale(), {hour: '2-digit', minute: '2-digit'}); } catch (error) { return ''; } }
+
+        function refreshFocus() {
+            if (!ready) return;
+            var target = $();
+            if (last && document.documentElement.contains(last)) target = $(last);
+            else if (lastKey) target = content.find('[data-yani-focus-key="' + lastKey + '"]').first();
+            if (!target.length) target = content.find('.selector').first();
+            last = target.length ? target[0] : null;
+            Lampa.Controller.collectionSet(scroll.render());
+            Lampa.Controller.collectionFocus(last || false, scroll.render());
+            if (target.length) scroll.update(target, true);
+        }
+
         // The page reads a snapshot that GitHub rebuilds about once an hour:
         // YummyStatus itself allows no requests from a browser and its raw
         // logs run to megabytes. So the viewer is told whether the press
@@ -20486,10 +20844,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         function reportRefresh(data) {
             var generated = data && data.generated_at || '';
             var at = Date.parse(generated);
-            if (generated && generated !== snapshotAt) Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(at)));
-            else if (isFinite(at)) Lampa.Noty.show(deps.t('status_snapshot_same').replace('{time}', time(at)).replace('{next}', time(Math.max(at + 60 * 60 * 1000, Date.now() + 5 * 60 * 1000))));
-            else Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(Date.now())));
+            if (generated && generated !== snapshotAt) {
+                Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(at)));
+            } else if (isFinite(at)) {
+                var next = Math.max(at + 60 * 60 * 1000, Date.now() + 5 * 60 * 1000);
+                Lampa.Noty.show(deps.t('status_snapshot_same').replace('{time}', time(at)).replace('{next}', time(next)));
+            } else {
+                Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(Date.now())));
+            }
         }
+
         function load(first, manual) {
             if (first) {
                 component.activity.loader(false);
@@ -20519,9 +20883,42 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 }
             });
         }
-        component = {create: function () { scroll.append(content); html.append(scroll.render(true)); load(true); }, start: function () { Lampa.Controller.add('content', {toggle: function () { Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(last || false, scroll.render()); }, left: function () { if (Navigator.canmove('left')) Navigator.move('left'); else Lampa.Controller.toggle('menu'); }, right: function () { Navigator.move('right'); }, up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); }, down: function () { LampaYaniNavigation.moveDown(scroll); }, back: deps.goBack}); Lampa.Controller.toggle('content'); }, render: function (js) { return js ? html[0] : html; }, destroy: function () { scroll.destroy(); html.remove(); }};
+
+        component = {
+            create: function () {
+                scroll.append(content);
+                html.append(scroll.render(true));
+                load(true);
+            },
+            start: function () {
+                Lampa.Controller.add('content', {
+                    toggle: function () {
+                        Lampa.Controller.collectionSet(scroll.render());
+                        Lampa.Controller.collectionFocus(last || false, scroll.render());
+                    },
+                    left: function () {
+                        if (Navigator.canmove('left')) Navigator.move('left');
+                        else Lampa.Controller.toggle('menu');
+                    },
+                    right: function () { Navigator.move('right'); },
+                    up: function () {
+                        if (Navigator.canmove('up')) Navigator.move('up');
+                        else Lampa.Controller.toggle('head');
+                    },
+                    down: function () { LampaYaniNavigation.moveDown(scroll); },
+                    back: deps.goBack
+                });
+                Lampa.Controller.toggle('content');
+            },
+            render: function (js) { return js ? html[0] : html; },
+            destroy: function () {
+                scroll.destroy();
+                html.remove();
+            }
+        };
         return component;
     }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Status = window.LampaYaniStatus = {create: create};
 }(window));
@@ -23091,7 +23488,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         group === 'library' ? t('dashboard_library') :
                         group === 'service' ? t('dashboard_service') : '';
                     var root = $('<div class="yani-home__panel yani-home__panel--' + group + '"></div>');
-                    var head = $('<div class="yani-home__panel-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__panel-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span></div>');
+                    var head = $(
+                        '<div class="yani-home__panel-head">' +
+                        '<span class="yani-home__panel-icon" aria-hidden="true"></span>' +
+                        '<span class="yani-home__panel-title"></span>' +
+                        '<span class="yani-home__panel-line" aria-hidden="true"></span>' +
+                        '<span class="yani-home__chapter-state"><i></i><b></b></span>' +
+                        '</div>'
+                    );
                     var content = $('<div class="yani-home__panel-items"></div>');
                     head.find('.yani-home__panel-icon').html(sectionIcon(group));
                     head.find('.yani-home__panel-title').text(title);
@@ -23174,7 +23578,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     button.on('hover:enter click.yaniHome', item.action);
                     if (item.group === 'episode_flow') {
                         if (!episodeFlow) {
-                            episodeFlow = $('<div class="yani-home__panel yani-home__panel--episode-flow yani-home__episode-flow"><div class="yani-home__panel-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__episode-flow-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span><span class="yani-home__episode-flow-live" aria-hidden="true"><i></i><b></b></span></div><div class="yani-home__episode-timeline"></div><div class="yani-home__episode-flow-items"></div></div>');
+                            episodeFlow = $(
+                                '<div class="yani-home__panel yani-home__panel--episode-flow yani-home__episode-flow">' +
+                                '<div class="yani-home__panel-head">' +
+                                '<span class="yani-home__panel-icon" aria-hidden="true"></span>' +
+                                '<span class="yani-home__episode-flow-title"></span>' +
+                                '<span class="yani-home__panel-line" aria-hidden="true"></span>' +
+                                '<span class="yani-home__chapter-state"><i></i><b></b></span>' +
+                                '<span class="yani-home__episode-flow-live" aria-hidden="true"><i></i><b></b></span>' +
+                                '</div>' +
+                                '<div class="yani-home__episode-timeline"></div>' +
+                                '<div class="yani-home__episode-flow-items"></div>' +
+                                '</div>'
+                            );
                             episodeFlow.find('.yani-home__panel-icon').html(sectionIcon('episode_flow'));
                             episodeFlow.find('.yani-home__episode-flow-title').text(t('episode_flow'));
                             episodeFlowTimeline = episodeFlow.find('.yani-home__episode-timeline');
@@ -23184,7 +23600,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         episodeFlowItems.append(button);
                     } else if (item.group === 'discover') {
                         if (!discover) {
-                            discover = $('<div class="yani-home__panel yani-home__panel--discover yani-home__discover"><div class="yani-home__discover-head"><span class="yani-home__panel-icon" aria-hidden="true"></span><span class="yani-home__discover-title"></span><span class="yani-home__panel-line" aria-hidden="true"></span><span class="yani-home__chapter-state"><i></i><b></b></span></div><div class="yani-home__discover-items"></div></div>');
+                            discover = $(
+                                '<div class="yani-home__panel yani-home__panel--discover yani-home__discover">' +
+                                '<div class="yani-home__discover-head">' +
+                                '<span class="yani-home__panel-icon" aria-hidden="true"></span>' +
+                                '<span class="yani-home__discover-title"></span>' +
+                                '<span class="yani-home__panel-line" aria-hidden="true"></span>' +
+                                '<span class="yani-home__chapter-state"><i></i><b></b></span>' +
+                                '</div>' +
+                                '<div class="yani-home__discover-items"></div>' +
+                                '</div>'
+                            );
                             discover.find('.yani-home__panel-icon').html(sectionIcon('discover'));
                             discover.find('.yani-home__discover-title').text(t('discover'));
                             discoverItems = discover.find('.yani-home__discover-items');

@@ -23,7 +23,7 @@ assert.match(i18n, /messages\.uk\.cvh_stream_unavailable/);
 assert.doesNotMatch(i18n, /cvh_internal_android_unavailable/);
 assert.match(playbackLaunch, /function registerAndroidDirectVideoTube\(\)/);
 assert.match(playbackLaunch, /Lampa\.PlayerVideo\.registerTube\(tube\)/);
-assert.match(settingsSource, /sourceId === 'sibnet' \? t\('sibnet_source_description'\)/);
+assert.match(settingsSource, /sibnet: 'sibnet_source_description'/);
 assert.match(i18n, /messages\.ru\.sibnet_source_description/);
 assert.match(i18n, /messages\.en\.sibnet_source_description/);
 assert.match(i18n, /messages\.uk\.sibnet_source_description/);

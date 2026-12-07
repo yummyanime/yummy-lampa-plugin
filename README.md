@@ -4,7 +4,7 @@ The official YummyAnime plugin for Lampa: the YummyAnime catalogue, schedule, yo
 
 **English** · [Русский](docs/README.ru.md) · [Українська](docs/README.uk.md) · [Illustrated guide](https://yummyanime.github.io/yummy-lampa-plugin/guide/#en)
 
-Current version: `0.64.0` · Official website: [yummyani.me](https://yummyani.me)
+Current version: `0.64.1` · Official website: [yummyani.me](https://yummyani.me)
 
 <p align="center">
   <img src="assets/yummyanime-home.webp" alt="YummyAnime home screen in Lampa" width="720">

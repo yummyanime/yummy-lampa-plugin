@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.1] - 2026-12-07
+
+### Changed
+
+- The sign-in, status and settings screens' code to a readable layout, with no change in behavior
+
 ## [0.64.0] - 2026-12-07
 
 ### Changed

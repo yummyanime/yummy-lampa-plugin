@@ -56,7 +56,7 @@ const broken = captcha.then(function () {
 });
 
 const screen = fs.readFileSync('src/screens/ui-auth.js', 'utf8');
-assert.match(screen, /if \(error && error\.captcha\) return deps\.t\('login_captcha'\);/);
+assert.match(screen, /if \(error && error\.captcha\) return t\('login_captcha'\);/);
 assert.match(screen, /Lampa\.Noty\.show\(loginErrorText\(error\)\)/);
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 ['ru', 'en', 'uk'].forEach(function (lang) {
