@@ -13,7 +13,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ### Added
 
-- - the YummyAnime logo on the sign-in screen
+- the YummyAnime logo on the sign-in screen
 
 ## [0.63.21] - 2026-12-07
 
