@@ -11,9 +11,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.64.2] - 2026-12-08
 
+### Added
+
+- The YummyAnime settings menu shows the extension version and the usage policy
+- Releases are posted to the YummyAnime Discord channel
+
 ### Changed
 
-- The watch history to wide tiles grouped by day, as on the site; it now loads further back when the end of the list is reached; the YummyAnime settings menu shows the version and the usage policy; releases are posted to the YummyAnime Discord
+- The watch history uses wide tiles grouped by day, as on the site
+
+### Fixed
+
+- The watch history loads older titles when the end of the list is reached
 
 ## [0.64.1] - 2026-12-07
 
