@@ -2,6 +2,9 @@ const assert = require('assert');
 const fs = require('fs');
 
 global.window = global;
+// Node 21+ has a global navigator ("Node.js/22"); the resolver must fall back
+// to its Chrome agent here, as on Node 18 and in a browserless run.
+Object.defineProperty(global, 'navigator', {value: undefined, configurable: true, writable: true});
 global.LampaYaniConfig = {requestTimeout: 1000};
 global.LampaYaniEpisode = {
     normalize: function (value) { return String(value == null ? '' : value).trim(); },

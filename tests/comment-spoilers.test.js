@@ -4,13 +4,14 @@ const vm = require('vm');
 
 // Spoilers in comments stay hidden until the comment is selected, and replies
 // come as one tree.
-const ui = fs.readFileSync('src/ui.js', 'utf8');
+const ui = fs.readFileSync('src/screens/ui-comments.js', 'utf8');
+const wiring = fs.readFileSync('src/ui.js', 'utf8');
 const detail = fs.readFileSync('src/screens/ui-detail.js', 'utf8');
 
 const tag = ui.match(/var SPOILER_TAG = [^\n]+\n/)[0];
-const hide = ui.match(/function hideSpoilers\(text\) \{[\s\S]*?\n    \}\n/)[0];
-const has = ui.match(/function hasSpoiler\(text\) \{[\s\S]*?\n    \}\n/)[0];
-const clean = ui.match(/function cleanCommentText\(text\) \{[\s\S]*?\n    \}\n/)[0];
+const hide = ui.match(/function hideSpoilers\(text\) \{[\s\S]*?\n        \}\n/)[0];
+const has = ui.match(/function hasSpoiler\(text\) \{[\s\S]*?\n        \}\n/)[0];
+const clean = ui.match(/function cleanCommentText\(text\) \{[\s\S]*?\n        \}\n/)[0];
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 const placeholder = i18n.match(/messages\.en\.spoiler_hidden = '([^']*)';/)[1];
 const context = {
@@ -44,12 +45,12 @@ assert.strictEqual(context.hasSpoiler('x [spoiler]y'), true, 'the shared regex i
 assert.match(ui, /var hide = spoilersHidden\(\) && !revealedSpoilers\[spoilerKey\(comment\)\];/);
 assert.match(ui, /if \(item\.spoiler && revealSpoiler\(item\.comment\)\)/, 'the first OK in a list opens the spoiler');
 assert.match(detail, /if \(item\.spoiler && revealCommentSpoiler\(comment\)\) \{/, 'the first OK on the title page opens it in place');
-assert.match(ui, /revealCommentSpoiler: revealSpoiler,/);
+assert.match(wiring, /revealCommentSpoiler: revealSpoiler,/);
 
 // Reply tree: YummyAnime keeps a thread on one level and links replies by
 // [ник] mentions, so the conversation is rebuilt from them.
 assert.match(ui, /renderCommentList\(t\('replies_title'\), replyTree\(comment, comments\)/);
-const treeSource = ui.match(/var REPLY_TREE_DEPTH = \d+;[\s\S]*?function replyTree\(root, replies\) \{[\s\S]*?\n    \}\n/)[0];
+const treeSource = ui.match(/var REPLY_TREE_DEPTH = \d+;[\s\S]*?function replyTree\(root, replies\) \{[\s\S]*?\n        \}\n/)[0];
 const treeContext = {Object: Object, Number: Number, Math: Math, String: String};
 vm.runInNewContext(treeSource + 'this.replyTree = replyTree;', treeContext);
 // The thread of 26053 as the server returns it: newest first.

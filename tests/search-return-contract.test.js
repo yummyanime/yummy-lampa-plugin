@@ -10,7 +10,7 @@ const controllerStart = ui.indexOf('function getSearchController()');
 const controllerEnd = ui.indexOf('function registerSearchSource()', controllerStart);
 const controller = ui.slice(controllerStart, controllerEnd);
 const inputStart = ui.indexOf('function showYummyInput(');
-const inputEnd = ui.indexOf('function commentsMenu(', inputStart);
+const inputEnd = ui.indexOf('var comments = LampaYaniComments.create(', inputStart);
 const input = ui.slice(inputStart, inputEnd);
 
 assert.ok(start >= 0 && end > start, 'openSearch must remain available');

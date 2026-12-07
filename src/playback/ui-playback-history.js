@@ -530,66 +530,23 @@
             return window.LampaYaniApi.syncVideoWatches(watches);
         }
 
-        // 83 → "01:23", 4000 → "1:06:40", as the site writes watch positions.
-        function clockTime(seconds) {
-            var total = Math.max(0, Math.floor(Number(seconds) || 0));
-            var hours = Math.floor(total / 3600);
-            var minutes = Math.floor(total % 3600 / 60);
-            var rest = total % 60;
-            var pad = function (value) { return (value < 10 ? '0' : '') + value; };
-            return (hours ? hours + ':' : '') + pad(minutes) + ':' + pad(rest);
-        }
-
-        // The history is newest first; a header opens each day, as on the
-        // site ("Today", "Yesterday", then dates).
-        function historyDay(updatedAt) {
-            var value = Number(updatedAt || 0);
-            if (value < 1000000000) return null;
-            if (value < 1000000000000) value *= 1000;
-            var date = new Date(value);
-            var start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-            var today = new Date();
-            var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-            var language = window.LampaYaniI18n && LampaYaniI18n.locale ? LampaYaniI18n.locale() : 'ru-RU';
-            var label;
-            if (start === todayStart) label = t('today');
-            else if (start === todayStart - 86400000) label = t('fresh_yesterday');
-            else {
-                var options = {day: 'numeric', month: 'long'};
-                if (date.getFullYear() !== today.getFullYear()) options.year = 'numeric';
-                label = date.toLocaleDateString(language, options);
-            }
-            return {key: String(start), label: label};
-        }
-
-        function addHistoryDayHeader(rendered, card) {
-            var day = historyDay(card.yani_resume && card.yani_resume.updated_at);
-            rendered.prev('.yani-history-day').remove();
-            if (!day) return;
-            rendered.attr('data-yani-history-day', day.key);
-            var previous = rendered.prevAll('.yani-history-card').first();
-            if (previous.length && previous.attr('data-yani-history-day') === day.key) return;
-            $('<div class="yani-history-day"></div>').text(day.label).insertBefore(rendered);
-        }
-
         function renderHistoryProgress(rendered, playback) {
             var view = $('.card__view', rendered).first();
             if (!view.length) return;
             // History cards have their own live badge. The generic playback
             // badge is created by the shared card decorator before this hook
             // runs and otherwise remains frozen at the value from first paint.
-            view.find('.yani-card-history, .yani-card-history-time, .yani-card-history-progress, ' +
+            view.find('.yani-card-history, .yani-card-history-progress, ' +
                 '.yani-card-playback, .yani-card-playback-progress').remove();
             var duration = Math.max(0, Number(playback.duration || 0));
             var position = Math.max(0, Number(playback.time || 0));
             var percent = duration > 0 ? Math.min(100, Math.round(position / duration * 100)) : 0;
             var episode = playback.last_watched_episode || playback.number;
             var label = episode ? t('episode') + ' ' + episode : t('continue_watching');
-            var timeLabel = duration > 0 ? clockTime(position) + ' / ' + clockTime(duration) : '';
+            if (percent) label += ' · ' + percent + '%';
             var awaiting = Number(playback.awaiting_episode || 0);
             if (playback.title_finished) {
                 label = t('title_watched');
-                timeLabel = '';
                 percent = 100;
             } else if (awaiting) {
                 // Caught up with an ongoing title: everything released is
@@ -599,11 +556,9 @@
                 label = nextDate > Date.now()
                     ? t('episode') + ' ' + awaiting + ' · ' + new Date(nextDate).toLocaleDateString(language, {day: 'numeric', month: 'short'})
                     : t('awaiting_episode').replace('{episode}', awaiting);
-                timeLabel = '';
                 percent = 100;
             }
             view.append($('<span class="yani-card-history"></span>').text(label));
-            if (timeLabel) view.append($('<span class="yani-card-history-time"></span>').text(timeLabel));
             if (duration > 0 || awaiting || playback.title_finished) {
                 view.append($('<span class="yani-card-history-progress"><span></span></span>').find('span').css('width', percent + '%').end());
             }
@@ -807,8 +762,7 @@
                 };
                 var rendered = cardRenderElement(element, card);
                 rendered.addClass('yani-history-card').attr('data-yani-history-id', String(card.yani_id));
-                rendered.closest('.category-full, .items-cards').addClass('yani-card-grid yani-history-grid');
-                addHistoryDayHeader(rendered, card);
+                rendered.closest('.category-full, .items-cards').addClass('yani-card-grid');
                 rendered.add(rendered.find('*')).off('hover:enter.yaniOpen click.yaniOpen hover:enter.yaniHistory click.yaniHistory');
                 rendered.on('hover:enter.yaniHistory click.yaniHistory', function (event) {
                     if (event) {

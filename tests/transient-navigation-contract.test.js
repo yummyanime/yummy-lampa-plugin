@@ -5,7 +5,8 @@ const ui = fs.readFileSync('src/ui.js', 'utf8');
 const trailers = fs.readFileSync('src/playback/ui-trailers.js', 'utf8');
 const detail = fs.readFileSync('src/screens/ui-detail.js', 'utf8');
 const menu = fs.readFileSync('src/playback/ui-playback-menu.js', 'utf8');
-const sources = ui + '\n' + trailers + '\n' + detail + '\n' + menu;
+const comments = fs.readFileSync('src/screens/ui-comments.js', 'utf8');
+const sources = ui + '\n' + comments + '\n' + trailers + '\n' + detail + '\n' + menu;
 
 assert.match(ui, /function transientNavigationSnapshot\(\)[\s\S]{0,500}LampaYaniNavigation\.captureSnapshot\(\)[\s\S]{0,200}currentControllerName\(\) \|\| 'content'/);
 assert.match(ui, /function restoreTransientInteraction\(snapshot\)[\s\S]{0,500}LampaYaniNavigation\.restoreSnapshot\(snapshot\)/);

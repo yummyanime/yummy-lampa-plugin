@@ -432,7 +432,13 @@
         if (!malId) return Promise.resolve([]);
         var key = String(malId);
         if (malTitlesCache[key]) return malTitlesCache[key];
-        malTitlesCache[key] = externalRequest('https://api.jikan.moe/v4', '/anime/' + encodeURIComponent(key) + '/full').then(function (payload) {
+        // Jikan is only the last try when a Lampa card is matched: when it
+        // hangs (it stopped answering for some networks in December 2026),
+        // the match must not wait 15 s twice for it.
+        malTitlesCache[key] = externalRequest('https://api.jikan.moe/v4', '/anime/' + encodeURIComponent(key) + '/full', {
+            timeout: 5000,
+            retry: false
+        }).then(function (payload) {
             var anime = payload && payload.data || {};
             var titles = [anime.title, anime.title_english, anime.title_japanese].concat(Array.isArray(anime.title_synonyms) ? anime.title_synonyms : []);
             return titles.filter(function (title, index, list) {

@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.3] - 2026-12-08
+
+### Changed
+
+- The progress bar on posters is thicker and sits on a grey track, as on the site
+
+### Fixed
+
+- Watch history tiles show the full poster and all their badges again, as in the catalog
+- The title page shows the poster in a full 2:3 frame and uses the whole screen width
+- Opening a Lampa card no longer waits for the Jikan service when it does not answer
+
 ## [0.64.2] - 2026-12-08
 
 ### Added
