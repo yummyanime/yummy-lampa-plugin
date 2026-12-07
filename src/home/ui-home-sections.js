@@ -727,6 +727,9 @@
         });
     }
 
+    // Page count given to Lampa while the history has more (see history()).
+    var HISTORY_OPEN_PAGES = 10000;
+
     function history(object, deps) {
         var comp = new Lampa.InteractionCategory(object);
         var limit = HISTORY_PAGE_MAX;
@@ -813,6 +816,16 @@
                         .forEach(function (field) {
                             if (enriched[field] !== undefined && enriched[field] !== null) card[field] = enriched[field];
                         });
+                    // A record saved without a title or poster (an older
+                    // history, or one pulled from the account) gets them here.
+                    if ((!card.title || card.title === deps.t('untitled')) && enriched.title) {
+                        card.title = enriched.title;
+                        card.yani_title_filled = true;
+                    }
+                    if (!card.poster && enriched.poster) {
+                        card.poster = enriched.poster;
+                        card.yani_poster_filled = true;
+                    }
                     if (deps.redrawCard) deps.redrawCard(card);
                     return null;
                 }).catch(function () { return null; });
@@ -890,7 +903,12 @@
                 if (page.entries && page.entries.length && deps.importRemote) deps.importRemote(page.entries);
                 return continueCards(page, local);
             }).then(function (cards) {
-                var totalPages = hasMore ? 2 : 1;
+                // Lampa's InteractionCategory reads total_pages once, here, and
+                // never again: the next pages' totals are ignored. A count of 2
+                // stopped the list after the second batch, so while the history
+                // has more the count stays open and nextPageReuest answers an
+                // empty page once it runs out.
+                var totalPages = hasMore ? HISTORY_OPEN_PAGES : 1;
                 var ready = cards.filter(Boolean);
                 self.build({results: ready, total_pages: totalPages, title: deps.t('watch_history')});
                 enrichCards(ready);

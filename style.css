@@ -3530,3 +3530,98 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy strong,
 .yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy span { color: #201d27; }
 .yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy { border-color: #ef6470; }
+
+/* Watch history: wide tiles as on the site's history (image, episode and
+   "time / duration" on its lower edge, a coral bar, the title below), four
+   to a row, with a header for each day. */
+.category-full.yani-history-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 2em;
+    column-gap: 1em;
+    row-gap: 1em;
+    padding-left: 1.5em;
+    padding-right: 1.5em;
+}
+.yani-history-day {
+    grid-column: 1 / -1;
+    margin: .6em 0 -.2em;
+    color: #fff;
+    font-size: 1.25em;
+    font-weight: 600;
+}
+.category-full.yani-history-grid .yani-history-card {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: .6em;
+    background: #272727;
+    transition: transform .15s;
+}
+.yani-history-grid .yani-history-card .card__view {
+    margin: 0;
+    padding-bottom: 54%;
+    border-radius: 0;
+    background: #414141;
+}
+.yani-history-grid .yani-history-card .card__view img,
+.yani-history-grid .yani-history-card .card__img {
+    border-radius: 0;
+    object-fit: cover;
+}
+.yani-history-grid .yani-history-card .card__view::after { display: none; }
+.yani-history-grid .yani-history-card .yani-card-media,
+.yani-history-grid .yani-history-card .yani-card-ratings,
+.yani-history-grid .yani-history-card .yani-card-update,
+.yani-history-grid .yani-history-card .yani-card-recommendation,
+.yani-history-grid .yani-history-card .card__icons,
+.yani-history-grid .yani-history-card .yani-card-meta,
+.yani-history-grid .yani-history-card .card__age { display: none; }
+.yani-history-grid .yani-card-history,
+.yani-history-grid .yani-card-history-time {
+    position: absolute;
+    top: auto;
+    bottom: .75em;
+    z-index: 6;
+    max-width: 58%;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: #fff;
+    font-size: .95em;
+    font-weight: 600;
+    line-height: 1.2;
+    text-shadow: 0 .06em .25em rgba(0, 0, 0, .9);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.yani-history-grid .yani-card-history { left: .65em; right: auto; }
+.yani-history-grid .yani-card-history-time { right: .65em; max-width: 40%; }
+.yani-history-grid .yani-card-history-progress {
+    height: .35em;
+    background: #6c6c6c;
+}
+.yani-history-grid .yani-card-history-progress span { background: #f66; }
+.category-full.yani-history-grid .yani-history-card .card__title {
+    margin: 0;
+    padding: .6em .7em .7em;
+    color: #fff;
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.3;
+    max-height: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+    -webkit-line-clamp: unset;
+}
+.category-full.yani-history-grid .yani-history-card.focus {
+    z-index: 3;
+    outline: .2em solid #ef6470;
+    outline-offset: .1em;
+    background: #c2c2c2;
+    transform: scale(1.03);
+}
+.category-full.yani-history-grid .yani-history-card.focus .card__title { color: #201d27; }

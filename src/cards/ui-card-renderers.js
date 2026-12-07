@@ -457,7 +457,7 @@
             var state = cardPlaybackState(card);
             var render = cardRenderElement(element, card);
             var view = $('.card__view', render).first();
-            if (!view.length) return;
+            if (!view.length || $(render).hasClass('yani-history-card')) return;
             var existing = view.find('.yani-card-playback, .yani-card-playback-progress');
             if (!state) {
                 if (existing.length) existing.remove();

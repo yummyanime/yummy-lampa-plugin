@@ -839,6 +839,8 @@
                 if (!card || !card.yani_id) return;
                 var selector = '[data-yani-card-id="' + String(card.yani_id).replace(/"/g, '') + '"]';
                 $(selector).each(function () {
+                    if (card.yani_title_filled) $(this).find('.card__title').first().text(card.title);
+                    if (card.yani_poster_filled) $(this).find('.card__img').first().attr('src', card.poster);
                     try { cardRenderers.decorate(this, card); } catch (error) {}
                 });
             }

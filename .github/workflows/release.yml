@@ -95,7 +95,7 @@ jobs:
         uses: ./.github/actions/discord-notify
         with:
           webhook: ${{ env.DISCORD_WEBHOOK_URL }}
-          title: YummyAnime for Lampa
+          title: "[Lampa] Расширение обновлено"
           tag: ${{ github.ref_name }}
           url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
           color: '16737894'

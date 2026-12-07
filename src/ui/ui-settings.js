@@ -314,6 +314,25 @@
                 onChange: openOptionsPage
             });
 
+            // The version and the usage policy are also at the bottom of the
+            // YummyAnime menu itself, where a viewer looks for them first.
+            addParam({
+                component: 'yani',
+                param: {name: 'yani_menu_version', type: 'button'},
+                field: {
+                    name: t('version_label') + ' ' + LampaYaniConfig.version,
+                    description: t('official_plugin')
+                },
+                onChange: showBuildDiagnostics
+            });
+
+            addParam({
+                component: 'yani',
+                param: {name: 'yani_menu_usage_policy', type: 'button'},
+                field: {name: t('usage_policy_title'), description: t('usage_policy_settings_description')},
+                onChange: showUsagePolicy
+            });
+
             addParam({
                 component: 'yani_options',
                 param: {name: 'yani_marathon', type: 'trigger', default: false},

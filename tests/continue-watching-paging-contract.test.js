@@ -97,7 +97,7 @@ function waitBuilt(comp) {
     comp.create();
     const built = await waitBuilt(comp);
     assert.strictEqual(built.results.length, 30, 'the first screen holds the first batch');
-    assert.strictEqual(built.total_pages, 2, 'more history means another page');
+    assert.ok(built.total_pages > 4, 'more history keeps the paging open: Lampa reads total_pages only once');
 
     const page2 = await nextPage(comp, 2);
     assert.strictEqual(page2.results.length, 30, 'the next batch adds the next titles');
