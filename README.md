@@ -66,7 +66,7 @@ Handy options under **Settings → YummyAnime**:
 
 - **Skip openings and endings** — automatically or with a button.
 - **Auto-play the next episode** — the next episode starts on its own.
-- **Marathon mode** — episodes run back to back without openings.
+- **Marathon mode** — episodes run back to back without openings. It is under All YummyAnime settings.
 
 If a dubbing does not start, pick another one: there are usually several.
 
@@ -81,13 +81,13 @@ If a dubbing does not start, pick another one: there are usually several.
 
 ## If your TV is slow
 
-The extension has a **light mode**: no animations or extra pictures, everything opens faster. It usually turns on by itself. If menus still lag, turn it on yourself: **Settings → YummyAnime → Light mode → On**.
+The extension has a **light mode**: no animations or extra pictures, everything opens faster. It usually turns on by itself. If menus still lag, turn it on yourself: **Settings → YummyAnime → All YummyAnime settings → Light mode → On**.
 
 ## If something goes wrong
 
 1. Restart Lampa — that fixes most problems.
 2. Try another dubbing.
-3. Open **Settings → YummyAnime → Self-check**: it shows what exactly is not working.
+3. Open **Settings → YummyAnime → All YummyAnime settings → Self-check**: it shows what exactly is not working.
 4. Tell us what you did, which TV or box you use, and add a photo of the screen:
    - Discord, bugs and ideas forum: [discord.gg/y6XzsCwQKU](https://discord.gg/y6XzsCwQKU)
    - Telegram support: [@YummyAnime_support](https://t.me/YummyAnime_support)
