@@ -105,6 +105,10 @@
 
         function storage() { return window.Lampa && Lampa.Storage; }
 
+        function notify(key) {
+            if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t(key));
+        }
+
         function enabled() {
             var store = storage();
             if (!store || !store.get) return true;
@@ -158,11 +162,11 @@
                     if (item.later || !api || !api.rate) return;
                     card.yani_user_rating = Number(item.value);
                     api.rate(card.yani_id, item.value).then(function () {
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('saved'));
+                        notify('saved');
                     }).catch(function (error) {
                         card.yani_user_rating = null;
                         console.warn('[YummyAnime] Rating after watching failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('save_error'));
+                        notify('save_error');
                     });
                 }
             });
@@ -179,10 +183,10 @@
                     if (!item.subscribe || !api || !api.subscribeVideo) return;
                     api.subscribeVideo(video.video_id || video.id).then(function () {
                         video.subscribed = true;
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('after_watch_subscribed'));
+                        notify('after_watch_subscribed');
                     }).catch(function (error) {
                         console.warn('[YummyAnime] Subscription after watching failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('subscription_error'));
+                        notify('subscription_error');
                     });
                 }
             });
@@ -214,10 +218,10 @@
                     if (!item.subscribe || !api || !api.subscribeVideo) return;
                     api.subscribeVideo(video.video_id || video.id).then(function () {
                         video.subscribed = true;
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('after_watch_subscribed'));
+                        notify('after_watch_subscribed');
                     }).catch(function (error) {
                         console.warn('[YummyAnime] Subscription after waiting choice failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('subscription_error'));
+                        notify('subscription_error');
                     });
                 }
             });

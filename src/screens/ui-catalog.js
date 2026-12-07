@@ -1,6 +1,9 @@
 (function (window) {
     'use strict';
 
+    // Titles read to describe a studio or director (the API allows 100 at once).
+    var SUBJECT_TITLES_LIMIT = 100;
+
     // The YummyAnime catalog screen: filters, sorting, top lists and paging.
 
     function create(deps) {
@@ -45,8 +48,10 @@
                 var isSubject = Boolean(object.subject_context);
                 var title = isSubject ? String(context.title || context.name || '') : genreTitle(context);
                 if (!title) return;
+                // A studio or director starts without a line: the facts come
+                // from its titles a moment later (loadSubjectInformation).
                 var description = isSubject
-                    ? t(context.kind === 'studio' ? 'studio_catalog_description' : 'creator_catalog_description').replace('{name}', title)
+                    ? ''
                     : genreDescription(context) || t('genre_catalog_fallback').replace('{genre}', title);
                 genreHeader = $('<div class="yani-genre-catalog-header"></div>');
                 var orb = $('<span class="yani-genre-catalog-header__orb" aria-hidden="true"><img alt=""><b></b><i></i><i></i><i></i></span>');
@@ -68,6 +73,36 @@
                 else loadGenreDescription(context);
             }
 
+            // "Titles: 93 · 1996–2026 · average rating 7.9", from one request
+            // for the subject's titles (the API keeps nothing else about a
+            // studio or director but the name).
+            function subjectFacts(items) {
+                var list = Array.isArray(items) ? items : [];
+                if (!list.length) return '';
+                var years = list.map(function (item) { return Number(item && item.year) || 0; }).filter(function (year) { return year > 1900; });
+                var ratings = list.map(function (item) {
+                    var rating = item && item.rating;
+                    return Number(rating && typeof rating === 'object' ? rating.average : rating) || 0;
+                }).filter(function (value) { return value > 0; });
+                var parts = [t('subject_titles_count').replace('{count}', list.length >= SUBJECT_TITLES_LIMIT ? list.length + '+' : String(list.length))];
+                if (years.length) {
+                    var from = Math.min.apply(Math, years);
+                    var to = Math.max.apply(Math, years);
+                    parts.push(from === to ? String(from) : from + '–' + to);
+                }
+                if (ratings.length) {
+                    var average = ratings.reduce(function (sum, value) { return sum + value; }, 0) / ratings.length;
+                    parts.push(t('subject_average_rating').replace('{rating}', average.toFixed(1)));
+                }
+                return parts.join(' · ');
+            }
+
+            function setSubjectLine(parts) {
+                if (!genreHeader || !genreHeader.closest('body').length) return;
+                var text = parts.filter(Boolean).join(' · ');
+                genreHeader.find('.yani-genre-catalog-header__description').text(text).toggle(Boolean(text));
+            }
+
             function loadSubjectInformation(context) {
                 if (genreDescriptionRequested) return;
                 var request;
@@ -81,13 +116,24 @@
                         genreHeader.find('.yani-genre-catalog-header__orb').addClass('has-image').find('img').attr('src', image);
                     });
                 }
+                var originalName = '';
+                var facts = '';
+                var titlesParams = {limit: SUBJECT_TITLES_LIMIT};
+                titlesParams[context.kind === 'studio' ? 'studio_ids' : 'director_ids'] = context.id;
+                if (context.id !== undefined && context.id !== null) {
+                    LampaYaniApi.catalog(titlesParams, {cacheFirst: true, staleFallback: true, cacheTtl: 24 * 60 * 60 * 1000}).then(function (payload) {
+                        facts = subjectFacts(LampaYaniApi.normalize(payload));
+                        setSubjectLine([facts, originalName]);
+                    }).catch(function () {});
+                }
                 request.then(function (payload) {
                     var detailed = payload && payload.response ? payload.response : payload;
                     if (!detailed || !genreHeader || !genreHeader.closest('body').length) return;
                     var title = String(detailed.title || context.title || '').trim();
                     var secondary = String(detailed.title_jp || detailed.japanese_title || '').trim();
                     if (title) genreHeader.find('.yani-genre-catalog-header__title').text(title);
-                    if (secondary) genreHeader.find('.yani-genre-catalog-header__description').text(t('original_name') + ': ' + secondary);
+                    if (secondary) originalName = t('original_name') + ': ' + secondary;
+                    setSubjectLine([facts, originalName]);
                 }).catch(function () {});
             }
 

@@ -10,6 +10,20 @@
     var maxActive = 2;
     var requestTimeout = 8000;
     var subjectCache = {};
+    // A service that stopped answering (Jikan did, in December 2026) is
+    // skipped for a while: every request to it held one of the two slots for
+    // the whole timeout, and a studio logo queued behind them for minutes.
+    var hostDownFor = 10 * 60 * 1000;
+    var hostDownUntil = {};
+
+    function hostOf(url) {
+        var match = /^https?:\/\/([^/]+)/i.exec(String(url || ''));
+        return match ? match[1].toLowerCase() : '';
+    }
+
+    function hostDown(host) {
+        return Boolean(host) && Number(hostDownUntil[host] || 0) > Date.now();
+    }
 
     function remember(key, value) {
         if (Object.prototype.hasOwnProperty.call(cache, key)) {
@@ -42,7 +56,10 @@
     }
 
     function requestJson(source) {
+        var host = hostOf(source.url);
+        if (hostDown(host)) return Promise.reject(new Error('poster source unavailable: ' + host));
         return enqueue(function () {
+            if (hostDown(host)) return Promise.reject(new Error('poster source unavailable: ' + host));
             var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
             var options = source.graphql
                 ? {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({query: source.graphql, variables: source.variables || {}})}
@@ -63,6 +80,9 @@
                 return response.json();
             }).catch(function (error) {
                 clearTimeout(timer);
+                // No answer at all (timeout, refused connection) marks the
+                // service down; an HTTP error such as 404 is a normal reply.
+                if (host && !/poster source \d+/.test(String(error && error.message))) hostDownUntil[host] = Date.now() + hostDownFor;
                 throw error;
             });
         });

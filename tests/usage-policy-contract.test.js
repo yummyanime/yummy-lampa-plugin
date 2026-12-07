@@ -1,7 +1,8 @@
 const assert = require('assert');
 const fs = require('fs');
 
-const ui = fs.readFileSync('src/ui.js', 'utf8');
+// The policy lives in its own module; ui.js only registers it.
+const ui = fs.readFileSync('src/ui.js', 'utf8') + '\n' + fs.readFileSync('src/screens/ui-policy.js', 'utf8');
 const settingsSource = fs.readFileSync('src/ui/ui-settings.js', 'utf8');
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 

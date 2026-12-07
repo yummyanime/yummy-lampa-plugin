@@ -1,7 +1,8 @@
 const assert = require('assert');
 const fs = require('fs');
 
-const ui = fs.readFileSync('src/ui.js', 'utf8');
+// The select/input helpers live in ui-dialogs.js; ui.js wires them.
+const ui = fs.readFileSync('src/ui.js', 'utf8') + '\n' + fs.readFileSync('src/ui/ui-dialogs.js', 'utf8');
 const trailers = fs.readFileSync('src/playback/ui-trailers.js', 'utf8');
 const detail = fs.readFileSync('src/screens/ui-detail.js', 'utf8');
 const menu = fs.readFileSync('src/playback/ui-playback-menu.js', 'utf8');

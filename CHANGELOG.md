@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.4] - 2026-12-08
+
+### Changed
+
+- Studio and director pages show how many titles they have, the years and the average rating instead of repeating the name
+
+### Fixed
+
+- Studio logos and director photos no longer wait for minutes when a picture service stops answering
+
 ## [0.64.3] - 2026-12-08
 
 ### Changed

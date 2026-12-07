@@ -256,7 +256,6 @@
     var currentControllerName = externalPlayer.currentControllerName;
     var showExternalPlaybackOptions = externalPlayer.showExternalPlaybackOptions;
 
-    var usagePolicyVisible = false;
     var tileNavigationKey = '';
     var tileNavigationAt = 0;
 
@@ -275,106 +274,14 @@
         }
     }
 
-    function transientNavigationSnapshot() {
-        if (window.LampaYaniNavigation && LampaYaniNavigation.captureSnapshot) {
-            var shared = LampaYaniNavigation.captureSnapshot();
-            shared.controller = currentControllerName() || 'content';
-            return shared;
-        }
-        var element = document.querySelector('.yani-home .selector.focus, .yani-detail .selector.focus, .yani-account .selector.focus, .yani-schedule .selector.focus') ||
-            document.querySelector('.selector.focus') ||
-            document.querySelector('.yani-home .selector, .yani-detail .selector, .yani-account .selector, .yani-schedule .selector') ||
-            document.querySelector('.selector');
-        var collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
-        return {
-            controller: currentControllerName() || 'content',
-            element: element || null,
-            collection: collection && collection.length ? collection : null
-        };
-    }
-
-    function restoreTransientInteraction(snapshot) {
-        snapshot = snapshot || transientNavigationSnapshot();
-        setTimeout(function () {
-            try {
-                if (window.LampaYaniNavigation && LampaYaniNavigation.restoreSnapshot) {
-                    LampaYaniNavigation.restoreSnapshot(snapshot);
-                    return;
-                }
-                var controller = snapshot.controller && snapshot.controller !== 'select' && snapshot.controller !== 'input'
-                    ? snapshot.controller
-                    : 'content';
-                var element = snapshot.element;
-                if (!element || !document.documentElement.contains(element)) {
-                    element = document.querySelector('.yani-home .selector') ||
-                        document.querySelector('.yani-detail .selector') ||
-                        document.querySelector('.yani-account .selector') ||
-                        document.querySelector('.yani-schedule .selector') ||
-                        document.querySelector('.selector');
-                }
-                var collection = snapshot.collection;
-                if (!collection || !collection.length || !document.documentElement.contains(collection[0])) {
-                    collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
-                }
-                if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
-                if (collection && collection.length && Lampa.Controller && Lampa.Controller.collectionSet) {
-                    Lampa.Controller.collectionSet(collection);
-                }
-                if (element && Lampa.Controller && Lampa.Controller.collectionFocus) {
-                    // Select leaves Navigator on hidden selectbox items; re-register
-                    // the page target so D-pad focus is visible without an extra key.
-                    if (window.Navigator && Navigator.add) Navigator.add(element);
-                    Lampa.Controller.collectionFocus(element, collection && collection.length ? collection : undefined);
-                }
-            } catch (error) {
-                console.warn('[YummyAnime] Could not restore transient navigation', error);
-            }
-        }, 0);
-    }
-
-    function showYummySelect(params, snapshot) {
-        if (!Lampa.Select || !Lampa.Select.show) return false;
-        snapshot = snapshot || transientNavigationSnapshot();
-        params = Object.assign({}, params || {});
-        // Playback chains disable this and restore themselves after the last window.
-        var restoreOnClose = params.yaniRestore !== false;
-        delete params.yaniRestore;
-        var originalBack = params.onBack;
-        var originalSelect = params.onSelect;
-        var restored = false;
-
-        function restoreAfterClose() {
-            if (!restoreOnClose || restored) return;
-            restored = true;
-            restoreTransientInteraction(snapshot);
-        }
-
-        params.onBack = function () {
-            // A nested Select may deliberately rebuild its parent list.
-            // Only the root window should restore the underlying Activity.
-            if (originalBack) {
-                restored = true;
-                return originalBack();
-            }
-            restoreAfterClose();
-        };
-        // Lampa Select.hide() after a choice does not call onBack, so Controller
-        // would stay on 'select' until the next remote key. Restore when the box
-        // actually closes and is not immediately replaced by another Select.
-        params.onSelect = function (item) {
-            var result = originalSelect ? originalSelect.apply(this, arguments) : undefined;
-            if (!params.nohide) {
-                setTimeout(function () {
-                    if (restored) return;
-                    if (Lampa.Select && typeof Lampa.Select.opened === 'function' && Lampa.Select.opened()) return;
-                    restoreAfterClose();
-                }, 0);
-            }
-            return result;
-        };
-        Lampa.Select.show(params);
-        return true;
-    }
+    var dialogs = LampaYaniDialogs.create({
+        t: t,
+        currentControllerName: function () { return currentControllerName(); }
+    });
+    var transientNavigationSnapshot = dialogs.snapshot;
+    var restoreTransientInteraction = dialogs.restore;
+    var showYummySelect = dialogs.select;
+    var showYummyInput = dialogs.input;
 
     var trailerUi = LampaYaniTrailers.create({
         t: t,
@@ -582,141 +489,16 @@
     });
     var Home = homeScreen.Component;
 
-    // The usage policy in sections: what the extension is, which data it
-    // keeps and where it sends it, and where YummyAnime's own privacy policy
-    // lives. Section headings are focusable so a remote can step through a
-    // text taller than the screen.
-    function usagePolicySections() {
-        return [
-            {title: t('usage_policy_about_title'), paragraphs: [t('usage_policy_as_is'), t('usage_policy_information')]},
-            {title: t('usage_policy_data_title'), paragraphs: [t('usage_policy_data_account'), t('usage_policy_data_progress')]},
-            {title: t('usage_policy_services_title'), paragraphs: [t('usage_policy_services')]},
-            {title: t('usage_policy_age_title'), paragraphs: [t('usage_policy_age')]},
-            {title: t('usage_policy_delete_title'), paragraphs: [t('usage_policy_delete')]},
-            {title: t('usage_policy_responsibility_title'), paragraphs: [t('usage_policy_legal'), t('usage_policy_responsibility')]},
-            {title: t('usage_policy_privacy_title'), paragraphs: [t('usage_policy_privacy')]}
-        ];
-    }
-
-    function renderUsagePolicySections(content) {
-        usagePolicySections().forEach(function (section) {
-            content.append($('<div class="yani-policy__section selector"></div>').text(section.title));
-            section.paragraphs.forEach(function (paragraph) {
-                content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
-            });
-        });
-    }
-
-    function UsagePolicy(object) {
-        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
-        scroll.minus();
-        var html = $('<div class="yani-policy"></div>');
-        var title;
-        var accept;
-
-        this.create = function () {
-            var self = this;
-            var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
-            title = $('<div class="yani-policy__title selector"></div>').text(t('usage_policy_title'));
-            var content = $('<div class="yani-policy__content"></div>');
-            renderUsagePolicySections(content);
-            accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
-            accept.on('hover:enter click.yaniPolicyAccept', function (event) {
-                if (event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                closeUsagePolicy();
-            });
-            html.append(mark, title, content, accept);
-            html.on('hover:focus', function (event) {
-                var target = $(event.target).closest('.selector');
-                html.find('.focus').removeClass('focus');
-                target.addClass('focus');
-                scroll.update(target, true);
-            });
-            scroll.append(html);
-            self.activity.loader(false);
-        };
-
-        this.start = function () {
-            Lampa.Controller.add('content', {
-                toggle: function () { Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(title, scroll.render()); },
-                left: function () { Lampa.Controller.toggle('menu'); },
-                right: function () {},
-                up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
-                down: function () { movePageDown(scroll); },
-                enter: function () {
-                    if (accept && accept.trigger) accept.trigger('hover:enter');
-                },
-                back: function () { closeUsagePolicy(); }
-            });
-            Lampa.Controller.toggle('content');
-        };
-
-        this.render = function (js) { return js ? scroll.render(true) : scroll.render(); };
-        this.destroy = function () { usagePolicyVisible = false; scroll.destroy(); html.remove(); };
-    }
-
-    var usagePolicyLayer = null;
-    var usagePolicyController = '';
-
-    function closeUsagePolicy() {
-        usagePolicyVisible = false;
-        if (usagePolicyLayer) {
-            usagePolicyLayer.remove();
-            usagePolicyLayer = null;
-        }
-        var controller = usagePolicyController || 'settings';
-        usagePolicyController = '';
-        if (window.Lampa && Lampa.Controller && Lampa.Controller.toggle) {
-            try { Lampa.Controller.toggle(controller); } catch (ignore) {}
-        }
-    }
+    var usagePolicy = LampaYaniPolicy.create({
+        t: t,
+        icon: yummyAnimeIcon,
+        moveDown: movePageDown,
+        currentControllerName: function () { return currentControllerName(); }
+    });
+    var UsagePolicy = usagePolicy.Component;
 
     function showUsagePolicy() {
-        if (usagePolicyVisible) return;
-        usagePolicyVisible = true;
-        usagePolicyController = document.querySelector('.settings') ? 'settings' : (currentControllerName() || 'settings');
-        var layer = $('<div class="yani-policy-layer"></div>');
-        var dialog = $('<div class="yani-policy"></div>');
-        var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
-        var title = $('<div class="yani-policy__title"></div>').text(t('usage_policy_title'));
-        var content = $('<div class="yani-policy__content"></div>');
-        renderUsagePolicySections(content);
-        var accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
-        accept.on('hover:enter click.yaniPolicyAccept', function (event) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            closeUsagePolicy();
-        });
-        dialog.append(mark, title, content, accept);
-        layer.append(dialog);
-        layer.on('hover:focus', function (event) {
-            var target = $(event.target).closest('.selector');
-            layer.find('.focus').removeClass('focus');
-            target.addClass('focus');
-            // The dialog scrolls; keep the focused section in view.
-            if (target[0] && target[0].scrollIntoView) target[0].scrollIntoView({block: 'nearest'});
-        });
-        $('body').append(layer);
-        usagePolicyLayer = layer;
-        Lampa.Controller.add('yani_policy', {
-            toggle: function () {
-                Lampa.Controller.collectionSet(layer);
-                // Reading starts at the top; Close is the last stop.
-                Lampa.Controller.collectionFocus(layer.find('.yani-policy__section').first()[0] || accept, layer);
-            },
-            left: function () {},
-            right: function () {},
-            up: function () { if (window.Navigator && Navigator.canmove('up')) Navigator.move('up'); },
-            down: function () { if (window.Navigator && Navigator.canmove('down')) Navigator.move('down'); },
-            enter: function () { accept.trigger('hover:enter'); },
-            back: function () { closeUsagePolicy(); }
-        });
-        Lampa.Controller.toggle('yani_policy');
+        return usagePolicy.show();
     }
 
     function lampaIcon() {
@@ -2218,50 +2000,6 @@
         setPageOpen: settingsSection.setPageOpen
     });
     var SettingsPageComponent = settingsPage.Component;
-
-    var inputActive = false;
-    function showYummyInput(params, callback) {
-        if (!Lampa.Input) {
-            Lampa.Noty.show(t('input_unavailable'));
-            return;
-        }
-        // Prevent double-showing input on some devices
-        if (inputActive) return;
-        var controller = currentControllerName();
-        if (controller === 'input' || controller === 'keyboard') return;
-
-        inputActive = true;
-        var navigation = transientNavigationSnapshot();
-        var inputParams = Object.assign({}, params || {});
-        var originalBack = inputParams.onBack;
-        var complete = function (value) {
-            inputActive = false;
-            var result = callback(value);
-            setTimeout(function () {
-                var ctrl = currentControllerName();
-                if (!ctrl || ctrl === 'input' || ctrl === 'settings_component') {
-                    restoreTransientInteraction(navigation);
-                }
-            }, 0);
-            return result;
-        };
-        inputParams.onBack = function () {
-            inputActive = false;
-            if (originalBack) originalBack();
-            restoreTransientInteraction(navigation);
-        };
-        // Prefer Input.edit — documented standard API in recent Lampa versions.
-        // Input.show exists on some builds but can render duplicate UI components.
-        if (typeof Lampa.Input.edit === 'function') {
-            return Lampa.Input.edit(inputParams, complete);
-        }
-        if (typeof Lampa.Input.show === 'function') {
-            inputParams.onEnter = complete;
-            return Lampa.Input.show(inputParams);
-        }
-        inputActive = false;
-        Lampa.Noty.show(t('input_unavailable'));
-    }
 
     var comments = LampaYaniComments.create({
         t: t,

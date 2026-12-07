@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.3',
-        build: {hash: 'b02f30c82c', date: '2026-12-08', type: 'test'},
+        version: '0.64.4',
+        build: {hash: '2bb3fbc61f', date: '2026-12-08', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -1285,8 +1285,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.ru.creators = 'Режиссёры';
     messages.ru.studio = 'Студия';
     messages.ru.creator = 'Режиссёр';
-    messages.ru.studio_catalog_description = 'Аниме студии «{name}»';
-    messages.ru.creator_catalog_description = 'Аниме режиссёра «{name}»';
+    messages.ru.subject_titles_count = 'Тайтлов: {count}';
+    messages.ru.subject_average_rating = 'средняя оценка {rating}';
     messages.ru.original_name = 'Оригинальное имя';
     messages.ru.detail_type = 'Тип';
     messages.ru.detail_year = 'Год';
@@ -1303,8 +1303,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.creators = 'Directors';
     messages.en.studio = 'Studio';
     messages.en.creator = 'Director';
-    messages.en.studio_catalog_description = 'Anime by {name}';
-    messages.en.creator_catalog_description = 'Anime directed by {name}';
+    messages.en.subject_titles_count = 'Titles: {count}';
+    messages.en.subject_average_rating = 'average rating {rating}';
     messages.en.original_name = 'Original name';
     messages.en.detail_type = 'Media type';
     messages.en.detail_year = 'Year';
@@ -1332,8 +1332,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.open_lampa_search_long = 'Відкрити картку в Lampa';
     messages.uk.order_total = 'Усього: {count}';
     messages.uk.order_hide_extras = 'Сховати OVA та спешли';
-    messages.uk.studio_catalog_description = 'Аніме студії «{name}»';
-    messages.uk.creator_catalog_description = 'Аніме режисера «{name}»';
+    messages.uk.subject_titles_count = 'Тайтлів: {count}';
+    messages.uk.subject_average_rating = 'середня оцінка {rating}';
     messages.uk.original_name = 'Оригінальне ім’я';
 
     messages.ru.sync_queue = 'Очередь синхронизации';
@@ -7787,6 +7787,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var maxActive = 2;
     var requestTimeout = 8000;
     var subjectCache = {};
+    // A service that stopped answering (Jikan did, in December 2026) is
+    // skipped for a while: every request to it held one of the two slots for
+    // the whole timeout, and a studio logo queued behind them for minutes.
+    var hostDownFor = 10 * 60 * 1000;
+    var hostDownUntil = {};
+
+    function hostOf(url) {
+        var match = /^https?:\/\/([^/]+)/i.exec(String(url || ''));
+        return match ? match[1].toLowerCase() : '';
+    }
+
+    function hostDown(host) {
+        return Boolean(host) && Number(hostDownUntil[host] || 0) > Date.now();
+    }
 
     function remember(key, value) {
         if (Object.prototype.hasOwnProperty.call(cache, key)) {
@@ -7819,7 +7833,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     }
 
     function requestJson(source) {
+        var host = hostOf(source.url);
+        if (hostDown(host)) return Promise.reject(new Error('poster source unavailable: ' + host));
         return enqueue(function () {
+            if (hostDown(host)) return Promise.reject(new Error('poster source unavailable: ' + host));
             var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
             var options = source.graphql
                 ? {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({query: source.graphql, variables: source.variables || {}})}
@@ -7840,6 +7857,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return response.json();
             }).catch(function (error) {
                 clearTimeout(timer);
+                // No answer at all (timeout, refused connection) marks the
+                // service down; an HTTP error such as 404 is a normal reply.
+                if (host && !/poster source \d+/.test(String(error && error.message))) hostDownUntil[host] = Date.now() + hostDownFor;
                 throw error;
             });
         });
@@ -8434,6 +8454,173 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         noteNavigationActivity: noteNavigationActivity,
         queueAfterNavigationIdle: queueAfterNavigationIdle
     };
+}(window));
+
+(function (window) {
+    'use strict';
+
+    // Lampa's select list and text input, opened from the extension's screens:
+    // both remember where the focus was and give it back when they close.
+
+    function create(deps) {
+        var t = deps.t;
+        var currentControllerName = deps.currentControllerName;
+
+        function transientNavigationSnapshot() {
+            if (window.LampaYaniNavigation && LampaYaniNavigation.captureSnapshot) {
+                var shared = LampaYaniNavigation.captureSnapshot();
+                shared.controller = currentControllerName() || 'content';
+                return shared;
+            }
+            var element = document.querySelector('.yani-home .selector.focus, .yani-detail .selector.focus, .yani-account .selector.focus, .yani-schedule .selector.focus') ||
+                document.querySelector('.selector.focus') ||
+                document.querySelector('.yani-home .selector, .yani-detail .selector, .yani-account .selector, .yani-schedule .selector') ||
+                document.querySelector('.selector');
+            var collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
+            return {
+                controller: currentControllerName() || 'content',
+                element: element || null,
+                collection: collection && collection.length ? collection : null
+            };
+        }
+
+        function restoreTransientInteraction(snapshot) {
+            snapshot = snapshot || transientNavigationSnapshot();
+            setTimeout(function () {
+                try {
+                    if (window.LampaYaniNavigation && LampaYaniNavigation.restoreSnapshot) {
+                        LampaYaniNavigation.restoreSnapshot(snapshot);
+                        return;
+                    }
+                    var controller = snapshot.controller && snapshot.controller !== 'select' && snapshot.controller !== 'input'
+                        ? snapshot.controller
+                        : 'content';
+                    var element = snapshot.element;
+                    if (!element || !document.documentElement.contains(element)) {
+                        element = document.querySelector('.yani-home .selector') ||
+                            document.querySelector('.yani-detail .selector') ||
+                            document.querySelector('.yani-account .selector') ||
+                            document.querySelector('.yani-schedule .selector') ||
+                            document.querySelector('.selector');
+                    }
+                    var collection = snapshot.collection;
+                    if (!collection || !collection.length || !document.documentElement.contains(collection[0])) {
+                        collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
+                    }
+                    if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
+                    if (collection && collection.length && Lampa.Controller && Lampa.Controller.collectionSet) {
+                        Lampa.Controller.collectionSet(collection);
+                    }
+                    if (element && Lampa.Controller && Lampa.Controller.collectionFocus) {
+                        // Select leaves Navigator on hidden selectbox items; re-register
+                        // the page target so D-pad focus is visible without an extra key.
+                        if (window.Navigator && Navigator.add) Navigator.add(element);
+                        Lampa.Controller.collectionFocus(element, collection && collection.length ? collection : undefined);
+                    }
+                } catch (error) {
+                    console.warn('[YummyAnime] Could not restore transient navigation', error);
+                }
+            }, 0);
+        }
+
+        function showYummySelect(params, snapshot) {
+            if (!Lampa.Select || !Lampa.Select.show) return false;
+            snapshot = snapshot || transientNavigationSnapshot();
+            params = Object.assign({}, params || {});
+            // Playback chains disable this and restore themselves after the last window.
+            var restoreOnClose = params.yaniRestore !== false;
+            delete params.yaniRestore;
+            var originalBack = params.onBack;
+            var originalSelect = params.onSelect;
+            var restored = false;
+
+            function restoreAfterClose() {
+                if (!restoreOnClose || restored) return;
+                restored = true;
+                restoreTransientInteraction(snapshot);
+            }
+
+            params.onBack = function () {
+                // A nested Select may deliberately rebuild its parent list.
+                // Only the root window should restore the underlying Activity.
+                if (originalBack) {
+                    restored = true;
+                    return originalBack();
+                }
+                restoreAfterClose();
+            };
+            // Lampa Select.hide() after a choice does not call onBack, so Controller
+            // would stay on 'select' until the next remote key. Restore when the box
+            // actually closes and is not immediately replaced by another Select.
+            params.onSelect = function (item) {
+                var result = originalSelect ? originalSelect.apply(this, arguments) : undefined;
+                if (!params.nohide) {
+                    setTimeout(function () {
+                        if (restored) return;
+                        if (Lampa.Select && typeof Lampa.Select.opened === 'function' && Lampa.Select.opened()) return;
+                        restoreAfterClose();
+                    }, 0);
+                }
+                return result;
+            };
+            Lampa.Select.show(params);
+            return true;
+        }
+
+        var inputActive = false;
+        function showYummyInput(params, callback) {
+            if (!Lampa.Input) {
+                Lampa.Noty.show(t('input_unavailable'));
+                return;
+            }
+            // Prevent double-showing input on some devices
+            if (inputActive) return;
+            var controller = currentControllerName();
+            if (controller === 'input' || controller === 'keyboard') return;
+
+            inputActive = true;
+            var navigation = transientNavigationSnapshot();
+            var inputParams = Object.assign({}, params || {});
+            var originalBack = inputParams.onBack;
+            var complete = function (value) {
+                inputActive = false;
+                var result = callback(value);
+                setTimeout(function () {
+                    var ctrl = currentControllerName();
+                    if (!ctrl || ctrl === 'input' || ctrl === 'settings_component') {
+                        restoreTransientInteraction(navigation);
+                    }
+                }, 0);
+                return result;
+            };
+            inputParams.onBack = function () {
+                inputActive = false;
+                if (originalBack) originalBack();
+                restoreTransientInteraction(navigation);
+            };
+            // Prefer Input.edit — documented standard API in recent Lampa versions.
+            // Input.show exists on some builds but can render duplicate UI components.
+            if (typeof Lampa.Input.edit === 'function') {
+                return Lampa.Input.edit(inputParams, complete);
+            }
+            if (typeof Lampa.Input.show === 'function') {
+                inputParams.onEnter = complete;
+                return Lampa.Input.show(inputParams);
+            }
+            inputActive = false;
+            Lampa.Noty.show(t('input_unavailable'));
+        }
+
+        return {
+            snapshot: transientNavigationSnapshot,
+            restore: restoreTransientInteraction,
+            select: showYummySelect,
+            input: showYummyInput
+        };
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.Dialogs = window.LampaYaniDialogs = {create: create};
 }(window));
 
 (function (window) {
@@ -12016,6 +12203,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         function storage() { return window.Lampa && Lampa.Storage; }
 
+        function notify(key) {
+            if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t(key));
+        }
+
         function enabled() {
             var store = storage();
             if (!store || !store.get) return true;
@@ -12069,11 +12260,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     if (item.later || !api || !api.rate) return;
                     card.yani_user_rating = Number(item.value);
                     api.rate(card.yani_id, item.value).then(function () {
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('saved'));
+                        notify('saved');
                     }).catch(function (error) {
                         card.yani_user_rating = null;
                         console.warn('[YummyAnime] Rating after watching failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('save_error'));
+                        notify('save_error');
                     });
                 }
             });
@@ -12090,10 +12281,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     if (!item.subscribe || !api || !api.subscribeVideo) return;
                     api.subscribeVideo(video.video_id || video.id).then(function () {
                         video.subscribed = true;
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('after_watch_subscribed'));
+                        notify('after_watch_subscribed');
                     }).catch(function (error) {
                         console.warn('[YummyAnime] Subscription after watching failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('subscription_error'));
+                        notify('subscription_error');
                     });
                 }
             });
@@ -12125,10 +12316,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     if (!item.subscribe || !api || !api.subscribeVideo) return;
                     api.subscribeVideo(video.video_id || video.id).then(function () {
                         video.subscribed = true;
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('after_watch_subscribed'));
+                        notify('after_watch_subscribed');
                     }).catch(function (error) {
                         console.warn('[YummyAnime] Subscription after waiting choice failed', error);
-                        if (window.Lampa && Lampa.Noty) Lampa.Noty.show(t('subscription_error'));
+                        notify('subscription_error');
                     });
                 }
             });
@@ -12875,32 +13066,39 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             });
         }
 
+        function notify(key) {
+            if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t(key));
+        }
+
+        function loading(on) {
+            var spinner = window.Lampa && window.Lampa.Loading;
+            if (spinner && spinner[on ? 'start' : 'stop']) spinner[on ? 'start' : 'stop']();
+        }
+
         function syncPlaybackHistoryManually() {
             if (!window.LampaYaniAuth || !window.LampaYaniAuth.token()) {
-                if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('login_required'));
+                notify('login_required');
                 return;
             }
-            if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.start) window.Lampa.Loading.start();
+            loading(true);
             pullRemoteProgress(300).catch(function (error) {
                 console.warn('[YummyAnime] Remote history pull failed', error);
                 return {imported: 0};
             }).then(function (pulled) {
                 var videos = localHistoryWatches();
                 if (!videos.length) {
-                    if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
-                    if (window.Lampa && window.Lampa.Noty) {
-                        window.Lampa.Noty.show(pulled && pulled.imported ? t('sync_history_ok') : t('history_empty'));
-                    }
+                    loading(false);
+                    notify(pulled && pulled.imported ? 'sync_history_ok' : 'history_empty');
                     return;
                 }
                 return window.LampaYaniApi.syncVideoWatches(videos).then(function () {
-                    if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
-                    if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('sync_history_ok'));
+                    loading(false);
+                    notify('sync_history_ok');
                 });
             }).catch(function (error) {
-                if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
+                loading(false);
                 console.error('[YummyAnime] History sync failed', error);
-                if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('sync_history_error'));
+                notify('sync_history_error');
             });
         }
 
@@ -26119,6 +26317,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    // Titles read to describe a studio or director (the API allows 100 at once).
+    var SUBJECT_TITLES_LIMIT = 100;
+
     // The YummyAnime catalog screen: filters, sorting, top lists and paging.
 
     function create(deps) {
@@ -26163,8 +26364,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 var isSubject = Boolean(object.subject_context);
                 var title = isSubject ? String(context.title || context.name || '') : genreTitle(context);
                 if (!title) return;
+                // A studio or director starts without a line: the facts come
+                // from its titles a moment later (loadSubjectInformation).
                 var description = isSubject
-                    ? t(context.kind === 'studio' ? 'studio_catalog_description' : 'creator_catalog_description').replace('{name}', title)
+                    ? ''
                     : genreDescription(context) || t('genre_catalog_fallback').replace('{genre}', title);
                 genreHeader = $('<div class="yani-genre-catalog-header"></div>');
                 var orb = $('<span class="yani-genre-catalog-header__orb" aria-hidden="true"><img alt=""><b></b><i></i><i></i><i></i></span>');
@@ -26186,6 +26389,36 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 else loadGenreDescription(context);
             }
 
+            // "Titles: 93 · 1996–2026 · average rating 7.9", from one request
+            // for the subject's titles (the API keeps nothing else about a
+            // studio or director but the name).
+            function subjectFacts(items) {
+                var list = Array.isArray(items) ? items : [];
+                if (!list.length) return '';
+                var years = list.map(function (item) { return Number(item && item.year) || 0; }).filter(function (year) { return year > 1900; });
+                var ratings = list.map(function (item) {
+                    var rating = item && item.rating;
+                    return Number(rating && typeof rating === 'object' ? rating.average : rating) || 0;
+                }).filter(function (value) { return value > 0; });
+                var parts = [t('subject_titles_count').replace('{count}', list.length >= SUBJECT_TITLES_LIMIT ? list.length + '+' : String(list.length))];
+                if (years.length) {
+                    var from = Math.min.apply(Math, years);
+                    var to = Math.max.apply(Math, years);
+                    parts.push(from === to ? String(from) : from + '–' + to);
+                }
+                if (ratings.length) {
+                    var average = ratings.reduce(function (sum, value) { return sum + value; }, 0) / ratings.length;
+                    parts.push(t('subject_average_rating').replace('{rating}', average.toFixed(1)));
+                }
+                return parts.join(' · ');
+            }
+
+            function setSubjectLine(parts) {
+                if (!genreHeader || !genreHeader.closest('body').length) return;
+                var text = parts.filter(Boolean).join(' · ');
+                genreHeader.find('.yani-genre-catalog-header__description').text(text).toggle(Boolean(text));
+            }
+
             function loadSubjectInformation(context) {
                 if (genreDescriptionRequested) return;
                 var request;
@@ -26199,13 +26432,24 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         genreHeader.find('.yani-genre-catalog-header__orb').addClass('has-image').find('img').attr('src', image);
                     });
                 }
+                var originalName = '';
+                var facts = '';
+                var titlesParams = {limit: SUBJECT_TITLES_LIMIT};
+                titlesParams[context.kind === 'studio' ? 'studio_ids' : 'director_ids'] = context.id;
+                if (context.id !== undefined && context.id !== null) {
+                    LampaYaniApi.catalog(titlesParams, {cacheFirst: true, staleFallback: true, cacheTtl: 24 * 60 * 60 * 1000}).then(function (payload) {
+                        facts = subjectFacts(LampaYaniApi.normalize(payload));
+                        setSubjectLine([facts, originalName]);
+                    }).catch(function () {});
+                }
                 request.then(function (payload) {
                     var detailed = payload && payload.response ? payload.response : payload;
                     if (!detailed || !genreHeader || !genreHeader.closest('body').length) return;
                     var title = String(detailed.title || context.title || '').trim();
                     var secondary = String(detailed.title_jp || detailed.japanese_title || '').trim();
                     if (title) genreHeader.find('.yani-genre-catalog-header__title').text(title);
-                    if (secondary) genreHeader.find('.yani-genre-catalog-header__description').text(t('original_name') + ': ' + secondary);
+                    if (secondary) originalName = t('original_name') + ': ' + secondary;
+                    setSubjectLine([facts, originalName]);
                 }).catch(function () {});
             }
 
@@ -27226,6 +27470,167 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Comments = window.LampaYaniComments = {create: create};
+}(window));
+
+(function (window) {
+    'use strict';
+
+    // The usage policy: a page of its own (component yani_policy) and the same
+    // text as a dialog over the settings.
+
+    function create(deps) {
+        var t = deps.t;
+        var yummyAnimeIcon = deps.icon;
+        var movePageDown = deps.moveDown;
+        var currentControllerName = deps.currentControllerName;
+        var usagePolicyVisible = false;
+
+        // The usage policy in sections: what the extension is, which data it
+        // keeps and where it sends it, and where YummyAnime's own privacy policy
+        // lives. Section headings are focusable so a remote can step through a
+        // text taller than the screen.
+        function usagePolicySections() {
+            return [
+                {title: t('usage_policy_about_title'), paragraphs: [t('usage_policy_as_is'), t('usage_policy_information')]},
+                {title: t('usage_policy_data_title'), paragraphs: [t('usage_policy_data_account'), t('usage_policy_data_progress')]},
+                {title: t('usage_policy_services_title'), paragraphs: [t('usage_policy_services')]},
+                {title: t('usage_policy_age_title'), paragraphs: [t('usage_policy_age')]},
+                {title: t('usage_policy_delete_title'), paragraphs: [t('usage_policy_delete')]},
+                {title: t('usage_policy_responsibility_title'), paragraphs: [t('usage_policy_legal'), t('usage_policy_responsibility')]},
+                {title: t('usage_policy_privacy_title'), paragraphs: [t('usage_policy_privacy')]}
+            ];
+        }
+
+        function renderUsagePolicySections(content) {
+            usagePolicySections().forEach(function (section) {
+                content.append($('<div class="yani-policy__section selector"></div>').text(section.title));
+                section.paragraphs.forEach(function (paragraph) {
+                    content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
+                });
+            });
+        }
+
+        function UsagePolicy(object) {
+            var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
+            scroll.minus();
+            var html = $('<div class="yani-policy"></div>');
+            var title;
+            var accept;
+
+            this.create = function () {
+                var self = this;
+                var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
+                title = $('<div class="yani-policy__title selector"></div>').text(t('usage_policy_title'));
+                var content = $('<div class="yani-policy__content"></div>');
+                renderUsagePolicySections(content);
+                accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
+                accept.on('hover:enter click.yaniPolicyAccept', function (event) {
+                    if (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    closeUsagePolicy();
+                });
+                html.append(mark, title, content, accept);
+                html.on('hover:focus', function (event) {
+                    var target = $(event.target).closest('.selector');
+                    html.find('.focus').removeClass('focus');
+                    target.addClass('focus');
+                    scroll.update(target, true);
+                });
+                scroll.append(html);
+                self.activity.loader(false);
+            };
+
+            this.start = function () {
+                Lampa.Controller.add('content', {
+                    toggle: function () { Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(title, scroll.render()); },
+                    left: function () { Lampa.Controller.toggle('menu'); },
+                    right: function () {},
+                    up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
+                    down: function () { movePageDown(scroll); },
+                    enter: function () {
+                        if (accept && accept.trigger) accept.trigger('hover:enter');
+                    },
+                    back: function () { closeUsagePolicy(); }
+                });
+                Lampa.Controller.toggle('content');
+            };
+
+            this.render = function (js) { return js ? scroll.render(true) : scroll.render(); };
+            this.destroy = function () { usagePolicyVisible = false; scroll.destroy(); html.remove(); };
+        }
+
+        var usagePolicyLayer = null;
+        var usagePolicyController = '';
+
+        function closeUsagePolicy() {
+            usagePolicyVisible = false;
+            if (usagePolicyLayer) {
+                usagePolicyLayer.remove();
+                usagePolicyLayer = null;
+            }
+            var controller = usagePolicyController || 'settings';
+            usagePolicyController = '';
+            if (window.Lampa && Lampa.Controller && Lampa.Controller.toggle) {
+                try { Lampa.Controller.toggle(controller); } catch (ignore) {}
+            }
+        }
+
+        function showUsagePolicy() {
+            if (usagePolicyVisible) return;
+            usagePolicyVisible = true;
+            usagePolicyController = document.querySelector('.settings') ? 'settings' : (currentControllerName() || 'settings');
+            var layer = $('<div class="yani-policy-layer"></div>');
+            var dialog = $('<div class="yani-policy"></div>');
+            var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
+            var title = $('<div class="yani-policy__title"></div>').text(t('usage_policy_title'));
+            var content = $('<div class="yani-policy__content"></div>');
+            renderUsagePolicySections(content);
+            var accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
+            accept.on('hover:enter click.yaniPolicyAccept', function (event) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                closeUsagePolicy();
+            });
+            dialog.append(mark, title, content, accept);
+            layer.append(dialog);
+            layer.on('hover:focus', function (event) {
+                var target = $(event.target).closest('.selector');
+                layer.find('.focus').removeClass('focus');
+                target.addClass('focus');
+                // The dialog scrolls; keep the focused section in view.
+                if (target[0] && target[0].scrollIntoView) target[0].scrollIntoView({block: 'nearest'});
+            });
+            $('body').append(layer);
+            usagePolicyLayer = layer;
+            Lampa.Controller.add('yani_policy', {
+                toggle: function () {
+                    Lampa.Controller.collectionSet(layer);
+                    // Reading starts at the top; Close is the last stop.
+                    Lampa.Controller.collectionFocus(layer.find('.yani-policy__section').first()[0] || accept, layer);
+                },
+                left: function () {},
+                right: function () {},
+                up: function () { if (window.Navigator && Navigator.canmove('up')) Navigator.move('up'); },
+                down: function () { if (window.Navigator && Navigator.canmove('down')) Navigator.move('down'); },
+                enter: function () { accept.trigger('hover:enter'); },
+                back: function () { closeUsagePolicy(); }
+            });
+            Lampa.Controller.toggle('yani_policy');
+        }
+
+        return {
+            Component: UsagePolicy,
+            show: showUsagePolicy,
+            close: closeUsagePolicy
+        };
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.Policy = window.LampaYaniPolicy = {create: create};
 }(window));
 
 (function (window) {
@@ -28970,7 +29375,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var currentControllerName = externalPlayer.currentControllerName;
     var showExternalPlaybackOptions = externalPlayer.showExternalPlaybackOptions;
 
-    var usagePolicyVisible = false;
     var tileNavigationKey = '';
     var tileNavigationAt = 0;
 
@@ -28989,106 +29393,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
     }
 
-    function transientNavigationSnapshot() {
-        if (window.LampaYaniNavigation && LampaYaniNavigation.captureSnapshot) {
-            var shared = LampaYaniNavigation.captureSnapshot();
-            shared.controller = currentControllerName() || 'content';
-            return shared;
-        }
-        var element = document.querySelector('.yani-home .selector.focus, .yani-detail .selector.focus, .yani-account .selector.focus, .yani-schedule .selector.focus') ||
-            document.querySelector('.selector.focus') ||
-            document.querySelector('.yani-home .selector, .yani-detail .selector, .yani-account .selector, .yani-schedule .selector') ||
-            document.querySelector('.selector');
-        var collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
-        return {
-            controller: currentControllerName() || 'content',
-            element: element || null,
-            collection: collection && collection.length ? collection : null
-        };
-    }
-
-    function restoreTransientInteraction(snapshot) {
-        snapshot = snapshot || transientNavigationSnapshot();
-        setTimeout(function () {
-            try {
-                if (window.LampaYaniNavigation && LampaYaniNavigation.restoreSnapshot) {
-                    LampaYaniNavigation.restoreSnapshot(snapshot);
-                    return;
-                }
-                var controller = snapshot.controller && snapshot.controller !== 'select' && snapshot.controller !== 'input'
-                    ? snapshot.controller
-                    : 'content';
-                var element = snapshot.element;
-                if (!element || !document.documentElement.contains(element)) {
-                    element = document.querySelector('.yani-home .selector') ||
-                        document.querySelector('.yani-detail .selector') ||
-                        document.querySelector('.yani-account .selector') ||
-                        document.querySelector('.yani-schedule .selector') ||
-                        document.querySelector('.selector');
-                }
-                var collection = snapshot.collection;
-                if (!collection || !collection.length || !document.documentElement.contains(collection[0])) {
-                    collection = element ? $(element).closest('.scroll, .yani-detail, .yani-home, .yani-account, .yani-schedule') : null;
-                }
-                if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
-                if (collection && collection.length && Lampa.Controller && Lampa.Controller.collectionSet) {
-                    Lampa.Controller.collectionSet(collection);
-                }
-                if (element && Lampa.Controller && Lampa.Controller.collectionFocus) {
-                    // Select leaves Navigator on hidden selectbox items; re-register
-                    // the page target so D-pad focus is visible without an extra key.
-                    if (window.Navigator && Navigator.add) Navigator.add(element);
-                    Lampa.Controller.collectionFocus(element, collection && collection.length ? collection : undefined);
-                }
-            } catch (error) {
-                console.warn('[YummyAnime] Could not restore transient navigation', error);
-            }
-        }, 0);
-    }
-
-    function showYummySelect(params, snapshot) {
-        if (!Lampa.Select || !Lampa.Select.show) return false;
-        snapshot = snapshot || transientNavigationSnapshot();
-        params = Object.assign({}, params || {});
-        // Playback chains disable this and restore themselves after the last window.
-        var restoreOnClose = params.yaniRestore !== false;
-        delete params.yaniRestore;
-        var originalBack = params.onBack;
-        var originalSelect = params.onSelect;
-        var restored = false;
-
-        function restoreAfterClose() {
-            if (!restoreOnClose || restored) return;
-            restored = true;
-            restoreTransientInteraction(snapshot);
-        }
-
-        params.onBack = function () {
-            // A nested Select may deliberately rebuild its parent list.
-            // Only the root window should restore the underlying Activity.
-            if (originalBack) {
-                restored = true;
-                return originalBack();
-            }
-            restoreAfterClose();
-        };
-        // Lampa Select.hide() after a choice does not call onBack, so Controller
-        // would stay on 'select' until the next remote key. Restore when the box
-        // actually closes and is not immediately replaced by another Select.
-        params.onSelect = function (item) {
-            var result = originalSelect ? originalSelect.apply(this, arguments) : undefined;
-            if (!params.nohide) {
-                setTimeout(function () {
-                    if (restored) return;
-                    if (Lampa.Select && typeof Lampa.Select.opened === 'function' && Lampa.Select.opened()) return;
-                    restoreAfterClose();
-                }, 0);
-            }
-            return result;
-        };
-        Lampa.Select.show(params);
-        return true;
-    }
+    var dialogs = LampaYaniDialogs.create({
+        t: t,
+        currentControllerName: function () { return currentControllerName(); }
+    });
+    var transientNavigationSnapshot = dialogs.snapshot;
+    var restoreTransientInteraction = dialogs.restore;
+    var showYummySelect = dialogs.select;
+    var showYummyInput = dialogs.input;
 
     var trailerUi = LampaYaniTrailers.create({
         t: t,
@@ -29296,141 +29608,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     });
     var Home = homeScreen.Component;
 
-    // The usage policy in sections: what the extension is, which data it
-    // keeps and where it sends it, and where YummyAnime's own privacy policy
-    // lives. Section headings are focusable so a remote can step through a
-    // text taller than the screen.
-    function usagePolicySections() {
-        return [
-            {title: t('usage_policy_about_title'), paragraphs: [t('usage_policy_as_is'), t('usage_policy_information')]},
-            {title: t('usage_policy_data_title'), paragraphs: [t('usage_policy_data_account'), t('usage_policy_data_progress')]},
-            {title: t('usage_policy_services_title'), paragraphs: [t('usage_policy_services')]},
-            {title: t('usage_policy_age_title'), paragraphs: [t('usage_policy_age')]},
-            {title: t('usage_policy_delete_title'), paragraphs: [t('usage_policy_delete')]},
-            {title: t('usage_policy_responsibility_title'), paragraphs: [t('usage_policy_legal'), t('usage_policy_responsibility')]},
-            {title: t('usage_policy_privacy_title'), paragraphs: [t('usage_policy_privacy')]}
-        ];
-    }
-
-    function renderUsagePolicySections(content) {
-        usagePolicySections().forEach(function (section) {
-            content.append($('<div class="yani-policy__section selector"></div>').text(section.title));
-            section.paragraphs.forEach(function (paragraph) {
-                content.append($('<div class="yani-policy__paragraph"></div>').text(paragraph));
-            });
-        });
-    }
-
-    function UsagePolicy(object) {
-        var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
-        scroll.minus();
-        var html = $('<div class="yani-policy"></div>');
-        var title;
-        var accept;
-
-        this.create = function () {
-            var self = this;
-            var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
-            title = $('<div class="yani-policy__title selector"></div>').text(t('usage_policy_title'));
-            var content = $('<div class="yani-policy__content"></div>');
-            renderUsagePolicySections(content);
-            accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
-            accept.on('hover:enter click.yaniPolicyAccept', function (event) {
-                if (event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                closeUsagePolicy();
-            });
-            html.append(mark, title, content, accept);
-            html.on('hover:focus', function (event) {
-                var target = $(event.target).closest('.selector');
-                html.find('.focus').removeClass('focus');
-                target.addClass('focus');
-                scroll.update(target, true);
-            });
-            scroll.append(html);
-            self.activity.loader(false);
-        };
-
-        this.start = function () {
-            Lampa.Controller.add('content', {
-                toggle: function () { Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(title, scroll.render()); },
-                left: function () { Lampa.Controller.toggle('menu'); },
-                right: function () {},
-                up: function () { if (Navigator.canmove('up')) Navigator.move('up'); else Lampa.Controller.toggle('head'); },
-                down: function () { movePageDown(scroll); },
-                enter: function () {
-                    if (accept && accept.trigger) accept.trigger('hover:enter');
-                },
-                back: function () { closeUsagePolicy(); }
-            });
-            Lampa.Controller.toggle('content');
-        };
-
-        this.render = function (js) { return js ? scroll.render(true) : scroll.render(); };
-        this.destroy = function () { usagePolicyVisible = false; scroll.destroy(); html.remove(); };
-    }
-
-    var usagePolicyLayer = null;
-    var usagePolicyController = '';
-
-    function closeUsagePolicy() {
-        usagePolicyVisible = false;
-        if (usagePolicyLayer) {
-            usagePolicyLayer.remove();
-            usagePolicyLayer = null;
-        }
-        var controller = usagePolicyController || 'settings';
-        usagePolicyController = '';
-        if (window.Lampa && Lampa.Controller && Lampa.Controller.toggle) {
-            try { Lampa.Controller.toggle(controller); } catch (ignore) {}
-        }
-    }
+    var usagePolicy = LampaYaniPolicy.create({
+        t: t,
+        icon: yummyAnimeIcon,
+        moveDown: movePageDown,
+        currentControllerName: function () { return currentControllerName(); }
+    });
+    var UsagePolicy = usagePolicy.Component;
 
     function showUsagePolicy() {
-        if (usagePolicyVisible) return;
-        usagePolicyVisible = true;
-        usagePolicyController = document.querySelector('.settings') ? 'settings' : (currentControllerName() || 'settings');
-        var layer = $('<div class="yani-policy-layer"></div>');
-        var dialog = $('<div class="yani-policy"></div>');
-        var mark = $('<div class="yani-policy__mark" aria-hidden="true"></div>').html(yummyAnimeIcon());
-        var title = $('<div class="yani-policy__title"></div>').text(t('usage_policy_title'));
-        var content = $('<div class="yani-policy__content"></div>');
-        renderUsagePolicySections(content);
-        var accept = $('<div class="yani-policy__accept selector"></div>').text(t('usage_policy_accept'));
-        accept.on('hover:enter click.yaniPolicyAccept', function (event) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            closeUsagePolicy();
-        });
-        dialog.append(mark, title, content, accept);
-        layer.append(dialog);
-        layer.on('hover:focus', function (event) {
-            var target = $(event.target).closest('.selector');
-            layer.find('.focus').removeClass('focus');
-            target.addClass('focus');
-            // The dialog scrolls; keep the focused section in view.
-            if (target[0] && target[0].scrollIntoView) target[0].scrollIntoView({block: 'nearest'});
-        });
-        $('body').append(layer);
-        usagePolicyLayer = layer;
-        Lampa.Controller.add('yani_policy', {
-            toggle: function () {
-                Lampa.Controller.collectionSet(layer);
-                // Reading starts at the top; Close is the last stop.
-                Lampa.Controller.collectionFocus(layer.find('.yani-policy__section').first()[0] || accept, layer);
-            },
-            left: function () {},
-            right: function () {},
-            up: function () { if (window.Navigator && Navigator.canmove('up')) Navigator.move('up'); },
-            down: function () { if (window.Navigator && Navigator.canmove('down')) Navigator.move('down'); },
-            enter: function () { accept.trigger('hover:enter'); },
-            back: function () { closeUsagePolicy(); }
-        });
-        Lampa.Controller.toggle('yani_policy');
+        return usagePolicy.show();
     }
 
     function lampaIcon() {
@@ -30932,50 +31119,6 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         setPageOpen: settingsSection.setPageOpen
     });
     var SettingsPageComponent = settingsPage.Component;
-
-    var inputActive = false;
-    function showYummyInput(params, callback) {
-        if (!Lampa.Input) {
-            Lampa.Noty.show(t('input_unavailable'));
-            return;
-        }
-        // Prevent double-showing input on some devices
-        if (inputActive) return;
-        var controller = currentControllerName();
-        if (controller === 'input' || controller === 'keyboard') return;
-
-        inputActive = true;
-        var navigation = transientNavigationSnapshot();
-        var inputParams = Object.assign({}, params || {});
-        var originalBack = inputParams.onBack;
-        var complete = function (value) {
-            inputActive = false;
-            var result = callback(value);
-            setTimeout(function () {
-                var ctrl = currentControllerName();
-                if (!ctrl || ctrl === 'input' || ctrl === 'settings_component') {
-                    restoreTransientInteraction(navigation);
-                }
-            }, 0);
-            return result;
-        };
-        inputParams.onBack = function () {
-            inputActive = false;
-            if (originalBack) originalBack();
-            restoreTransientInteraction(navigation);
-        };
-        // Prefer Input.edit — documented standard API in recent Lampa versions.
-        // Input.show exists on some builds but can render duplicate UI components.
-        if (typeof Lampa.Input.edit === 'function') {
-            return Lampa.Input.edit(inputParams, complete);
-        }
-        if (typeof Lampa.Input.show === 'function') {
-            inputParams.onEnter = complete;
-            return Lampa.Input.show(inputParams);
-        }
-        inputActive = false;
-        Lampa.Noty.show(t('input_unavailable'));
-    }
 
     var comments = LampaYaniComments.create({
         t: t,

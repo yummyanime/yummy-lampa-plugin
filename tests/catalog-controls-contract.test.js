@@ -12,7 +12,7 @@ const genreDescriptions = fs.readFileSync('src/core/genre-descriptions.js', 'utf
 const build = fs.readFileSync('build.js', 'utf8');
 
 assert.match(ui, /Lampa\.Component\.add\('yani_catalog', Catalog\)/);
-assert.match(catalogScreen, /function Catalog\(object\)[\s\S]{0,8000}LampaYaniCatalogControls\.create/);
+assert.match(catalogScreen, /function Catalog\(object\)[\s\S]{0,11000}LampaYaniCatalogControls\.create/);
 assert.match(catalogScreen, /function installGenreHeader\(\)/);
 assert.match(uiSource, /genre_context: context/);
 assert.match(uiSource, /params: \{limit: 30, genres: genreId\}/);

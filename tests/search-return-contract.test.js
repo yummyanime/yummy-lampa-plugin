@@ -9,9 +9,10 @@ const search = ui.slice(start, end);
 const controllerStart = ui.indexOf('function getSearchController()');
 const controllerEnd = ui.indexOf('function registerSearchSource()', controllerStart);
 const controller = ui.slice(controllerStart, controllerEnd);
-const inputStart = ui.indexOf('function showYummyInput(');
-const inputEnd = ui.indexOf('var comments = LampaYaniComments.create(', inputStart);
-const input = ui.slice(inputStart, inputEnd);
+const dialogs = fs.readFileSync('src/ui/ui-dialogs.js', 'utf8');
+const inputStart = dialogs.indexOf('function showYummyInput(');
+const inputEnd = dialogs.indexOf('return {', inputStart);
+const input = dialogs.slice(inputStart, inputEnd);
 
 assert.ok(start >= 0 && end > start, 'openSearch must remain available');
 assert.match(search, /getSearchController\(\)\.open\(\)/);

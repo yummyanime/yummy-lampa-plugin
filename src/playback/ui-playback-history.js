@@ -679,32 +679,39 @@
             });
         }
 
+        function notify(key) {
+            if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t(key));
+        }
+
+        function loading(on) {
+            var spinner = window.Lampa && window.Lampa.Loading;
+            if (spinner && spinner[on ? 'start' : 'stop']) spinner[on ? 'start' : 'stop']();
+        }
+
         function syncPlaybackHistoryManually() {
             if (!window.LampaYaniAuth || !window.LampaYaniAuth.token()) {
-                if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('login_required'));
+                notify('login_required');
                 return;
             }
-            if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.start) window.Lampa.Loading.start();
+            loading(true);
             pullRemoteProgress(300).catch(function (error) {
                 console.warn('[YummyAnime] Remote history pull failed', error);
                 return {imported: 0};
             }).then(function (pulled) {
                 var videos = localHistoryWatches();
                 if (!videos.length) {
-                    if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
-                    if (window.Lampa && window.Lampa.Noty) {
-                        window.Lampa.Noty.show(pulled && pulled.imported ? t('sync_history_ok') : t('history_empty'));
-                    }
+                    loading(false);
+                    notify(pulled && pulled.imported ? 'sync_history_ok' : 'history_empty');
                     return;
                 }
                 return window.LampaYaniApi.syncVideoWatches(videos).then(function () {
-                    if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
-                    if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('sync_history_ok'));
+                    loading(false);
+                    notify('sync_history_ok');
                 });
             }).catch(function (error) {
-                if (window.Lampa && window.Lampa.Loading && window.Lampa.Loading.stop) window.Lampa.Loading.stop();
+                loading(false);
                 console.error('[YummyAnime] History sync failed', error);
-                if (window.Lampa && window.Lampa.Noty) window.Lampa.Noty.show(t('sync_history_error'));
+                notify('sync_history_error');
             });
         }
 
