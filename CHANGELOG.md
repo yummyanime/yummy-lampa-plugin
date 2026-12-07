@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.19] - 2026-12-07
+
+### Changed
+
+- the usage policy page follows the YummyAnime look (flat block, coral line under the title)
+
 ## [0.63.18] - 2026-12-07
 
 ### Changed

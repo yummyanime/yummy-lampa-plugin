@@ -878,10 +878,10 @@
     margin: 2.5em auto;
     padding: 2.2em 2.5em;
     box-sizing: border-box;
-    border: .08em solid rgba(255,255,255,.16);
-    border-radius: 1.2em;
-    background: linear-gradient(145deg, rgba(35,35,42,.96), rgba(18,18,23,.94));
-    box-shadow: 0 1.4em 4em rgba(0,0,0,.35);
+    border: 0;
+    border-radius: .6em;
+    background: #333;
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
     color: #f7f7fa;
 }
 
@@ -894,21 +894,21 @@
     margin-bottom: 1.2em;
     padding: .9em;
     box-sizing: border-box;
-    border-radius: 1.1em;
-    background: linear-gradient(135deg, #ff6871, #c74766);
-    color: #24242a;
+    border-radius: .5em;
+    background: #f66;
+    color: #fff;
 }
 
 .yani-policy__mark svg { width: 100%; height: 100%; fill: currentColor; }
-.yani-policy__title { width: fit-content; max-width: 100%; padding: .12em .25em; margin: 0 0 .75em -.25em; border-radius: .25em; font-size: 2.25em; font-weight: 700; }
-.yani-policy__title.focus { box-shadow: 0 0 0 .1em rgba(255,104,113,.9); background: rgba(255,104,113,.16); }
+.yani-policy__title { width: 100%; max-width: 100%; padding: 0 0 .25em; margin: 0 0 .75em; border-bottom: .28em solid #f66; border-radius: 0; font-size: 2.05em; font-weight: 700; line-height: 1.15; }
+.yani-policy__title.focus { outline: .12em solid #ef6470; outline-offset: .1em; background: transparent; }
 .yani-policy__content { color: rgba(255,255,255,.82); font-size: 1.12em; line-height: 1.55; }
 .yani-policy__paragraph + .yani-policy__paragraph { margin-top: .8em; }
 .yani-policy__section { width: fit-content; max-width: 100%; margin: 1.3em 0 .5em -.25em; padding: .1em .25em; border-radius: .25em; color: #fff; font-size: 1.12em; font-weight: 700; }
 .yani-policy__section:first-child { margin-top: 0; }
-.yani-policy__section.focus { box-shadow: 0 0 0 .1em rgba(255,104,113,.9); background: rgba(255,104,113,.16); }
-.yani-policy__accept { width: fit-content; margin-top: 1.6em; padding: .78em 1.35em; border-radius: .55em; background: #ef6470; color: #fff; font-weight: 600; }
-.yani-policy__accept.focus { background: #fff; color: #17171b; box-shadow: 0 0 0 .16em #ef6470; transform: scale(1.035); }
+.yani-policy__section.focus { outline: .12em solid #ef6470; outline-offset: .06em; background: transparent; }
+.yani-policy__accept { width: fit-content; margin-top: 1.6em; padding: .78em 1.35em; border: .09em solid transparent; border-radius: .5em; background: #f66; color: #fff; font-weight: 600; }
+.yani-policy__accept.focus { border-color: #fff; background: #fff; color: #17171b; outline: .16em solid #ef6470; outline-offset: .08em; transform: scale(1.035); }
 
 .yani-skip-prompt {
     position: absolute;
