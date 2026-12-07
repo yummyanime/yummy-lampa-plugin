@@ -263,18 +263,18 @@
             return {number: numbers[key], color: colors[key] || ''};
         }
 
+        // A flat tile in the site's colours (no gradient or glow); the list's own icon is kept.
         function morePoster(row) {
             var key = row.history ? 'history' : row.definition && row.definition.key || 'history';
             var visual = listVisual(key);
             var title = escapeSvgText(deps.t('more'));
             var total = Math.max(0, Number(row.total || 0));
             var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="540" viewBox="0 0 360 540">' +
-                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + visual.from + '"/><stop offset="1" stop-color="' + visual.to + '"/></linearGradient><radialGradient id="r"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
-                '<rect width="360" height="540" rx="28" fill="url(#g)"/><circle cx="292" cy="92" r="170" fill="url(#r)"/><path d="M-30 430C90 330 212 478 390 340v210H-30Z" fill="#090a12" opacity=".16"/>' +
-                '<g transform="translate(120 124) scale(5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + visual.icon + '</g>' +
+                '<rect width="360" height="540" rx="22" fill="#414141"/>' +
+                '<g transform="translate(120 124) scale(5)" fill="none" stroke="#f66" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + visual.icon + '</g>' +
                 '<text x="180" y="354" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="48" font-weight="700">' + title + '</text>' +
                 '<text x="180" y="406" text-anchor="middle" fill="#fff" fill-opacity=".72" font-family="sans-serif" font-size="30">' + total + '</text>' +
-                '<path d="m160 458 40 0m-13-13 13 13-13 13" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                '<path d="m160 458 40 0m-13-13 13 13-13 13" fill="none" stroke="#f66" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 

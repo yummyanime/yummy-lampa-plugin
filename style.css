@@ -2267,7 +2267,6 @@ body.yani-player-open .head--simple {
     left: 0;
     height: .22em;
     background: var(--yani-list-accent);
-    box-shadow: 0 -.2em .7em rgba(0, 0, 0, .2);
     content: '';
     pointer-events: none;
 }
@@ -2281,11 +2280,9 @@ body.yani-player-open .head--simple {
     justify-content: center;
     width: 1.72em;
     height: 1.72em;
-    border: .08em solid rgba(255, 255, 255, .22);
-    border-radius: .58em;
+    border-radius: .3em;
     color: #fff;
-    background: rgba(12, 14, 23, .72);
-    box-shadow: 0 .3em .8em rgba(0, 0, 0, .28), inset 0 -.16em 0 var(--yani-list-accent);
+    background: var(--yani-list-accent);
     pointer-events: none;
 }
 .yani-user-list-card__badge svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -2297,13 +2294,13 @@ body.yani-player-open .head--simple {
     left: .5em;
     height: .27em;
     overflow: hidden;
-    border-radius: 99em;
-    background: rgba(9, 11, 18, .6);
+    border-radius: .15em;
+    background: rgba(255, 255, 255, .25);
     pointer-events: none;
 }
-.yani-user-list-card__progress i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--yani-list-accent); box-shadow: 0 0 .65em var(--yani-list-accent); }
+.yani-user-list-card__progress i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--yani-list-accent); }
 .yani-user-list-card--more .yani-user-list-card__badge { display: none; }
-.yani-user-list-card.focus .card__view { box-shadow: 0 0 0 .17em #fff, 0 0 0 .34em var(--yani-list-accent), 0 .8em 1.7em rgba(0, 0, 0, .3); }
+.yani-user-list-card.focus .card__view { outline: .16em solid #ef6470; outline-offset: .08em; }
 
 .yani-account-list-sort-panel { margin: .15em 1em .9em; --yani-list-accent: #ff6878; }
 .yani-account-list-sort-panel--watching { --yani-list-accent: #ff6878; }
@@ -2325,7 +2322,7 @@ body.yani-player-open .head--simple {
     background: #414141;
     transition: background .16s ease, border-color .16s ease, transform .16s ease;
 }
-.yani-account-list-sort-panel__list-icon { display: flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; margin-right: .55em; border-radius: .58em; color: #fff; background: var(--yani-list-accent); box-shadow: 0 .25em .7em rgba(0, 0, 0, .2); }
+.yani-account-list-sort-panel__list-icon { display: flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; margin-right: .55em; border-radius: .3em; color: #fff; background: var(--yani-list-accent); }
 .yani-account-list-sort-panel__list-icon svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .yani-account-list-sort-trigger__copy { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .yani-account-list-sort-panel__title { overflow: hidden; font-size: .92em; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }

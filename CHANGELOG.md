@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.20] - 2026-12-07
+
+### Changed
+
+- user list tiles and Watch History cards follow the YummyAnime look (flat More tile, flat list marks and progress, plain focus outline)
+
 ## [0.63.19] - 2026-12-07
 
 ### Changed
