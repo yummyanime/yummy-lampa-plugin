@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.63.23] - 2026-12-07
+
+### Changed
+
+- the status tile and the status screen follow the YummyAnime look (flat tiles, state shown by a coloured edge, wider tile so the text fits); loading placeholders and the shared state panel are flat
+
 ## [0.63.22] - 2026-12-07
 
 ### Added

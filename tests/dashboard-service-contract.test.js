@@ -40,7 +40,7 @@ assert.match(css, /\.yani-home__service-hub\.focus/);
 assert.match(css, /\.yani-home__profile-card/);
 // The status hub is a plain rounded block: a percentage radius turned it into
 // an ellipse when it took the whole row on narrow screens.
-assert.match(css, /\.yani-home__service-hub \{[^}]*border-radius: \.6em;/);
+assert.match(css, /\.yani-home__service-hub \{[^}]*border-radius: \.5em;/);
 assert.doesNotMatch(css, /\.yani-home__service-hub[^{]*\{[^}]*border-radius: [0-9.]+%/);
 assert.match(css, /\.yani-home__profile-card \.yani-home__item:only-child \{ grid-column: 1 \/ -1; \}/);
 assert.doesNotMatch(homeScreen, /yani-home__service-hub-orbit/);

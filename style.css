@@ -484,7 +484,7 @@
     grid-column: span 12;
     overflow: hidden;
 }
-.yani-home__service-constellation { position: relative; display: grid; grid-template-columns: 8.4em minmax(0, 1fr); gap: 1em; align-items: stretch; }
+.yani-home__service-constellation { position: relative; display: grid; grid-template-columns: 13.5em minmax(0, 1fr); gap: .8em; align-items: stretch; }
 .yani-home__panel--service .yani-home__panel-items { position: relative; z-index: 1; grid-template-columns: minmax(0, 1fr); }
 .yani-home__profile-card { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(8em, .72fr); gap: .72em; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .yani-home__profile-card { grid-column: 1 / -1; }
@@ -492,7 +492,7 @@
 /* Signed out there is no Notifications tile: Account takes the whole row. */
 .yani-home__profile-card .yani-home__item:only-child { grid-column: 1 / -1; }
 .yani-home__panel--service .yani-home__item { min-height: 5.4em; padding: .85em 1em; border-radius: .5em; }
-.yani-home__service-hub { position: relative; z-index: 2; display: flex; align-items: center; min-width: 0; min-height: 5.4em; padding: .75em; box-sizing: border-box; border: .08em solid rgba(255,255,255,.14); border-radius: .6em; background: #414141; box-shadow: none; transition: border-color .25s ease, box-shadow .25s ease; }
+.yani-home__service-hub { position: relative; z-index: 2; display: flex; align-items: center; min-width: 0; min-height: 5.4em; padding: .75em; box-sizing: border-box; border: .09em solid transparent; border-left: .3em solid transparent; border-radius: .5em; background: #414141; transition: background .16s ease; }
 .yani-home__service-hub-logo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; flex: 0 0 2.15em; width: 2.15em; height: 2.15em; margin-right: .58em; border-radius: .4em; background: #f66; box-shadow: none; color: #fff; }
 .yani-home__service-hub-logo svg { width: 1.35em; height: 1.35em; fill: currentColor; }
 .yani-home__service-hub-copy { position: relative; z-index: 2; display: block; min-width: 0; }
@@ -500,12 +500,12 @@
 .yani-home__service-hub-copy small { color: rgba(255,255,255,.42); font-size: .48em; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .yani-home__service-hub-copy b { margin-top: .22em; color: rgba(255,255,255,.92); font-size: .68em; line-height: 1.15; }
 .yani-home__service-hub-copy em { margin-top: .3em; color: rgba(255,255,255,.5); font-size: .52em; font-style: normal; line-height: 1.1; }
-.yani-home__service-hub--up { border-color: rgba(85,215,149,.4); }
-.yani-home__service-hub--attention { border-color: rgba(239,100,112,.48); }
-.yani-home__service-hub--degraded { border-color: rgba(240,180,94,.5); }
-.yani-home__service-hub--down { border-color: rgba(216,78,99,.52); }
+.yani-home__service-hub--up { border-left-color: #55d795; }
+.yani-home__service-hub--attention { border-left-color: #ef6470; }
+.yani-home__service-hub--degraded { border-left-color: #f0b45e; }
+.yani-home__service-hub--down { border-left-color: #d84e63; }
 .yani-home__service-hub.selector { cursor: pointer; }
-.yani-home__service-hub.focus { border-color: #fff; background: #fff; box-shadow: none; }
+.yani-home__service-hub.focus { border-color: #fff; background: #fff; outline: .16em solid #ef6470; outline-offset: .08em; }
 .yani-home__service-hub.focus .yani-home__service-hub-copy small, .yani-home__service-hub.focus .yani-home__service-hub-copy b, .yani-home__service-hub.focus .yani-home__service-hub-copy em { color: #16151b; }
 
 .yani-home__item {
@@ -2791,17 +2791,20 @@ body.yani-player-open .head--simple {
 
 .yani-status__period {
     padding: 0.65em 1.15em;
-    border-radius: 0.55em;
-    background: rgba(255, 255, 255, 0.14);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-status__period.active {
-    background: #ef6470;
+    background: #f66;
     color: #fff;
 }
 
 .yani-status__period.focus {
-    box-shadow: 0 0 0 0.16em #fff;
+    background: #fff;
+    color: #201d27;
+    outline: .16em solid #ef6470;
+    outline-offset: .08em;
 }
 
 .yani-status__summary {
@@ -2809,16 +2812,19 @@ body.yani-player-open .head--simple {
     align-items: center;
     gap: 2em;
     padding: 1.4em;
-    border-radius: .5em;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: .6em;
+    background: #333;
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
 }
 
 .yani-status__summary.focus,
 .yani-status__domain.focus,
 .yani-status__refresh.focus,
 .yani-status__error.focus {
-    background: #fff;
-    color: #111;
+    background: #8f8f8f;
+    color: #fff;
+    outline: .16em solid #ef6470;
+    outline-offset: .08em;
 }
 
 .yani-status__ring {
@@ -2870,8 +2876,8 @@ body.yani-player-open .head--simple {
 
 .yani-status__metric {
     padding: 0.65em;
-    border-radius: 0.45em;
-    background: rgba(0, 0, 0, 0.18);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-status__metric span,
@@ -2918,8 +2924,8 @@ body.yani-player-open .head--simple {
 .yani-status__domain {
     margin-bottom: 0.65em;
     padding: 0.85em 1em;
-    border-radius: 0.65em;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-status__domain-head,
@@ -2968,8 +2974,8 @@ body.yani-player-open .head--simple {
 .yani-status__error {
     margin-top: 1em;
     padding: 0.9em 1.1em;
-    border-radius: 0.6em;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: .5em;
+    background: #414141;
 }
 
 .yani-status__source {
@@ -3000,10 +3006,9 @@ body.yani-player-open .head--simple {
 .yani-section-state {
     position: relative;
     overflow: hidden;
-    border: .08em solid rgba(255,255,255,.12);
-    border-radius: 1em;
-    background: linear-gradient(145deg, rgba(22,25,38,.92), rgba(48,36,58,.86) 58%, rgba(24,42,58,.88));
-    box-shadow: 0 .55em 1.6em rgba(0,0,0,.22), inset 0 .08em 0 rgba(255,255,255,.06);
+    border-radius: .6em;
+    background: #333;
+    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
     color: #dce7f2;
 }
 
@@ -3014,8 +3019,9 @@ body.yani-player-open .head--simple {
     align-items: center;
     min-height: 0;
     margin-bottom: .75em;
-    border-radius: .75em;
-    background: linear-gradient(115deg, rgba(74, 92, 58, .92), rgba(36, 54, 68, .9));
+    border-radius: .5em;
+    background: #414141;
+    box-shadow: none;
 }
 
 .yani-section-state__panel {
@@ -3067,7 +3073,8 @@ body.yani-player-open .head--simple {
 .yani-section-state__panel.focus,
 .yani-section-state__retry.focus {
     border-color: #fff;
-    box-shadow: 0 0 0 .12em rgba(239,100,112,.55);
+    outline: .16em solid #ef6470;
+    outline-offset: .08em;
 }
 
 .yani-section-state__loading-copy {
@@ -3090,9 +3097,8 @@ body.yani-player-open .head--simple {
 .yani-section-state__skeleton--cards i {
     display: block;
     aspect-ratio: 2 / 3;
-    border-radius: .55em;
-    background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14), rgba(255,255,255,.06));
-    background-size: 200% 100%;
+    border-radius: .5em;
+    background: rgba(255,255,255,.08);
     animation: yani-section-skeleton 1.2s ease-in-out infinite;
 }
 
@@ -3104,8 +3110,7 @@ body.yani-player-open .head--simple {
     display: block;
     height: 3.2em;
     border-radius: .55em;
-    background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14), rgba(255,255,255,.06));
-    background-size: 200% 100%;
+    background: rgba(255,255,255,.08);
     animation: yani-section-skeleton 1.2s ease-in-out infinite;
 }
 
@@ -3117,8 +3122,8 @@ body.yani-player-open .head--simple {
 .yani-section-state__skeleton i:nth-child(6) { animation-delay: .6s; }
 
 @keyframes yani-section-skeleton {
-    from { background-position: 100% 0; opacity: .72; }
-    to { background-position: 0 0; opacity: 1; }
+    from { opacity: .55; }
+    to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
