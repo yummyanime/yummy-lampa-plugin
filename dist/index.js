@@ -14,7 +14,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.64.4',
-        build: {hash: 'aff033361a', date: '2026-12-08', type: 'test'},
+        build: {hash: 'ab56155ec8', date: '2026-12-08', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -31,7 +31,14 @@ function pluginYummyAnime() {
         videosPersistentEntries: 6,
         videosPersistentMaxBytes: 350000,
         requestTimeout: 15000,
-        requestRetries: 2
+        requestRetries: 2,
+        // The one rule for "a saved copy is still fresh": 0 <= age < ttl.
+        // A copy dated in the future (the device clock was set back after it
+        // was saved) is stale, otherwise it would look fresh for days.
+        isFresh: function (savedAt, ttl, now) {
+            var age = (now === undefined ? Date.now() : now) - Number(savedAt);
+            return Number(savedAt) > 0 && age >= 0 && age < ttl;
+        }
     };
 }(window));
 
@@ -2543,7 +2550,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // wait for the network. Expired data is still kept as an offline
         // fallback while a normal request tries to refresh it.
         var cached = method === 'GET' && options.cache !== false ? readCache(cacheKey) : null;
-        if (options.cacheFirst && !options.forceRefresh && cached && Date.now() - cached.time < cacheTtl) {
+        if (options.cacheFirst && !options.forceRefresh && cached && config.isFresh(cached.time, cacheTtl)) {
             if (options.backgroundRefresh !== false) refreshCacheInBackground(path, options, cached, apiLanguage);
             return Promise.resolve(cached.data);
         }
@@ -2584,7 +2591,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             }
             if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
                 cached = cached || readCache(cacheKey);
-                if (cached && (options.staleFallback || Date.now() - cached.time < cacheTtl)) return markFromCache(cached.data);
+                if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
             }
             throw error;
         });
@@ -22354,7 +22361,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         (ids || []).forEach(function (id) {
             var item = stored[String(id)];
             if (item && Number(item.count) > 0 && typeof item.ongoing === 'boolean' &&
-                Date.now() - Number(item.at || 0) < CEILING_CACHE_TTL) {
+                LampaYaniConfig.isFresh(item.at, CEILING_CACHE_TTL)) {
                 fresh[String(id)] = Number(item.count);
                 titles[String(id)] = {ongoing: item.ongoing, next_date: Number(item.next_date || 0)};
             } else {
@@ -29980,7 +29987,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             }
             return {
                 available: true,
-                fresh: Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homePlaybackCacheLifetime),
+                fresh: LampaYaniConfig.isFresh(cached.updated_at, homePlaybackCacheLifetime),
                 entries: cached.entries
             };
         } catch (error) { return {available: false, fresh: false, entries: []}; }
@@ -30001,7 +30008,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var cached = Lampa.Storage.get(homeDashboardCacheKey, '{}');
             if (typeof cached === 'string') cached = JSON.parse(cached || '{}');
             var updatedAt = Number(cached && cached.updated_at || 0);
-            var available = Boolean(updatedAt && Date.now() - updatedAt < homeDashboardCacheLifetime && cached.dashboard && typeof cached.dashboard === 'object');
+            var available = Boolean(LampaYaniConfig.isFresh(updatedAt, homeDashboardCacheLifetime) && cached.dashboard && typeof cached.dashboard === 'object');
             return {available: available, updated_at: updatedAt, dashboard: available ? cached.dashboard : {}};
         } catch (error) { return {available: false, updated_at: 0, dashboard: {}}; }
     }
@@ -30019,7 +30026,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             if (String(cached && cached.user_key || '') !== String(userKey)) return {available: false, fresh: false, count: 0};
             return {
                 available: cached.count !== undefined,
-                fresh: Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homeNotificationCacheLifetime),
+                fresh: LampaYaniConfig.isFresh(cached.updated_at, homeNotificationCacheLifetime),
                 count: Math.max(0, Number(cached.count) || 0)
             };
         } catch (error) { return {available: false, fresh: false, count: 0}; }
@@ -30049,7 +30056,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     function homeListCountsFresh(userId) {
         var cached = homeListCountsCache(userId);
-        return Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homeListCountsCacheLifetime);
+        return LampaYaniConfig.isFresh(cached.updated_at, homeListCountsCacheLifetime);
     }
 
     function cacheHomeListCounts(userId, counts) {

@@ -23,6 +23,13 @@
         videosPersistentEntries: 6,
         videosPersistentMaxBytes: 350000,
         requestTimeout: 15000,
-        requestRetries: 2
+        requestRetries: 2,
+        // The one rule for "a saved copy is still fresh": 0 <= age < ttl.
+        // A copy dated in the future (the device clock was set back after it
+        // was saved) is stale, otherwise it would look fresh for days.
+        isFresh: function (savedAt, ttl, now) {
+            var age = (now === undefined ? Date.now() : now) - Number(savedAt);
+            return Number(savedAt) > 0 && age >= 0 && age < ttl;
+        }
     };
 }(window));

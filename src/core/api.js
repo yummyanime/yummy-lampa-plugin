@@ -243,7 +243,7 @@
         // wait for the network. Expired data is still kept as an offline
         // fallback while a normal request tries to refresh it.
         var cached = method === 'GET' && options.cache !== false ? readCache(cacheKey) : null;
-        if (options.cacheFirst && !options.forceRefresh && cached && Date.now() - cached.time < cacheTtl) {
+        if (options.cacheFirst && !options.forceRefresh && cached && config.isFresh(cached.time, cacheTtl)) {
             if (options.backgroundRefresh !== false) refreshCacheInBackground(path, options, cached, apiLanguage);
             return Promise.resolve(cached.data);
         }
@@ -284,7 +284,7 @@
             }
             if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
                 cached = cached || readCache(cacheKey);
-                if (cached && (options.staleFallback || Date.now() - cached.time < cacheTtl)) return markFromCache(cached.data);
+                if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
             }
             throw error;
         });

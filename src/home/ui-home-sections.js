@@ -252,7 +252,7 @@
         (ids || []).forEach(function (id) {
             var item = stored[String(id)];
             if (item && Number(item.count) > 0 && typeof item.ongoing === 'boolean' &&
-                Date.now() - Number(item.at || 0) < CEILING_CACHE_TTL) {
+                LampaYaniConfig.isFresh(item.at, CEILING_CACHE_TTL)) {
                 fresh[String(id)] = Number(item.count);
                 titles[String(id)] = {ongoing: item.ongoing, next_date: Number(item.next_date || 0)};
             } else {

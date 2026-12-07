@@ -850,7 +850,7 @@
             }
             return {
                 available: true,
-                fresh: Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homePlaybackCacheLifetime),
+                fresh: LampaYaniConfig.isFresh(cached.updated_at, homePlaybackCacheLifetime),
                 entries: cached.entries
             };
         } catch (error) { return {available: false, fresh: false, entries: []}; }
@@ -871,7 +871,7 @@
             var cached = Lampa.Storage.get(homeDashboardCacheKey, '{}');
             if (typeof cached === 'string') cached = JSON.parse(cached || '{}');
             var updatedAt = Number(cached && cached.updated_at || 0);
-            var available = Boolean(updatedAt && Date.now() - updatedAt < homeDashboardCacheLifetime && cached.dashboard && typeof cached.dashboard === 'object');
+            var available = Boolean(LampaYaniConfig.isFresh(updatedAt, homeDashboardCacheLifetime) && cached.dashboard && typeof cached.dashboard === 'object');
             return {available: available, updated_at: updatedAt, dashboard: available ? cached.dashboard : {}};
         } catch (error) { return {available: false, updated_at: 0, dashboard: {}}; }
     }
@@ -889,7 +889,7 @@
             if (String(cached && cached.user_key || '') !== String(userKey)) return {available: false, fresh: false, count: 0};
             return {
                 available: cached.count !== undefined,
-                fresh: Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homeNotificationCacheLifetime),
+                fresh: LampaYaniConfig.isFresh(cached.updated_at, homeNotificationCacheLifetime),
                 count: Math.max(0, Number(cached.count) || 0)
             };
         } catch (error) { return {available: false, fresh: false, count: 0}; }
@@ -919,7 +919,7 @@
 
     function homeListCountsFresh(userId) {
         var cached = homeListCountsCache(userId);
-        return Boolean(cached.updated_at && Date.now() - Number(cached.updated_at) < homeListCountsCacheLifetime);
+        return LampaYaniConfig.isFresh(cached.updated_at, homeListCountsCacheLifetime);
     }
 
     function cacheHomeListCounts(userId, counts) {

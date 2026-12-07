@@ -42,7 +42,11 @@ const window = {
         cacheTtl: 300000,
         cacheEntries: 20,
         requestTimeout: 1000,
-        requestRetries: 0
+        requestRetries: 0,
+        isFresh: function (savedAt, ttl) {
+            const age = Date.now() - Number(savedAt);
+            return Number(savedAt) > 0 && age >= 0 && age < ttl;
+        }
     },
     LampaYaniI18n: {getLanguage: function () { return 'ru'; }},
     LampaYaniAuth: {token: function () { return ''; }},
