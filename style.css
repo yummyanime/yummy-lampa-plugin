@@ -1016,16 +1016,14 @@ body > .yani-skip-prompt {
     justify-content: center;
     padding: 2em;
     box-sizing: border-box;
-    background: rgba(4, 5, 9, .94);
-    backdrop-filter: blur(1.1em);
+    background: rgba(20, 20, 20, .96);
 }
 .yani-poster-viewer__image {
     display: block;
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border-radius: .55em;
-    box-shadow: 0 1.5em 5em rgba(0,0,0,.65);
+    border-radius: .5em;
 }
 
 .yani-detail__info { min-width: 0; max-width: 48em; flex: 1 1 auto; }
@@ -1487,7 +1485,7 @@ body.yani-player-open .head--simple {
 /* Soft focus for the wide card: lighter grey, red outline, text stays white. */
 .yani-schedule__item.focus {
     z-index: 3;
-    background: #8f8f8f !important;
+    background: #c2c2c2 !important;
     border-color: transparent;
     outline: .2em solid #ef6470;
     outline-offset: .1em;
@@ -1607,9 +1605,9 @@ body.yani-player-open .head--simple {
     white-space: nowrap;
 }
 
-.yani-schedule__item.focus .yani-schedule__translations { background: #767676; }
+.yani-schedule__item.focus .yani-schedule__translations { background: #a9a9a9; }
 .yani-schedule__item.focus .yani-schedule__translation-list span,
-.yani-schedule__item.focus .yani-schedule__translation-heading b { background: #8f8f8f; }
+.yani-schedule__item.focus .yani-schedule__translation-heading b { background: #c2c2c2; }
 
 @media (max-width: 720px) {
     .yani-schedule__translation-row { grid-template-columns: 1fr; gap: 0.22em; }
@@ -2017,7 +2015,7 @@ body.yani-player-open .head--simple {
 .yani-notifications__more.focus { z-index: 3; border-color: #fff; outline: .16em solid #ef6470; outline-offset: .08em; color: #201d27; background: #fff; transform: scale(1.02); }
 .yani-notifications__action.focus > span { color: #fff; background: #f66; }
 /* Soft focus for the wide card: lighter grey, red outline, text stays white. */
-.yani-notification.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #8f8f8f; transform: scale(1.03); }
+.yani-notification.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #c2c2c2; transform: scale(1.03); }
 
 .yani-notifications__list { display: grid; gap: .6em; }
 .yani-notifications__day {
@@ -2070,9 +2068,9 @@ body.yani-player-open .head--simple {
 .yani-notification:not(.is-actionable) { grid-template-columns: 3.4em minmax(0, 1fr); }
 .yani-notification.loading:after,
 .yani-notifications__more.loading:after { content: ''; position: absolute; inset: 0; background: rgba(25,24,31,.5); }
-.yani-notification.focus .yani-notification__state { background: #767676; }
+.yani-notification.focus .yani-notification__state { background: #a9a9a9; }
 .yani-notification.focus.unread .yani-notification__state { background: #f66; }
-.yani-notification.focus .yani-notification__visual { background: #767676; }
+.yani-notification.focus .yani-notification__visual { background: #a9a9a9; }
 .yani-notification.focus .yani-notification__chevron { color: #fff; transform: translateX(.12em); }
 
 .yani-notifications__more,
@@ -2821,7 +2819,7 @@ body.yani-player-open .head--simple {
 .yani-status__domain.focus,
 .yani-status__refresh.focus,
 .yani-status__error.focus {
-    background: #8f8f8f;
+    background: #c2c2c2;
     color: #fff;
     outline: .16em solid #ef6470;
     outline-offset: .08em;
@@ -3488,8 +3486,47 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-settings-page__description { margin-top: .4em; color: rgba(255,255,255,.62); font-size: .76em; line-height: 1.35; }
 .yani-settings-page__row--button .yani-settings-page__name::after { content: '›'; margin-left: .5em; color: #f66; font-weight: 700; }
 /* Soft focus, as on the other wide cards: lighter grey and the red outline. */
-.yani-settings-page__row.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #8f8f8f; transform: scale(1.02); }
-.yani-settings-page__row.focus .yani-settings-page__value { background: #767676; color: #fff; }
+.yani-settings-page__row.focus { z-index: 3; border-color: transparent; outline: .2em solid #ef6470; outline-offset: .1em; background: #c2c2c2; transform: scale(1.02); }
+.yani-settings-page__row.focus .yani-settings-page__value { background: #a9a9a9; }
 .yani-settings-page__row.focus.is-on .yani-settings-page__value { background: #f66; }
-.yani-settings-page__row.focus .yani-settings-page__description { color: rgba(255,255,255,.88); }
+.yani-settings-page__row.focus .yani-settings-page__description { color: #3c3a44 !important; }
 @media (max-width: 900px) { .yani-settings-page__grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Soft focus (light grey card): the text turns dark, as on the white small controls. */
+.yani-schedule__item.focus,
+.yani-schedule__item.focus *,
+.yani-notification.focus,
+.yani-notification.focus *,
+.yani-settings-page__row.focus,
+.yani-settings-page__row.focus *,
+.yani-status__summary.focus,
+.yani-status__summary.focus *,
+.yani-status__domain.focus,
+.yani-status__domain.focus *,
+.yani-status__refresh.focus,
+.yani-status__error.focus,
+.yani-status__error.focus * { color: #201d27 !important; }
+.yani-settings-page__row.focus.is-on .yani-settings-page__value { color: #fff !important; }
+.yani-notification.focus .yani-notification__text,
+.yani-notification.focus .yani-notification__date,
+.yani-notification.focus .yani-notification__kind,
+.yani-schedule__item.focus .yani-schedule__episode,
+.yani-schedule__item.focus .yani-schedule__timezone { color: #3c3a44 !important; }
+
+/* Tiles in the genre and collection lists: on focus the tile turns the same light grey. */
+.yani-genre-tile-card.focus .card__img,
+.yani-genre-tile-card.focus .card__view img,
+.yani-genre-tiles-line .card.focus .card__img,
+.yani-genre-tiles-line .card.focus .card__view img,
+.yani-tile-catalog .card.focus .card__img,
+.yani-tile-catalog .card.focus .card__view img { filter: invert(1) hue-rotate(180deg); }
+.yani-collection-tile-card.focus .card__view::after,
+.yani-collection-tiles-line .card.focus .card__view::after,
+.yani-collections-tile-catalog .card.focus .card__view::after { background: rgba(194,194,194,.96); }
+.yani-collection-tile-card.focus .yani-collection-tile-card__copy,
+.yani-collection-tile-card.focus .yani-collection-tile-card__copy strong,
+.yani-collection-tile-card.focus .yani-collection-tile-card__copy span,
+.yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy,
+.yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy strong,
+.yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy span { color: #201d27; }
+.yani-collections-tile-catalog .card.focus .yani-collection-tile-card__copy { border-color: #ef6470; }

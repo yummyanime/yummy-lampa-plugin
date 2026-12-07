@@ -12,6 +12,8 @@ assert.match(descriptions.resolve({title: 'Исэкай', href: 'isekai'}, 'ru')
 assert.match(descriptions.resolve({title: 'Isekai', href: 'isekai'}, 'en'), /another world/);
 assert.match(descriptions.resolve({title: 'Редкий жанр', href: 'rare-genre'}, 'ru'), /Редкий жанр/);
 assert.match(descriptions.resolve({title: 'Рідкісний жанр', href: 'rare-genre'}, 'uk'), /Рідкісний жанр/);
+assert.match(descriptions.resolve({title: 'Ісекай', href: 'isekai'}, 'uk'), /іншому світі/);
+assert.ok(!/[ыэъё]/.test(descriptions.resolve({title: 'Ісекай', href: 'sport'}, 'uk')), 'Ukrainian genre text is not Russian');
 assert.strictEqual(descriptions.resolve({}, 'ru'), '');
 
 console.log('genre descriptions checks passed');

@@ -9,6 +9,24 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-07
+
+### Changed
+
+- the extension's own screens follow the YummyAnime site look (flat blocks and tiles, one focus style); the options page is a screen of its own; Ukrainian and English interface completed
+
+## [0.63.25] - 2026-12-07
+
+### Changed
+
+- Ukrainian interface: 20 strings that showed in Russian are translated, and the 31 genre descriptions now have Ukrainian text; a test keeps ru, en and uk complete
+
+## [0.63.24] - 2026-12-07
+
+### Changed
+
+- lighter grey focus with dark text on wide cards (schedule, notifications, settings, status); genre and collection tiles turn light grey on focus; the poster viewer has no blur
+
 ## [0.63.23] - 2026-12-07
 
 ### Changed
