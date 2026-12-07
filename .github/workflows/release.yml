@@ -11,6 +11,8 @@ permissions:
 jobs:
   github-release:
     runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -69,3 +71,33 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" release-assets/* --title "$TITLE" --notes "$NOTES"
           fi
+
+      # Posts the release to the YummyAnime Discord channel in the format the
+      # site and player channels use (yummy-front's discord-notify action).
+      # The webhook URL lives in the DISCORD_WEBHOOK_URL repository secret;
+      # without it (forks) the step is skipped.
+      - name: Prepare Discord changelog
+        id: discord
+        env:
+          VERSION: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -e
+          {
+            echo 'changelog<<YANI_CHANGELOG_END'
+            node -e "const fs=require('fs'); const release=require('./scripts/release'); const notes=release.changelogSection(fs.readFileSync('CHANGELOG.md','utf8'), process.env.VERSION); process.stdout.write(notes.replace(/^## .*\n+/, '').trim());"
+            echo
+            echo 'YANI_CHANGELOG_END'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Notify Discord
+        if: ${{ env.DISCORD_WEBHOOK_URL != '' }}
+        uses: ./.github/actions/discord-notify
+        with:
+          webhook: ${{ env.DISCORD_WEBHOOK_URL }}
+          title: YummyAnime for Lampa
+          tag: ${{ github.ref_name }}
+          url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          color: '16737894'
+          changelog: ${{ steps.discord.outputs.changelog }}
+          footer: '[Guide](https://yummyanime.github.io/yummy-lampa-plugin/guide/)'
