@@ -106,7 +106,7 @@
             function loadSubjectInformation(context) {
                 if (genreDescriptionRequested) return;
                 var request;
-                if (context.kind === 'studio' && context.url) request = LampaYaniApi.studio(context.url);
+                if (context.kind === 'studio' && (context.uri || context.url)) request = LampaYaniApi.studio(context);
                 else if (context.kind === 'director' && context.id !== undefined && context.id !== null) request = LampaYaniApi.director(context.id);
                 if (!request) return;
                 genreDescriptionRequested = true;

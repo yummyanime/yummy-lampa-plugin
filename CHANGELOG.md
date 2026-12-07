@@ -18,6 +18,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 ### Fixed
 
 - Studio logos and director photos no longer wait for minutes when a picture service stops answering
+- Studio pages ask the site for the studio by its current address (the old one always came back empty)
 
 ## [0.64.3] - 2026-12-08
 

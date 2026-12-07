@@ -1902,8 +1902,8 @@
     function openSubjectCatalog(kind, subject) {
         if (!subject) return;
         if (subject.id !== undefined && subject.id !== null) return pushSubjectCatalog(kind, subject);
-        if (kind !== 'studio' || !subject.url) return;
-        LampaYaniApi.studio(subject.url).then(function (payload) {
+        if (kind !== 'studio' || !(subject.uri || subject.url)) return;
+        LampaYaniApi.studio(subject).then(function (payload) {
             var detailed = payload && payload.response ? payload.response : payload;
             pushSubjectCatalog(kind, Object.assign({}, subject, detailed || {}));
         }).catch(function (error) {

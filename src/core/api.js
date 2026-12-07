@@ -91,6 +91,12 @@
         return episodeThumbnailCache[key];
     }
 
+    function studioSlug(studio) {
+        var value = studio && typeof studio === 'object' ? (studio.uri || studio.url) : studio;
+        var parts = String(value || '').split(/[?#]/)[0].split('/').filter(Boolean);
+        return parts.length ? parts[parts.length - 1] : '';
+    }
+
     function sleep(milliseconds) {
         return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
     }
@@ -675,9 +681,14 @@
                 mutationKey: 'rate:' + id
             });
         },
-        studio: function (url, control) {
+        // Takes the studio object or its slug. The API wants the slug
+        // (`uri`, e.g. "madhouse"); the deprecated `url` is the website
+        // path "/catalog/studio/madhouse", so only its last part is used.
+        studio: function (studio, control) {
             control = control || {};
-            return request('/anime/studio/' + encodeURIComponent(url), {
+            var slug = studioSlug(studio);
+            if (!slug) return Promise.reject(new Error('Studio has no uri'));
+            return request('/anime/studio/' + encodeURIComponent(slug), {
                 cacheTtl: 24 * 60 * 60 * 1000,
                 cacheFirst: true,
                 staleFallback: true,

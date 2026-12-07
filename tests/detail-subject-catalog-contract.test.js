@@ -10,7 +10,7 @@ const css = fs.readFileSync('style.css', 'utf8');
 
 assert.match(model, /yani_creators: Array\.isArray\(item\.creators\)/);
 assert.match(model, /yani_studios: Array\.isArray\(item\.studios\)/);
-assert.match(api, /studio: function \(url, control\)/);
+assert.match(api, /studio: function \(studio, control\)/);
 assert.match(api, /director: function \(id, control\)/);
 assert.match(detail, /function createDetailCredits\(cardData\)/);
 assert.match(detail, /createDetailCreditRow\('studio', t\('studios'\)/);

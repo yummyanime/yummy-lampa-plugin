@@ -14,7 +14,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.64.4',
-        build: {hash: '2bb3fbc61f', date: '2026-12-08', type: 'test'},
+        build: {hash: 'aff033361a', date: '2026-12-08', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -2391,6 +2391,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return episodeThumbnailCache[key];
     }
 
+    function studioSlug(studio) {
+        var value = studio && typeof studio === 'object' ? (studio.uri || studio.url) : studio;
+        var parts = String(value || '').split(/[?#]/)[0].split('/').filter(Boolean);
+        return parts.length ? parts[parts.length - 1] : '';
+    }
+
     function sleep(milliseconds) {
         return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
     }
@@ -2975,9 +2981,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 mutationKey: 'rate:' + id
             });
         },
-        studio: function (url, control) {
+        // Takes the studio object or its slug. The API wants the slug
+        // (`uri`, e.g. "madhouse"); the deprecated `url` is the website
+        // path "/catalog/studio/madhouse", so only its last part is used.
+        studio: function (studio, control) {
             control = control || {};
-            return request('/anime/studio/' + encodeURIComponent(url), {
+            var slug = studioSlug(studio);
+            if (!slug) return Promise.reject(new Error('Studio has no uri'));
+            return request('/anime/studio/' + encodeURIComponent(slug), {
                 cacheTtl: 24 * 60 * 60 * 1000,
                 cacheFirst: true,
                 staleFallback: true,
@@ -26422,7 +26433,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             function loadSubjectInformation(context) {
                 if (genreDescriptionRequested) return;
                 var request;
-                if (context.kind === 'studio' && context.url) request = LampaYaniApi.studio(context.url);
+                if (context.kind === 'studio' && (context.uri || context.url)) request = LampaYaniApi.studio(context);
                 else if (context.kind === 'director' && context.id !== undefined && context.id !== null) request = LampaYaniApi.director(context.id);
                 if (!request) return;
                 genreDescriptionRequested = true;
@@ -31021,8 +31032,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     function openSubjectCatalog(kind, subject) {
         if (!subject) return;
         if (subject.id !== undefined && subject.id !== null) return pushSubjectCatalog(kind, subject);
-        if (kind !== 'studio' || !subject.url) return;
-        LampaYaniApi.studio(subject.url).then(function (payload) {
+        if (kind !== 'studio' || !(subject.uri || subject.url)) return;
+        LampaYaniApi.studio(subject).then(function (payload) {
             var detailed = payload && payload.response ? payload.response : payload;
             pushSubjectCatalog(kind, Object.assign({}, subject, detailed || {}));
         }).catch(function (error) {
