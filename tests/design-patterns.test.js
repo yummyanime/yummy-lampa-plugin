@@ -5,7 +5,7 @@ const fs = require('fs');
 // (en.yummyani.me): plain blocks, even corners, a soft dark shadow, no glows.
 // Screens join CLEANED as they are brought to that look; each listed prefix
 // must stay free of the patterns below.
-const CLEANED = ['yani-home', 'yani-detail', 'yani-settings', 'yani-playback-browser', 'yani-translation-badge', 'yani-notification', 'yani-notifications', 'yani-account', 'yani-personal', 'yani-catalog', 'yani-schedule', 'yani-genre', 'yani-genres', 'yani-tile', 'yani-collection', 'yani-collections', 'yani-policy', 'yani-user-list', 'yani-user-lists', 'yani-account-list', 'yani-card-media', 'yani-card-update', 'yani-card-list', 'yani-card-playback', 'yani-card-history', 'yani-card--fresh', 'yani-card-recommendation'];
+const CLEANED = ['yani-home', 'yani-detail', 'yani-settings', 'yani-playback-browser', 'yani-translation-badge', 'yani-notification', 'yani-notifications', 'yani-account', 'yani-personal', 'yani-catalog', 'yani-schedule', 'yani-genre', 'yani-genres', 'yani-tile', 'yani-collection', 'yani-collections', 'yani-policy', 'yani-auth', 'yani-user-list', 'yani-user-lists', 'yani-account-list', 'yani-card-media', 'yani-card-update', 'yani-card-list', 'yani-card-playback', 'yani-card-history', 'yani-card--fresh', 'yani-card-recommendation'];
 
 // Comments are blanked out (newlines kept) so line numbers stay true.
 const css = fs.readFileSync('style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));

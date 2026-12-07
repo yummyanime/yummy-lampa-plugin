@@ -7,7 +7,7 @@
         function focusTarget() { var target = last && document.documentElement.contains(last) ? $(last) : lastKey ? content.find('[data-yani-focus-key="' + lastKey + '"]').first() : $(); if (!target.length) target = content.find('.selector').first(); if (target.length) { last = target[0]; lastKey = target.attr('data-yani-focus-key') || lastKey; } return target; }
         function refreshFocus() { if (!ready) return; var target = focusTarget(); Lampa.Controller.collectionSet(scroll.render()); Lampa.Controller.collectionFocus(target.length ? target[0] : false, scroll.render()); if (target.length) scroll.update(target, true); }
         function render() {
-            content.empty(); var account = LampaYaniAuth.get(), authorized = Boolean(LampaYaniAuth.token());
+            content.empty(); if (deps.mark) content.append($('<div class="yani-auth__mark" aria-hidden="true"></div>').html(deps.mark())); var account = LampaYaniAuth.get(), authorized = Boolean(LampaYaniAuth.token());
             content.append($('<div class="yani-auth__title"></div>').text(deps.t('auth_title'))).append($('<div class="yani-auth__status ' + (authorized ? 'is-authorized' : '') + '"></div>').text(authorized ? deps.t('auth_authorized') : LampaYaniAuth.sessionExpired && LampaYaniAuth.sessionExpired() ? deps.t('auth_session_expired') : deps.t('auth_not_authorized')));
             var form = $('<div class="yani-auth__form"></div>');
             field(form, 'login', deps.t('auth_login'), login || deps.t('auth_login_empty'), function () { deps.input({title: deps.t('email_prompt'), value: login, nosave: true, align: 'center'}, function (value) { login = String(value || '').trim(); render(); setTimeout(refreshFocus, 30); }); });

@@ -878,6 +878,7 @@
         return LampaYaniAuthPage.create(object, {
             t: t,
             input: showYummyInput,
+            mark: yummyAnimeIcon,
             goBack: goBack,
             hint: function () { return localizedAuthText('auth_hint'); },
             onAuthChanged: syncSettingsAuthStatus,
