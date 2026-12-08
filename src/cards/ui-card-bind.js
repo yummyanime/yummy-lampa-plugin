@@ -14,6 +14,7 @@
             return render;
         };
         var attachPosterFallback = deps.attachPosterFallback || function () {};
+        var enrich = deps.enrich || function () {};
         var openYummyDetail = deps.openYummyDetail || function () {};
         var showYummyActions = deps.showYummyActions || function () {};
 
@@ -42,9 +43,17 @@
             // DOM-level handler as a fallback so search results remain clickable.
             var rendered = cardRenderElement(element, card);
             rendered.attr('data-yani-card-id', String(card.yani_id || ''));
-            if (!rendered.closest('.yani-card-rails, .yani-user-lists-view, .yani-home').length) {
-                rendered.closest('.category-full, .items-cards').addClass('yani-card-grid');
-            }
+            // Ratings, type/status/year and list membership on every tile.
+            enrich(rendered, card);
+            // The catalog grid on every list of titles. Lampa may call this
+            // before the card is in its list, so look again once it is.
+            var joinGrid = function () {
+                if (rendered.closest('.yani-card-rails, .yani-user-lists-view, .yani-home').length) return true;
+                var grid = rendered.closest('.category-full, .items-cards');
+                grid.addClass('yani-card-grid');
+                return grid.length > 0;
+            };
+            if (!joinGrid()) setTimeout(joinGrid, 0);
             // Lampa cards already have a default `hover:enter` handler. Some
             // builds attach it to an inner card element, not the rendered root.
             // Remove it from the full YummyAnime card tree: otherwise one Enter

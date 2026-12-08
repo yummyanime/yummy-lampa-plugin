@@ -1742,8 +1742,6 @@ body.yani-player-open .head--simple {
 .yani-card-view--editorial-art { background-position: center; background-size: cover; }
 .yani-card-view--editorial-art:before { content: ''; position: absolute; z-index: 0; inset: -.8em; background: inherit; filter: blur(.55em); transform: scale(1.12); opacity: .78; }
 .yani-card-view--editorial-art > img { position: relative; z-index: 1; object-fit: contain !important; }
-.yani-card--fresh .card__view { outline: .08em solid rgba(244,112,133,.7); outline-offset: -.08em; }
-.yani-card--fresh.focus .card__view { outline-color: #fff; }
 .yani-card-recommendation { position: absolute; top: .35em; left: .35em; z-index: 2; max-width: calc(100% - .7em); padding: .22em .42em; border-radius: .3em; background: rgba(51,51,51,.94); color: #fff; font-size: .58em; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yani-card-list { position: absolute; left: 0.35em; bottom: 0.42em; z-index: 6; display: inline-flex; align-items: center; gap: .12em; max-width: none; padding: 0.22em; border-radius: 0.3em; background: rgba(51,51,51,.94); color: #fff; font-size: 0.68em; font-weight: 700; line-height: 1; }
 .yani-card-list__icon { display: block; width: 1.05em; height: 1.05em; }
@@ -1769,7 +1767,9 @@ body.yani-player-open .head--simple {
 .yani-card-view--has-top-start .yani-card-update,
 .yani-card-view--has-top-start .yani-card-history { max-width: 46%; }
 
-/* Lift ratings above list/playback/progress so chips never collide. */
+/* Lift ratings above the playback chip and progress so chips never collide.
+   The list badge stays in the bottom-left corner on the ratings' line. */
+.yani-card-view--has-list .yani-card-ratings { max-width: calc(100% - 2.9em); }
 .yani-card-view--has-footer .yani-card-ratings { bottom: 1.72em; }
 .yani-card-view--has-progress .yani-card-ratings { bottom: 1.55em; }
 .yani-card-view--has-footer.yani-card-view--has-progress .yani-card-ratings { bottom: 1.95em; }

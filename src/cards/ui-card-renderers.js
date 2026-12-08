@@ -263,13 +263,16 @@
             var recommendation = root.querySelector('.yani-card-recommendation');
             var media = root.querySelector('.yani-card-media');
 
-            var hasFooter = Boolean(list || playback || history);
+            // Only the playback chip shares the bottom-right corner with the
+            // ratings; the list badge sits bottom-left, beside them.
+            var hasFooter = Boolean(playback || history);
             var hasProgress = Boolean(progress);
             var hasRatings = Boolean(ratings);
             var hasTopEnd = Boolean(update || history);
             var hasTopStart = Boolean((media && media.children && media.children.length) || recommendation);
 
             root.classList.toggle('yani-card-view--has-footer', hasFooter);
+            root.classList.toggle('yani-card-view--has-list', Boolean(list));
             root.classList.toggle('yani-card-view--has-progress', hasProgress);
             root.classList.toggle('yani-card-view--has-ratings', hasRatings);
             root.classList.toggle('yani-card-view--has-top-end', hasTopEnd);
@@ -312,8 +315,8 @@
             return view;
         }
 
-        // Small-poster priority (keep → hide): list, progress, fresh episode,
-        // quality/voices, genre top, ratings. Secondary badges disappear instead
+        // Small-poster priority (keep → hide): list, progress, ratings, fresh
+        // episode, quality/voices, genre top. Ratings go only on the tiniest. Secondary badges disappear instead
         // of stacking on top of higher-priority chrome.
         function cardOverlayPriorityPlan(state) {
             state = state || {};
@@ -344,7 +347,8 @@
             if (emWidth > 0 && emWidth < 12.5) {
                 if (emHeight > 0 && emHeight < 12.5) pressure += 1;
                 if (state.list && (state.playback || state.history)) pressure += 1;
-                if (state.ratings && (state.list || state.playback || state.progress)) pressure += 1;
+                // The list badge sits beside the ratings, not under them.
+                if (state.ratings && (state.playback || state.progress)) pressure += 1;
                 if ((state.availability || state.genreTop) && (state.update || state.history)) pressure += 1;
             }
 
@@ -355,13 +359,16 @@
             // Fresh episode outranks quality/top/ratings: only trim its date text
             // here, and drop the whole badge in extreme widths below.
             var steps = [];
-            if (state.ratings) steps.push(function () { hide.ratings = true; });
             if (state.genreTop) steps.push(function () { hide.genreTop = true; });
             if (state.voices) steps.push(function () { hide.voices = true; });
             if (state.availability) steps.push(function () { hide.availability = true; });
             if (state.updateFreshness) steps.push(function () { hide.updateFreshness = true; });
 
             for (var index = 0; index < Math.min(pressure, steps.length); index++) steps[index]();
+
+            // Ratings are on every tile; only the tiniest ones that also carry
+            // playback or progress drop them.
+            if (state.ratings && emWidth > 0 && emWidth < 8.1 && (state.playback || state.progress)) hide.ratings = true;
 
             if (state.update && emWidth > 0 && emWidth < 6.6 && (state.list || state.playback || state.progress || state.history)) {
                 hide.update = true;

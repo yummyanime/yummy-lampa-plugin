@@ -57,8 +57,20 @@
     var createRatingLogo = cardRenderers.createRatingLogo;
     var addCardRatings = cardRenderers.addCardRatings;
 
+    var cardEnrich = LampaYaniCardEnrich.create({
+        decorate: cardRenderers.decorate,
+        detail: function (id) { return LampaYaniApi.detail(id); },
+        toCard: toCard,
+        accountKey: function () {
+            if (!LampaYaniAuth.token()) return '';
+            var account = LampaYaniAuth.get();
+            return String(account && account.user_id || 'signed-in');
+        },
+        loadLists: function () { return resolveUserListsUserId().then(loadUserListsSnapshot); }
+    });
     var cardBind = LampaYaniCardBind.create({
         decorate: cardRenderers.decorate,
+        enrich: cardEnrich.enrich,
         cardRenderElement: cardRenderElement,
         attachPosterFallback: function (element, card) { return LampaYaniMedia.attachPosterFallback(element, card); },
         openYummyDetail: function (card, notifyFallback) { return openYummyDetail(card, notifyFallback); },

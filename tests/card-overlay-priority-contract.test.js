@@ -86,7 +86,7 @@ const crowded = api.cardOverlayPriorityPlan({
     voices: true,
     genreTop: true
 });
-assert.strictEqual(crowded.ratings, true, 'ratings hide before list/progress');
+assert.strictEqual(crowded.ratings, true, 'only the most crowded posters drop ratings, still before list/progress');
 assert.strictEqual(crowded.genreTop, true, 'genre top hides before fresh episode');
 assert.strictEqual(crowded.voices, true, 'voice count hides before quality block when needed');
 assert.strictEqual(crowded.update, false, 'fresh episode outranks quality/top/ratings');
@@ -106,7 +106,8 @@ const largeFontSameShape = api.cardOverlayPriorityPlan({
     voices: true,
     genreTop: true
 });
-assert.strictEqual(largeFontSameShape.ratings, true, 'font-scaled posters use emWidth, not raw CSS pixels');
+assert.strictEqual(largeFontSameShape.genreTop, true, 'font-scaled posters use emWidth, not raw CSS pixels');
+assert.strictEqual(largeFontSameShape.ratings, false, 'ratings stay on a tile with a list badge and progress');
 
 const extreme = api.cardOverlayPriorityPlan({
     width: 96,

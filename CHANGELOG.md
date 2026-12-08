@@ -9,6 +9,23 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.6] - 2026-12-08
+
+### Added
+
+- Tiles show which of your lists a title is in wherever it appears, not only in the catalog
+
+### Changed
+
+- Every title tile shows its ratings and the type, status and year line, also in New translations and other feeds
+- The list badge sits beside the ratings instead of pushing them up the poster
+- New translations tiles look like the catalog ones (rounded posters, no red frame)
+
+### Fixed
+
+- A poster that fails to load is tried in its other sizes and as JPEG before outside services
+- The outside poster lookup uses the MyAnimeList and Shikimori ids again
+
 ## [0.64.5] - 2026-12-08
 
 ### Fixed

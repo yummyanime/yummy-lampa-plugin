@@ -125,10 +125,13 @@
         if (Object.prototype.hasOwnProperty.call(cache, key)) return Promise.resolve(cache[key] || '');
         if (pending[key]) return pending[key];
 
+        // YummyAnime names them myanimelist_id / shikimori_id.
         var ids = card.yani_remote_ids || {};
+        var malId = ids.myanimelist_id || ids.mal_id || ids.mal || ids.myanimelist;
+        var shikimoriId = ids.shikimori_id || ids.shikimori;
         var urls = [];
-        if (ids.mal || ids.myanimelist) urls.push({url: 'https://api.jikan.moe/v4/anime/' + encodeURIComponent(ids.mal || ids.myanimelist) + '/full'});
-        if (ids.shikimori) urls.push({url: 'https://shikimori.one/api/animes/' + encodeURIComponent(ids.shikimori) + '.json'});
+        if (malId) urls.push({url: 'https://api.jikan.moe/v4/anime/' + encodeURIComponent(malId) + '/full'});
+        if (shikimoriId) urls.push({url: 'https://shikimori.one/api/animes/' + encodeURIComponent(shikimoriId) + '.json'});
         titles(card).forEach(function (title) {
             urls.push({url: 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(title) + '&limit=1'});
             urls.push({url: 'https://graphql.anilist.co', query: title});
@@ -312,12 +315,35 @@
         if (box && box.length) box.css('background-image', 'url("' + poster.replace(/"/g, '%22') + '")');
     }
 
+    // The same YummyAnime poster in its other sizes and formats: one id is
+    // one picture (a new poster gets a new id), so when posters/big/<id>.webp
+    // fails - a format the TV cannot decode, or one size missing on the CDN -
+    // the JPEG or another size is the same picture. Idea from YummyTV.
+    var POSTER = /^((?:https?:)?\/\/[^/?#]+\/posters\/)([a-z]+)\/(\d+)\.([a-z0-9]+)(\?.*)?$/i;
+
+    function posterSiblings(url) {
+        var match = POSTER.exec(String(url || ''));
+        if (!match) return [];
+        var base = match[1].indexOf('//') === 0 ? 'https:' + match[1] : match[1];
+        // Smaller first (memory on TVs); the JPEG for players without WebP.
+        return ['medium/' + match[3] + '.webp', 'full/' + match[3] + '.jpg', 'big/' + match[3] + '.webp']
+            .map(function (path) { return base + path; })
+            .filter(function (candidate) { return candidate.replace(/^https?:/, '') !== String(url).split('?')[0].replace(/^https?:/, ''); });
+    }
+
     function attach(element, card) {
         var render = renderElement(element, card);
         var image = render.find('img').first();
         var box = render.find('.card__img').first();
         var apply = function (poster) { applyPoster(image, box, poster); };
-        var alternative = function () { find(card).then(apply); };
+        var siblings = posterSiblings(card && (card.poster || card.img));
+        var alternative = function () {
+            if (siblings.length && image.length) {
+                image.one('error.yaniPoster', alternative);
+                return apply(siblings.shift());
+            }
+            find(card).then(apply);
+        };
         prepareLazyRender(render);
         prepareImage(image);
         // Always write the plugin URL over Lampa's copy. Some builds keep a
@@ -331,9 +357,15 @@
 
     function bind(image, card) {
         prepareImage(image);
-        image.off('error.yaniPoster').one('error.yaniPoster', function () {
+        var siblings = posterSiblings(image.attr('src') || card && (card.poster || card.img));
+        var fallback = function () {
+            if (siblings.length) {
+                image.one('error.yaniPoster', fallback);
+                return image.attr('src', siblings.shift());
+            }
             find(card).then(function (poster) { if (poster) image.attr('src', poster); });
-        });
+        };
+        image.off('error.yaniPoster').one('error.yaniPoster', fallback);
         if (!card.poster && !card.img) find(card).then(function (poster) { if (poster) image.attr('src', poster); });
     }
 
@@ -342,6 +374,7 @@
         findAlternativePoster: find,
         findSubjectImage: subjectImage,
         attachPosterFallback: attach,
+        posterSiblings: posterSiblings,
         bindPosterFallback: bind
     };
 }(window));
