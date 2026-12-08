@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.5] - 2026-12-08
+
+### Fixed
+
+- The usage policy can be read to the end with the TV remote: Down and Up scroll the text a screen at a time
+
 ## [0.64.4] - 2026-12-08
 
 ### Changed

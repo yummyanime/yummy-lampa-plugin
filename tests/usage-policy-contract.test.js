@@ -33,6 +33,11 @@ assert.match(ui, /function usagePolicySections\(\)/);
 assert.strictEqual((ui.match(/renderUsagePolicySections\(content\);/g) || []).length, 2, 'the page and the dialog show the same sections');
 assert.match(ui, /yani-policy__section selector/, 'section headings are focusable for the remote');
 assert.match(ui, /scrollIntoView\(\{block: 'nearest'\}\)/, 'the dialog scrolls to the focused section');
+// A remote reads the text page by page: Down/Up scroll the dialog itself
+// (headings alone skipped long paragraphs on TVs), Close comes at the end.
+assert.match(ui, /function createReader\(viewport, root, accept, scrollBy, focus\)/);
+assert.match(ui, /up: function \(\) \{ reader\.up\(\); \},\s*down: function \(\) \{ reader\.down\(\); \}/);
+assert.match(ui, /box\.scrollTop = before \+ delta;/);
 assert.match(fs.readFileSync('style.css', 'utf8'), /\.yani-policy-layer \.yani-policy \{ margin: 0; max-height: calc\(100vh - 4em\); overflow-y: auto; \}/);
 
 // The {site} placeholder resolves to the site of the extension language.

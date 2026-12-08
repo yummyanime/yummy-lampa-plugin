@@ -36,6 +36,45 @@
             });
         }
 
+        // Remote reading: Down/Up move the text by most of a screen, so long
+        // paragraphs between headings are never skipped. Focus follows onto a
+        // heading in view; Close takes focus once the end of the text is shown.
+        // `viewport` is the visible box, `scrollBy(delta)` moves the text and
+        // returns false when it cannot move any further that way.
+        function createReader(viewport, root, accept, scrollBy, focus) {
+            function box(element) { return element.getBoundingClientRect(); }
+            function stepSize() { return Math.max(80, Math.round(viewport().clientHeight * 0.6)); }
+            function inView(element) {
+                var view = box(viewport());
+                var rect = box(element);
+                return rect.height > 0 && rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+            }
+            function focused() { return root.find('.selector.focus')[0]; }
+            function focusInView(fromEnd) {
+                var items = root.find('.yani-policy__section, .yani-policy__title').toArray().filter(inView);
+                var target = fromEnd ? items[items.length - 1] : items[0];
+                if (target && target !== focused()) focus(target);
+            }
+            return {
+                down: function () {
+                    if (focused() === accept[0]) return;
+                    if (inView(accept[0])) return focus(accept[0]);
+                    if (scrollBy(stepSize()) === false) return focus(accept[0]);
+                    focusInView(false);
+                },
+                up: function () {
+                    var moved = scrollBy(-stepSize());
+                    if (moved === false && !inView(accept[0])) {
+                        var first = root.find('.yani-policy__title.selector, .yani-policy__section').first()[0];
+                        if (first) focus(first);
+                        return false;
+                    }
+                    focusInView(true);
+                    return true;
+                }
+            };
+        }
+
         function UsagePolicy(object) {
             var scroll = new Lampa.Scroll({mask: true, over: true, step: 250});
             scroll.minus();
@@ -132,6 +171,14 @@
             });
             $('body').append(layer);
             usagePolicyLayer = layer;
+            var reader = createReader(function () { return dialog[0]; }, layer, accept, function (delta) {
+                var box = dialog[0];
+                var before = box.scrollTop;
+                box.scrollTop = before + delta;
+                return Math.abs(box.scrollTop - before) >= 1;
+            }, function (element) {
+                Lampa.Controller.collectionFocus(element, layer);
+            });
             Lampa.Controller.add('yani_policy', {
                 toggle: function () {
                     Lampa.Controller.collectionSet(layer);
@@ -140,8 +187,8 @@
                 },
                 left: function () {},
                 right: function () {},
-                up: function () { if (window.Navigator && Navigator.canmove('up')) Navigator.move('up'); },
-                down: function () { if (window.Navigator && Navigator.canmove('down')) Navigator.move('down'); },
+                up: function () { reader.up(); },
+                down: function () { reader.down(); },
                 enter: function () { accept.trigger('hover:enter'); },
                 back: function () { closeUsagePolicy(); }
             });
