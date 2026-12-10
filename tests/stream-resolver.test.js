@@ -20,7 +20,7 @@ global.fetch = async function (url) {
         return {
             ok: true,
             text: async function () {
-                return JSON.stringify(movie ? {isSerial: false, items: [
+                return JSON.stringify(movie ? {isSerial: false, vt: 'movie+token', items: [
                     {voiceStudio: '\u041e\u0420\u0422', voiceType: '\u0414\u0443\u0431\u043b\u044f\u0436', vkId: 'cvh-movie'}
                 ]} : {items: [
                     {episode: 2, voiceStudio: 'AniLibria', vkId: 'cvh-video-2'}
@@ -29,10 +29,11 @@ global.fetch = async function (url) {
         };
     }
     if (String(url).indexOf('plapi.cdnvideohub.com/api/v1/player/sv/video/cvh-movie') >= 0) {
+        assert.strictEqual(new URL(url).searchParams.get('vt'), 'movie+token');
         return {
             ok: true,
             text: async function () {
-                return JSON.stringify({sources: {mpegHighUrl: 'https://vd.example.test/movie-720.mp4'}});
+                return JSON.stringify({status: 'STATUS_OK', sources: {hlsUrl: 'https://vd.example.test/movie.m3u8'}});
             }
         };
     }
@@ -238,7 +239,7 @@ Promise.all([
     assert.match(cvh.headers['User-Agent'], /Chrome\/149/);
     var cvhMovie = results[6];
     assert.strictEqual(cvhMovie.source, 'cvh');
-    assert.strictEqual(cvhMovie.url, 'https://vd.example.test/movie-720.mp4', 'CVH movies without an episode field must resolve by the dubbing label');
+    assert.strictEqual(cvhMovie.url, 'https://vd.example.test/movie.m3u8', 'CVH movies without an episode field must resolve by the dubbing label and accept HLS-only responses');
     global.AndroidJS = {};
     return LampaYaniStreamResolver.resolve('https://ru.yummyani.me/iframeVK.html?id=-228989270_456239777').then(function (androidVk) {
         delete global.AndroidJS;
