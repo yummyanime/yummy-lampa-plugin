@@ -873,7 +873,8 @@
                 }
             }
             if (index < 0 || index + 1 >= videos.length) return null;
-            return videos[index + 1];
+            if (!deps.fillerSkip) return videos[index + 1];
+            return videos[deps.fillerSkip.nextIndex(context.card, videos, index)] || null;
         }
 
         // Resolving a stream costs a round trip through the source's player page,
@@ -988,6 +989,7 @@
                 return;
             }
             Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+            if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, context.selected, next);
             // Bumping the return session first: closing the player schedules a
             // focus restore back to the detail page, which must not fire while the
             // next episode is opening.

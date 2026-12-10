@@ -157,7 +157,10 @@
         enrichEpisodeTitles: function (card, group) { return enrichEpisodeTitles(card, group); },
         enrichVoiceOptionQuality: function (item, target) { return enrichVoiceOptionQuality(item, target); },
         episodeOptionTitle: function (card, video) { return episodeOptionTitle(card, video); },
-        episodeFlags: function (card) { return episodeFlagsFor(card); },
+        episodeFlags: function (card) {
+            fillerSkip.prepare(card);
+            return episodeFlagsFor(card);
+        },
         playbackTargetPreference: function () { return playbackTargetPreference(); },
         androidExternalPlayerAvailable: function () { return externalPlayerAvailable(); },
         externalPlayerKind: function () { return isWebOsPlatform() ? 'webos' : 'android'; },
@@ -1608,8 +1611,18 @@
         return value === 'internal' || value === 'external' ? value : 'ask';
     }
 
+    var fillerSkip = LampaYaniFillerSkip.create({
+        enabled: function () {
+            var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_fillers', false) : false;
+            return value === true || value === 'true';
+        },
+        load: function (card) { return episodeMarks(card); },
+        number: function (video) { return LampaYaniEpisode.number(LampaYaniEpisode.valueOf(video)); },
+        notify: function (numbers) { Lampa.Noty.show(t('filler_skipped') + ' ' + numbers.join(', ')); }
+    });
     var playbackWatcherApi = LampaYaniPlaybackWatcher.create({
         t: t,
+        fillerSkip: fillerSkip,
         playbackReturnState: playbackReturnState,
         videoSourceUrl: function (video) { return videoSourceUrl(video); },
         beginPlaybackNavigation: function () { return beginPlaybackNavigation(); },
@@ -1638,6 +1651,7 @@
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
         t: t,
+        fillerSkip: fillerSkip,
         videoData: videoData,
         findStandardLampaCard: findStandardLampaCard,
         playbackReturnState: playbackReturnState,
@@ -1764,7 +1778,13 @@
     // Filler and recap marks need the MyAnimeList id; a card without it simply
     // shows none rather than costing an extra request for the title details.
     function episodeFlagsFor(card) {
-        if (!episodeFlagsEnabled() || !LampaYaniApi.episodeFlags) return Promise.resolve({});
+        return episodeFlagsEnabled() ? episodeMarks(card) : Promise.resolve({});
+    }
+
+    // The marks themselves: "Skip fillers" needs them even when they are not
+    // shown in the episode list.
+    function episodeMarks(card) {
+        if (!LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
         var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
         if (!malId) return Promise.resolve({});

@@ -171,7 +171,7 @@ assert.match(source, /episodeThumbnail\(item\.data\('yaniVideo'\), thumbnails, f
 assert.match(css, /\.yani-playback-browser__episode-preview--banner \{ object-position: center 25%; \}/);
 // YummyAnime keeps the MyAnimeList id as remote_ids.myanimelist_id.
 assert.match(source, /var malId = remote\.myanimelist_id \|\| remote\.mal_id/);
-assert.match(fs.readFileSync('src/ui.js', 'utf8').match(/function episodeFlagsFor[\s\S]*?\n    \}/)[0], /remote\.myanimelist_id/,
+assert.match(fs.readFileSync('src/ui.js', 'utf8').match(/function episodeMarks[\s\S]*?\n    \}/)[0], /remote\.myanimelist_id/,
     'filler marks need the same id');
 context.LampaYaniEpisode = {
     valueOf: function (video) { return video.number; },

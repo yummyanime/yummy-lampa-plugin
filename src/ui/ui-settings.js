@@ -172,6 +172,11 @@
             });
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_skip_fillers', type: 'trigger', default: false},
+                field: {name: t('skip_fillers'), description: t('skip_fillers_description')}
+            });
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_translation_team_badges', type: 'trigger', default: true},
                 field: {name: t('translation_team_badges'), description: t('translation_team_badges_description')}
             });

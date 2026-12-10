@@ -155,7 +155,9 @@
             addToLampaHistory(card);
             syncServerProgress(selected);
 
-            var playlist = buildExternalPlaylist(card, videos);
+            // With "Skip fillers" on, the playlist passes over the fillers ahead.
+            if (deps.fillerSkip) deps.fillerSkip.prepare(card);
+            var playlist = buildExternalPlaylist(card, deps.fillerSkip ? deps.fillerSkip.playlist(card, videos, selected) : videos);
             var current = playlist.filter(function (item) { return item.source === selected; })[0] || {
                 title: title,
                 url: url,
@@ -609,9 +611,13 @@
                 };
             }
 
+            var playing = current.source;
+
             // Lampa has just started the episode of this slot.
             function switched(slot) {
                 var video = slot.entry.source;
+                if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, playing, video);
+                playing = video;
                 entries.forEach(function (other) { if (other !== slot) arm(other); });
                 var next = {card: context.card, group: context.group, videos: context.videos, selected: video, alternatives: context.alternatives || []};
                 video.yani_internal_recovery = 0;
@@ -745,6 +751,7 @@
             var next = playbackWatcherApi.nextEpisodeVideo ? playbackWatcherApi.nextEpisodeVideo(context) : null;
             if (!next) return false;
             Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+            if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, context.selected, next);
             // Lampa is still coming back from the player app: let it settle.
             setTimeout(function () {
                 launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, externalAdvance: true, alternatives: context.alternatives || []});

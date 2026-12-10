@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.8] - 2026-12-10
+
+### Added
+
+- Skip fillers (off by default): automatic advance and the player's next button pass over filler episodes; an episode picked by hand always plays
+
 ## [0.64.7] - 2026-12-10
 
 ### Fixed

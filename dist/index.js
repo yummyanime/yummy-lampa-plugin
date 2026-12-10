@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.7',
-        build: {hash: 'c09592e413', date: '2026-12-10', type: 'test'},
+        version: '0.64.8',
+        build: {hash: '746c9a843f', date: '2026-12-10', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -486,6 +486,9 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.ru.auto_next = 'Автопереход к следующей серии';
     messages.ru.auto_next_description = 'В конце серии запускать следующую и заранее готовить её поток. Во внешнем плеере Android следующая серия открывается, если предыдущая досмотрена до конца';
     messages.ru.auto_next_starting = 'Следующая серия:';
+    messages.ru.skip_fillers = 'Пропускать филлеры';
+    messages.ru.skip_fillers_description = 'При переходе к следующей серии пропускать филлеры (по отметкам MyAnimeList). Выбранная вручную серия играет всегда';
+    messages.ru.filler_skipped = 'Пропущены филлеры:';
     messages.ru.auto_next_last_voice = 'Это последняя доступная серия в этой озвучке';
     messages.ru.auto_next_last_title = 'Это последняя доступная серия этого тайтла';
     messages.ru.resolver_server = 'Сервер резолвера YummyAnime';
@@ -653,6 +656,9 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.auto_next = 'Auto-play the next episode';
     messages.en.auto_next_description = 'Start the next episode when one ends and resolve its stream in advance. In an external Android player the next episode opens when the previous one was played to the end';
     messages.en.auto_next_starting = 'Next episode:';
+    messages.en.skip_fillers = 'Skip fillers';
+    messages.en.skip_fillers_description = 'Pass over filler episodes (MyAnimeList marks) when moving to the next one. An episode you pick yourself always plays';
+    messages.en.filler_skipped = 'Fillers skipped:';
     messages.en.auto_next_last_voice = 'This is the last available episode in this dub';
     messages.en.auto_next_last_title = 'This is the last available episode of this title';
     messages.en.resolver_server = 'YummyAnime resolver server';
@@ -1151,6 +1157,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.auto_next = 'Автоперехід до наступної серії';
     messages.uk.auto_next_description = 'Наприкінці серії запускати наступну та заздалегідь готувати її потік. У зовнішньому плеєрі Android наступна серія відкривається, якщо попередню переглянуто до кінця';
     messages.uk.auto_next_starting = 'Наступна серія:';
+    messages.uk.skip_fillers = 'Пропускати філери';
+    messages.uk.skip_fillers_description = 'Під час переходу до наступної серії пропускати філери (за позначками MyAnimeList). Вибрана вручну серія відтворюється завжди';
+    messages.uk.filler_skipped = 'Пропущено філери:';
     messages.uk.auto_next_last_voice = 'Це останній доступний епізод у цьому озвученні';
     messages.uk.auto_next_last_title = 'Це останній доступний епізод цього тайтлу';
     messages.uk.resolver_server = 'Сервер резолвера YummyAnime';
@@ -5413,6 +5422,79 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    // "Skip fillers": automatic advance and the player's playlist pass over
+    // the episodes MyAnimeList marks as filler. An episode the viewer picks
+    // themselves always plays, and recaps are not skipped.
+
+    function create(deps) {
+        var enabled = deps.enabled;
+        var number = deps.number;
+        var marks = {};
+
+        // Reads the title's marks ahead of time: the playlist and the advance
+        // need them at once.
+        function prepare(card) {
+            if (!card || !card.yani_id || !enabled()) return Promise.resolve();
+            return Promise.resolve(deps.load(card)).then(function (flags) {
+                marks[card.yani_id] = flags || {};
+            }).catch(function () {});
+        }
+
+        function isFiller(card, video) {
+            if (!enabled() || !card) return false;
+            var flags = marks[card.yani_id];
+            var episode = number(video);
+            return Boolean(flags && isFinite(episode) && flags[String(episode)] && flags[String(episode)].filler);
+        }
+
+        // Index of the episode to play after `index`: the first that is not a
+        // filler. When only fillers are left, they are played rather than
+        // ending the title early.
+        function nextIndex(card, videos, index) {
+            for (var i = index + 1; i < videos.length; i++) {
+                if (!isFiller(card, videos[i])) return i;
+            }
+            return index + 1 < videos.length ? index + 1 : -1;
+        }
+
+        // The playlist keeps everything up to the playing episode, so that
+        // "previous" still works, and drops the fillers ahead of it.
+        function playlist(card, videos, selected) {
+            var index = videos.indexOf(selected);
+            if (index < 0 || !enabled()) return videos;
+            var ahead = videos.slice(index + 1).filter(function (video) { return !isFiller(card, video); });
+            if (!ahead.length) return videos;
+            return videos.slice(0, index + 1).concat(ahead);
+        }
+
+        // Numbers of the fillers passed over between two episodes.
+        function skipped(card, videos, from, to) {
+            var start = number(from);
+            var end = number(to);
+            var seen = {};
+            return (videos || []).filter(function (video) {
+                var episode = number(video);
+                if (!(episode > start && episode < end) || seen[episode] || !isFiller(card, video)) return false;
+                seen[episode] = true;
+                return true;
+            }).map(number);
+        }
+
+        function announce(card, videos, from, to) {
+            var numbers = skipped(card, videos, from, to);
+            if (numbers.length) deps.notify(numbers);
+        }
+
+        return {prepare: prepare, isFiller: isFiller, nextIndex: nextIndex, playlist: playlist, skipped: skipped, announce: announce};
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.FillerSkip = window.LampaYaniFillerSkip = {create: create};
+}(window));
+
+(function (window) {
+    'use strict';
+
     /*
      * AniLiberty (AniLibria) episodes as one more dubbing of a YummyAnime
      * title. YummyAnime itself only lists Kodik, CVH, Alloha, VK and a few
@@ -9179,6 +9261,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 component: 'yani_options',
                 param: {name: 'yani_episode_flags', type: 'trigger', default: true},
                 field: {name: t('episode_flags'), description: t('episode_flags_description')}
+            });
+            addParam({
+                component: 'yani_options',
+                param: {name: 'yani_skip_fillers', type: 'trigger', default: false},
+                field: {name: t('skip_fillers'), description: t('skip_fillers_description')}
             });
             addParam({
                 component: 'yani_options',
@@ -16558,7 +16645,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 }
             }
             if (index < 0 || index + 1 >= videos.length) return null;
-            return videos[index + 1];
+            if (!deps.fillerSkip) return videos[index + 1];
+            return videos[deps.fillerSkip.nextIndex(context.card, videos, index)] || null;
         }
 
         // Resolving a stream costs a round trip through the source's player page,
@@ -16673,6 +16761,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return;
             }
             Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+            if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, context.selected, next);
             // Bumping the return session first: closing the player schedules a
             // focus restore back to the detail page, which must not fire while the
             // next episode is opening.
@@ -17255,7 +17344,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             addToLampaHistory(card);
             syncServerProgress(selected);
 
-            var playlist = buildExternalPlaylist(card, videos);
+            // With "Skip fillers" on, the playlist passes over the fillers ahead.
+            if (deps.fillerSkip) deps.fillerSkip.prepare(card);
+            var playlist = buildExternalPlaylist(card, deps.fillerSkip ? deps.fillerSkip.playlist(card, videos, selected) : videos);
             var current = playlist.filter(function (item) { return item.source === selected; })[0] || {
                 title: title,
                 url: url,
@@ -17709,9 +17800,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 };
             }
 
+            var playing = current.source;
+
             // Lampa has just started the episode of this slot.
             function switched(slot) {
                 var video = slot.entry.source;
+                if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, playing, video);
+                playing = video;
                 entries.forEach(function (other) { if (other !== slot) arm(other); });
                 var next = {card: context.card, group: context.group, videos: context.videos, selected: video, alternatives: context.alternatives || []};
                 video.yani_internal_recovery = 0;
@@ -17845,6 +17940,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var next = playbackWatcherApi.nextEpisodeVideo ? playbackWatcherApi.nextEpisodeVideo(context) : null;
             if (!next) return false;
             Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+            if (deps.fillerSkip) deps.fillerSkip.announce(context.card, context.videos, context.selected, next);
             // Lampa is still coming back from the player app: let it settle.
             setTimeout(function () {
                 launchVideo(context.card, context.group, context.videos, next, {autoAdvance: true, externalAdvance: true, alternatives: context.alternatives || []});
@@ -29550,7 +29646,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         enrichEpisodeTitles: function (card, group) { return enrichEpisodeTitles(card, group); },
         enrichVoiceOptionQuality: function (item, target) { return enrichVoiceOptionQuality(item, target); },
         episodeOptionTitle: function (card, video) { return episodeOptionTitle(card, video); },
-        episodeFlags: function (card) { return episodeFlagsFor(card); },
+        episodeFlags: function (card) {
+            fillerSkip.prepare(card);
+            return episodeFlagsFor(card);
+        },
         playbackTargetPreference: function () { return playbackTargetPreference(); },
         androidExternalPlayerAvailable: function () { return externalPlayerAvailable(); },
         externalPlayerKind: function () { return isWebOsPlatform() ? 'webos' : 'android'; },
@@ -31001,8 +31100,18 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return value === 'internal' || value === 'external' ? value : 'ask';
     }
 
+    var fillerSkip = LampaYaniFillerSkip.create({
+        enabled: function () {
+            var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_fillers', false) : false;
+            return value === true || value === 'true';
+        },
+        load: function (card) { return episodeMarks(card); },
+        number: function (video) { return LampaYaniEpisode.number(LampaYaniEpisode.valueOf(video)); },
+        notify: function (numbers) { Lampa.Noty.show(t('filler_skipped') + ' ' + numbers.join(', ')); }
+    });
     var playbackWatcherApi = LampaYaniPlaybackWatcher.create({
         t: t,
+        fillerSkip: fillerSkip,
         playbackReturnState: playbackReturnState,
         videoSourceUrl: function (video) { return videoSourceUrl(video); },
         beginPlaybackNavigation: function () { return beginPlaybackNavigation(); },
@@ -31031,6 +31140,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
         t: t,
+        fillerSkip: fillerSkip,
         videoData: videoData,
         findStandardLampaCard: findStandardLampaCard,
         playbackReturnState: playbackReturnState,
@@ -31157,7 +31267,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     // Filler and recap marks need the MyAnimeList id; a card without it simply
     // shows none rather than costing an extra request for the title details.
     function episodeFlagsFor(card) {
-        if (!episodeFlagsEnabled() || !LampaYaniApi.episodeFlags) return Promise.resolve({});
+        return episodeFlagsEnabled() ? episodeMarks(card) : Promise.resolve({});
+    }
+
+    // The marks themselves: "Skip fillers" needs them even when they are not
+    // shown in the episode list.
+    function episodeMarks(card) {
+        if (!LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
         var malId = remote.myanimelist_id || remote.mal_id || remote.mal || remote.myanimelist;
         if (!malId) return Promise.resolve({});
