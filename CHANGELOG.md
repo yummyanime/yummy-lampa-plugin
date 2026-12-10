@@ -14,6 +14,9 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 ### Added
 
 - Skip fillers (off by default): automatic advance and the player's next button pass over filler episodes; an episode picked by hand always plays
+- The title page shows how many of the aired episodes are filler
+- Copy lists from Shikimori by nickname (Settings, extra options): titles already in YummyAnime lists stay as they are, and nothing is added before a confirmation
+- Sign up and Forgot password buttons on the sign-in page, each with a QR code for the phone
 
 ## [0.64.7] - 2026-12-10
 

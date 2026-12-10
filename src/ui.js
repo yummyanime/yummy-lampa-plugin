@@ -1270,6 +1270,7 @@
     function Detail(object) {
         return LampaYaniDetail.create(object, {
             t: t,
+            episodeFlags: function (card) { return episodeFlagsFor(card); },
             locale: locale,
             getYummyId: getYummyId,
             toCard: toCard,
@@ -2002,8 +2003,33 @@
         });
     }
 
+    var listImport = LampaYaniListImport.create({
+        t: t,
+        fetch: function (url) { return window.fetch(url); },
+        authorized: function () { return Boolean(LampaYaniAuth.token()); },
+        userId: function () { return resolveUserListsUserId(); },
+        userLists: function (id) { return LampaYaniApi.userLists(id); },
+        catalog: function (params) { return LampaYaniApi.catalog(params); },
+        add: function (id, animes) { return LampaYaniApi.importLists(id, animes); },
+        input: function (params, done) { showYummyInput(params, done); },
+        select: function (params) { showYummySelect(params); },
+        notify: function (message) { Lampa.Noty.show(message); },
+        loading: function (on) {
+            if (!Lampa.Loading) return;
+            if (on && Lampa.Loading.start) Lampa.Loading.start();
+            else if (!on && Lampa.Loading.stop) Lampa.Loading.stop();
+        },
+        lastNickname: function () { return String(Lampa.Storage.get('yani_shiki_nick', '') || ''); },
+        remember: function (nickname) { Lampa.Storage.set('yani_shiki_nick', nickname); },
+        changed: function () {
+            userListsSnapshot = null;
+            cardEnrich.forgetLists();
+        }
+    });
+
     var settingsSection = LampaYaniSettings.create({
         t: t,
+        importShikimori: function () { listImport.start(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },

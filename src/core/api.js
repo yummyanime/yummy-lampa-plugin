@@ -761,6 +761,15 @@
             control = control || {};
             return request('/users/' + encodeURIComponent(id) + '/lists', {auth: true, cache: false, signal: control.signal});
         },
+        // Several titles at once: [{id, list, rate}].
+        importLists: function (userId, animes) {
+            return request('/users/' + encodeURIComponent(userId) + '/lists', {
+                method: 'POST',
+                auth: true,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({animes: animes})
+            });
+        },
         subscriptions: function (id) {
             return request('/users/' + encodeURIComponent(id) + '/lists/subs', {auth: true, cache: false});
         },

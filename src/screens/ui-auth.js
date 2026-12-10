@@ -118,11 +118,24 @@
             }
             content.append(actions);
 
+            // Both are done on the website: it asks for a captcha and an
+            // e-mail, so the phone is the place for it.
+            if (!authorized) {
+                var links = $('<div class="yani-auth__actions"></div>');
+                addAction(links, 'register', t('auth_register'), '', function () { openSite('auth_register', '#login'); });
+                addAction(links, 'reset', t('auth_reset_password'), '', function () { openSite('auth_reset_password', '#reset-password'); });
+                content.append(links);
+            }
+
             if (authorized && account.login) {
                 content.append($('<div class="yani-auth__account"></div>').text(t('auth_account') + ': ' + account.login));
             }
             content.append($('<div class="yani-auth__hint"></div>').text(deps.hint ? deps.hint() : t('auth_hint')));
             setTimeout(refreshFocus, 0);
+        }
+
+        function openSite(title, hash) {
+            LampaYaniSupport.show({title: title, url: LampaYaniI18n.websiteUrl() + hash}, t);
         }
 
         // A captcha cannot be solved in Lampa: the viewer signs in once on

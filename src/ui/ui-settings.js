@@ -141,6 +141,12 @@
             });
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_import_shiki', type: 'button'},
+                field: {name: t('import_shiki'), description: t('import_shiki_description')},
+                onChange: deps.importShikimori
+            });
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_live_notifications', type: 'trigger', default: true},
                 field: {name: t('live_notifications'), description: t('live_notifications_description')},
                 onChange: function () { if (window.LampaYaniRealtime) LampaYaniRealtime.check(); }

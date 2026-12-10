@@ -26,7 +26,11 @@
     }
 
     function open(key, t) {
-        var link = LINKS[key];
+        show(LINKS[key], t);
+    }
+
+    // A QR code for the phone, the address and an Open button: {title, url}.
+    function show(link, t) {
         if (!link || !window.Lampa || !Lampa.Modal) return;
         t = t || function (name) { return name; };
         var previous = Lampa.Controller && Lampa.Controller.enabled ? Lampa.Controller.enabled().name : 'content';
@@ -67,5 +71,5 @@
     }
 
     window.LampaYani = window.LampaYani || {};
-    window.LampaYani.Support = window.LampaYaniSupport = {LINKS: LINKS, open: open, choose: choose};
+    window.LampaYani.Support = window.LampaYaniSupport = {LINKS: LINKS, open: open, show: show, choose: choose};
 }(window));
