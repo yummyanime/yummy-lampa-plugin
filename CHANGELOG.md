@@ -9,6 +9,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.7] - 2026-12-10
+
 ### Fixed
 
 - CVH playback supports the updated API's playback tokens and HLS-only responses.

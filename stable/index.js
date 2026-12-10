@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.6',
-        build: {hash: '6804318148', date: '2026-12-08', type: 'production'},
+        version: '0.64.7',
+        build: {hash: 'c09592e413', date: '2026-12-10', type: 'production'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -4312,11 +4312,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // that will actually play, so the signature matches either way.
         var playbackUserAgent = deviceUserAgent();
         var headers = {
+            Origin: 'https://ru.yummyani.me',
             Referer: 'https://ru.yummyani.me/',
             'User-Agent': playbackUserAgent,
             Accept: 'application/json'
         };
-        var playlistUrl = 'https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&id=' + encodeURIComponent(animeId) + '&aggr=mali';
+        var playlistUrl = 'https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=745&id=' + encodeURIComponent(animeId) + '&aggr=mali&inct=true';
         return requestJson(playlistUrl, {headers: headers}).then(function (playlist) {
             var playlistItems = playlist && Array.isArray(playlist.items) ? playlist.items : [];
             var playlistTags = playlist && Array.isArray(playlist.tags) ? playlist.tags : [];
@@ -4341,8 +4342,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return sameVoice(item && item.voiceStudio, dubbingLabel);
             })[0] || candidates[0];
             if (!selected || !selected.vkId) throw new Error('CVH episode not found');
-            return requestJson('https://plapi.cdnvideohub.com/api/v1/player/sv/video/' + encodeURIComponent(selected.vkId), {headers: headers});
+            var videoUrl = 'https://plapi.cdnvideohub.com/api/v1/player/sv/video/' + encodeURIComponent(selected.vkId);
+            if (playlist.vt) videoUrl += '?vt=' + encodeURIComponent(playlist.vt);
+            return requestJson(videoUrl, {headers: headers});
         }).then(function (video) {
+            if (video && video.status && video.status !== 'STATUS_OK') throw new Error('CVH video unavailable');
             var sources = video && video.sources || {};
             var failoverHost = video && video.failoverHost || '';
             var qualities = {};
@@ -4357,6 +4361,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 if (streamUrl) qualities[item[0]] = streamUrl;
             });
             var labels = Object.keys(qualities);
+            var hls = String(sources.hlsUrl || video && video.hlsUrl || '').trim();
+            if (!labels.length && /^https?:\/\//i.test(hls)) {
+                qualities.HLS = hls;
+                labels.push('HLS');
+            }
             if (!labels.length) throw new Error('CVH stream links not found');
             var preferredQuality = String(options.preferredQuality || '').trim();
             var label = preferredQuality && qualities[preferredQuality] ? preferredQuality : labels[labels.length - 1];
