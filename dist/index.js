@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.8',
-        build: {hash: 'e08868a4a0', date: '2026-12-10', type: 'test'},
+        version: '0.64.9',
+        build: {hash: '9d726639cd', date: '2026-12-11', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -8248,6 +8248,31 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         if (!window.CSS.supports('content-visibility', 'auto')) return;
         if (!render.find('.card__view').length) return;
         render.addClass('yani-card--lazy-render');
+        watchActivityReturn();
+    }
+
+    // Lampa hides a screen while another one is open. Coming back, Chromium
+    // does not always re-check `content-visibility: auto` for cards that
+    // stayed in view, so their posters stay blank until focus reaches them
+    // (the focused card is always visible). Setting the class again on the
+    // next frame makes the browser look at them anew.
+    var activityWatched = false;
+
+    function refreshLazyRender() {
+        var cards = $('.activity--active .yani-card--lazy-render');
+        if (!cards.length) return;
+        cards.removeClass('yani-card--lazy-render');
+        var restore = function () { cards.addClass('yani-card--lazy-render'); };
+        if (global.requestAnimationFrame) global.requestAnimationFrame(function () { global.requestAnimationFrame(restore); });
+        else setTimeout(restore, 32);
+    }
+
+    function watchActivityReturn() {
+        if (activityWatched || !global.Lampa || !Lampa.Listener || !Lampa.Listener.follow) return;
+        activityWatched = true;
+        Lampa.Listener.follow('activity', function (event) {
+            if (event && event.type === 'start') setTimeout(refreshLazyRender, 0);
+        });
     }
 
     function applyPoster(image, box, poster) {
@@ -14420,6 +14445,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return true;
             }
 
+            // True for an episode in the top row of the episode grid.
+            function firstEpisodeRow(element) {
+                var item = $(element);
+                if (!element || !content[0].contains(element) || !item.hasClass('yani-playback-browser__episode')) return false;
+                var first = content.find('.yani-playback-browser__episode')[0];
+                return !!first && first.offsetTop === element.offsetTop;
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -14694,6 +14727,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     up: function () {
                         moves += 1;
                         var titleButton = content.find('.yani-playback-browser__title-button:not(.yani-playback-browser__manage)')[0];
+                        // The range buttons fill only the left of their row:
+                        // from the right of the first episode row Lampa's
+                        // navigator would skip them for the dubbing above.
+                        if (firstEpisodeRow(last)) {
+                            var range = content.find('.yani-playback-browser__range.active')[0];
+                            if (range) return focusElement(range);
+                        }
                         if (Navigator.canmove('up')) {
                             var from = last;
                             Navigator.move('up');

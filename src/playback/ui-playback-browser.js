@@ -577,6 +577,14 @@
                 return true;
             }
 
+            // True for an episode in the top row of the episode grid.
+            function firstEpisodeRow(element) {
+                var item = $(element);
+                if (!element || !content[0].contains(element) || !item.hasClass('yani-playback-browser__episode')) return false;
+                var first = content.find('.yani-playback-browser__episode')[0];
+                return !!first && first.offsetTop === element.offsetTop;
+            }
+
             function focusWhenShown(target, attempt, startMoves) {
                 if (startMoves === undefined) startMoves = moves;
                 setTimeout(function () {
@@ -851,6 +859,13 @@
                     up: function () {
                         moves += 1;
                         var titleButton = content.find('.yani-playback-browser__title-button:not(.yani-playback-browser__manage)')[0];
+                        // The range buttons fill only the left of their row:
+                        // from the right of the first episode row Lampa's
+                        // navigator would skip them for the dubbing above.
+                        if (firstEpisodeRow(last)) {
+                            var range = content.find('.yani-playback-browser__range.active')[0];
+                            if (range) return focusElement(range);
+                        }
                         if (Navigator.canmove('up')) {
                             var from = last;
                             Navigator.move('up');

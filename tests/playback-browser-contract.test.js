@@ -118,6 +118,9 @@ assert.match(css, /\.yani-playback-browser__range\.focus[\s\S]*outline: \.14em s
     'the focused episode range must have a clear focus ring');
 assert.match(source, /function wrapEpisode\(direction\)[\s\S]*?neighbour\.offsetTop === last\.offsetTop\) return false;/,
     'left and right wrap only between episode rows; inside a row the navigator moves as before');
+assert.match(source, /if \(firstEpisodeRow\(last\)\) \{\s*var range = content\.find\('\.yani-playback-browser__range\.active'\)\[0\];\s*if \(range\) return focusElement\(range\);/,
+    'up from any episode of the top row goes to the active range, also from the right side of the grid');
+assert.match(source, /function firstEpisodeRow\(element\)[\s\S]*?first\.offsetTop === element\.offsetTop;/);
 assert.match(source, /left: function \(\) \{\s*moves \+= 1;\s*if \(wrapEpisode\(-1\)\) return;\s*if \(Navigator\.canmove\('left'\)\)/,
     'left at the start of an episode row goes to the row above before falling back to the menu');
 assert.match(source, /right: function \(\) \{ moves \+= 1; if \(!wrapEpisode\(1\)\) Navigator\.move\('right'\); \}/,

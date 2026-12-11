@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.9] - 2026-12-11
+
+### Fixed
+
+- Up from any episode of the top row in the playback browser goes to the episode ranges
+- Posters in a director, studio or other list show at once after returning from a title, not only once focus moves
+
 ## [0.64.8] - 2026-12-10
 
 ### Added

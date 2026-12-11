@@ -307,6 +307,31 @@
         if (!window.CSS.supports('content-visibility', 'auto')) return;
         if (!render.find('.card__view').length) return;
         render.addClass('yani-card--lazy-render');
+        watchActivityReturn();
+    }
+
+    // Lampa hides a screen while another one is open. Coming back, Chromium
+    // does not always re-check `content-visibility: auto` for cards that
+    // stayed in view, so their posters stay blank until focus reaches them
+    // (the focused card is always visible). Setting the class again on the
+    // next frame makes the browser look at them anew.
+    var activityWatched = false;
+
+    function refreshLazyRender() {
+        var cards = $('.activity--active .yani-card--lazy-render');
+        if (!cards.length) return;
+        cards.removeClass('yani-card--lazy-render');
+        var restore = function () { cards.addClass('yani-card--lazy-render'); };
+        if (global.requestAnimationFrame) global.requestAnimationFrame(function () { global.requestAnimationFrame(restore); });
+        else setTimeout(restore, 32);
+    }
+
+    function watchActivityReturn() {
+        if (activityWatched || !global.Lampa || !Lampa.Listener || !Lampa.Listener.follow) return;
+        activityWatched = true;
+        Lampa.Listener.follow('activity', function (event) {
+            if (event && event.type === 'start') setTimeout(refreshLazyRender, 0);
+        });
     }
 
     function applyPoster(image, box, poster) {

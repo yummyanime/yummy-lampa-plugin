@@ -19,6 +19,9 @@ assert.match(css, /\.yani-card--lazy-render \.card__view\s*\{[\s\S]{0,180}conten
     'off-screen poster subtrees must skip rendering without removing cards from Navigator');
 assert.match(css, /\.yani-card--lazy-render\.focus \.card__view[\s\S]{0,180}content-visibility:\s*visible/,
     'a focused card must render immediately');
+assert.match(media, /Lampa\.Listener\.follow\('activity', function \(event\) \{\s*if \(event && event\.type === 'start'\) setTimeout\(refreshLazyRender, 0\);/,
+    'coming back to a screen sets the lazy-render class again, so visible posters are drawn without moving focus');
+assert.match(media, /function refreshLazyRender\(\)[\s\S]*?cards\.removeClass\('yani-card--lazy-render'\);[\s\S]*?cards\.addClass\('yani-card--lazy-render'\)/);
 assert.match(media, /apply\(card && \(card\.poster \|\| card\.img\)/, 'catalog cards must force the plugin poster over Lampa\'s copy');
 assert.match(api, /var pendingRequests = \{\};/, 'identical in-flight API requests must be deduplicated');
 assert.match(card, /queries\.slice\(0, 2\)/, 'native Lampa matching must use a bounded title set');
