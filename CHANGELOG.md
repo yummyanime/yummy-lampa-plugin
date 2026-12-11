@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.10] - 2026-12-11
+
+### Fixed
+
+- Coming back from a title focuses the card that was opened in a director, studio or catalog list
+
 ## [0.64.9] - 2026-12-11
 
 ### Fixed

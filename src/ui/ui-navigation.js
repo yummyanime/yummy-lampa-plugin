@@ -198,6 +198,20 @@
                 var element = remember(event.currentTarget || this);
                 if (element && options.scroll && options.scroll.update) options.scroll.update($(element), true);
             });
+            // Lampa fires hover:focus without bubbling, so the delegated
+            // handler above never hears it from cards Lampa focuses itself.
+            // A capturing listener on the host sees every one.
+            if (captureHost && captureHost.removeEventListener) captureHost.removeEventListener('hover:focus', onCapturedFocus, true);
+            captureHost = host[0];
+            if (captureHost && captureHost.addEventListener) captureHost.addEventListener('hover:focus', onCapturedFocus, true);
+        }
+
+        var captureHost = null;
+
+        function onCapturedFocus(event) {
+            if (event.bubbles) return;
+            var element = $(event.target).closest(options.selector || '.selector')[0];
+            if (element && captureHost && captureHost.contains(element)) remember(element);
         }
 
         function snapshot() {
@@ -208,6 +222,8 @@
             destroyed = true;
             var currentRoot = root();
             if (currentRoot && currentRoot.length) currentRoot.off(namespace);
+            if (captureHost && captureHost.removeEventListener) captureHost.removeEventListener('hover:focus', onCapturedFocus, true);
+            captureHost = null;
             state.last = null;
             if (forget) {
                 delete scopeStates[id];

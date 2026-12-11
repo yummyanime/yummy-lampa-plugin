@@ -21,6 +21,13 @@ assert.match(css, /\.yani-card--lazy-render\.focus \.card__view[\s\S]{0,180}cont
     'a focused card must render immediately');
 assert.match(media, /Lampa\.Listener\.follow\('activity', function \(event\) \{\s*if \(event && event\.type === 'start'\) setTimeout\(refreshLazyRender, 0\);/,
     'coming back to a screen sets the lazy-render class again, so visible posters are drawn without moving focus');
+const catalogControls = fs.readFileSync('src/screens/ui-catalog-controls.js', 'utf8');
+const navigationScope = fs.readFileSync('src/ui/ui-navigation.js', 'utf8');
+assert.match(catalogControls, /cardFocusHost\.addEventListener\('hover:focus', onCardFocus, true\)/,
+    'Lampa\'s hover:focus does not bubble: the catalog must listen in the capture phase to remember the opened card');
+assert.match(catalogControls, /function onCardFocus\(event\)[\s\S]*?lastCatalogCard = card;\s*comp\.last = card;/);
+assert.match(navigationScope, /captureHost\.addEventListener\('hover:focus', onCapturedFocus, true\)/,
+    'focus scopes remember cards Lampa focuses itself');
 assert.match(media, /function refreshLazyRender\(\)[\s\S]*?cards\.removeClass\('yani-card--lazy-render'\);[\s\S]*?cards\.addClass\('yani-card--lazy-render'\)/);
 assert.match(media, /apply\(card && \(card\.poster \|\| card\.img\)/, 'catalog cards must force the plugin poster over Lampa\'s copy');
 assert.match(api, /var pendingRequests = \{\};/, 'identical in-flight API requests must be deduplicated');

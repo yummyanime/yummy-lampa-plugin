@@ -42,6 +42,16 @@
         var controlsReady = false;
         var lastCatalogCard = null;
         var shortcutHandler = null;
+        var cardFocusHost = null;
+
+        function onCardFocus(event) {
+            if (event.bubbles) return;
+            var card = $(event.target).closest('.card.selector')[0];
+            if (!card || !cardFocusHost || !cardFocusHost.contains(card)) return;
+            lastCatalogCard = card;
+            comp.last = card;
+        }
+
         var focusScope = LampaYaniNavigation.createScope({
             id: 'catalog:' + cleanCatalogRoute(),
             root: function () { return comp.render(); },
@@ -420,6 +430,12 @@
                 comp.last = lastCatalogCard;
                 revealCatalogCard($(lastCatalogCard));
             });
+            // Lampa's own hover:focus does not bubble: without this the
+            // remembered card stayed the first one and coming back from a
+            // title moved focus off the card that had been opened.
+            if (cardFocusHost) cardFocusHost.removeEventListener('hover:focus', onCardFocus, true);
+            cardFocusHost = root[0];
+            if (cardFocusHost) cardFocusHost.addEventListener('hover:focus', onCardFocus, true);
             setTimeout(function () {
                 syncNavigationCollection();
                 focusCards(true);
@@ -474,6 +490,8 @@
             destroy: function () {
                 if (shortcutHandler) document.removeEventListener('keydown', shortcutHandler, true);
                 shortcutHandler = null;
+                if (cardFocusHost) cardFocusHost.removeEventListener('hover:focus', onCardFocus, true);
+                cardFocusHost = null;
                 focusScope.destroy();
             }
         };

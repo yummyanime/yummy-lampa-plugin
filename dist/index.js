@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.9',
-        build: {hash: '9d726639cd', date: '2026-12-11', type: 'test'},
+        version: '0.64.10',
+        build: {hash: '777f82062b', date: '2026-12-11', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -8696,6 +8696,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 var element = remember(event.currentTarget || this);
                 if (element && options.scroll && options.scroll.update) options.scroll.update($(element), true);
             });
+            // Lampa fires hover:focus without bubbling, so the delegated
+            // handler above never hears it from cards Lampa focuses itself.
+            // A capturing listener on the host sees every one.
+            if (captureHost && captureHost.removeEventListener) captureHost.removeEventListener('hover:focus', onCapturedFocus, true);
+            captureHost = host[0];
+            if (captureHost && captureHost.addEventListener) captureHost.addEventListener('hover:focus', onCapturedFocus, true);
+        }
+
+        var captureHost = null;
+
+        function onCapturedFocus(event) {
+            if (event.bubbles) return;
+            var element = $(event.target).closest(options.selector || '.selector')[0];
+            if (element && captureHost && captureHost.contains(element)) remember(element);
         }
 
         function snapshot() {
@@ -8706,6 +8720,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             destroyed = true;
             var currentRoot = root();
             if (currentRoot && currentRoot.length) currentRoot.off(namespace);
+            if (captureHost && captureHost.removeEventListener) captureHost.removeEventListener('hover:focus', onCapturedFocus, true);
+            captureHost = null;
             state.last = null;
             if (forget) {
                 delete scopeStates[id];
@@ -10437,6 +10453,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var controlsReady = false;
         var lastCatalogCard = null;
         var shortcutHandler = null;
+        var cardFocusHost = null;
+
+        function onCardFocus(event) {
+            if (event.bubbles) return;
+            var card = $(event.target).closest('.card.selector')[0];
+            if (!card || !cardFocusHost || !cardFocusHost.contains(card)) return;
+            lastCatalogCard = card;
+            comp.last = card;
+        }
+
         var focusScope = LampaYaniNavigation.createScope({
             id: 'catalog:' + cleanCatalogRoute(),
             root: function () { return comp.render(); },
@@ -10815,6 +10841,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 comp.last = lastCatalogCard;
                 revealCatalogCard($(lastCatalogCard));
             });
+            // Lampa's own hover:focus does not bubble: without this the
+            // remembered card stayed the first one and coming back from a
+            // title moved focus off the card that had been opened.
+            if (cardFocusHost) cardFocusHost.removeEventListener('hover:focus', onCardFocus, true);
+            cardFocusHost = root[0];
+            if (cardFocusHost) cardFocusHost.addEventListener('hover:focus', onCardFocus, true);
             setTimeout(function () {
                 syncNavigationCollection();
                 focusCards(true);
@@ -10869,6 +10901,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             destroy: function () {
                 if (shortcutHandler) document.removeEventListener('keydown', shortcutHandler, true);
                 shortcutHandler = null;
+                if (cardFocusHost) cardFocusHost.removeEventListener('hover:focus', onCardFocus, true);
+                cardFocusHost = null;
                 focusScope.destroy();
             }
         };
