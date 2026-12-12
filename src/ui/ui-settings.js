@@ -507,6 +507,7 @@
                 ['catalog', 'catalog'],
                 ['genres', 'genres'],
                 ['search', 'search'],
+                ['random', 'random_anime'],
                 ['schedule', 'schedule'],
                 ['new_translations', 'new_translations'],
                 ['continue_watching', 'watch_history'],
@@ -560,6 +561,13 @@
                 param: {name: 'yani_self_check', type: 'button'},
                 field: {name: t('self_check'), description: t('self_check_description')},
                 onChange: showSelfCheck
+            });
+
+            addParam({
+                component: 'yani_options',
+                param: {name: 'yani_support_report', type: 'button'},
+                field: {name: t('support_report'), description: t('support_report_description')},
+                onChange: openSupportReport
             });
 
             addParam({
@@ -724,6 +732,10 @@
                 selfCheckRunning = false;
                 console.error('[YummyAnime Self-check]', error);
             });
+        }
+
+        function openSupportReport() {
+            Lampa.Activity.push({url: 'yani/support-report', title: 'YummyAnime · ' + t('support_report'), component: 'yani_support_report'});
         }
 
         function openSettingsLogin() {
@@ -905,6 +917,7 @@
             addSettings: addSettings,
             pageEntries: pageEntries,
             setPageOpen: setPageOpen,
+            selfCheckSubtitle: selfCheckSubtitle,
             localizedAuthText: localizedAuthText,
             syncSettingsAuthStatus: syncSettingsAuthStatus,
             openSettingsLogin: openSettingsLogin,

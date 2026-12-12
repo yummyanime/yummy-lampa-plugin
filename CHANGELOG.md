@@ -9,6 +9,15 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.14] - 2026-12-12
+
+### Added
+
+- Logos of MC Entertainment (also for Mega Anime), Bezdari Sound, Voice Acting Team, Nineteg Studio, AniMaunt, MedusaSub, Onibaku, TVShows, Манипулятор, AniFilm and Kazoku Project
+- The logo of Studio MIR also for "Творческая студия МИР"
+- "Random anime" on the home screen: opens a title from the catalog, as on the website, or from the Planned list
+- "Screen for support" in the settings: versions, device, changed settings, self-check and the latest errors on one screen to photograph
+
 ## [0.64.13] - 2026-12-12
 
 ### Added

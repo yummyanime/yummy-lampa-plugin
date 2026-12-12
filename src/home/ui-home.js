@@ -30,6 +30,7 @@
         var homeSectionEnabled = deps.homeSectionEnabled;
         var openGenres = deps.openGenres;
         var openSearch = deps.openSearch;
+        var openRandom = deps.openRandom;
         var openAccount = deps.openAccount;
         var openCollections = deps.openCollections;
         var openCollection = deps.openCollection;
@@ -40,6 +41,7 @@
                 catalog: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
                 genres: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>',
                 search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',
+                random: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c4.5 0 6 10 10.5 10H21M3 17h3.5c1.7 0 3-1.4 4-3.2M13.5 10.2c.9-1.8 2-3.2 3.5-3.2h4"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></svg>',
                 schedule: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 18h3"/></svg>',
                 new_translations: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10v9H9l-4 4v-4H4zM14 10h6v8h-3l-3 3v-3h-2"/><path d="M7 9h4M16 14h2"/></svg>',
                 new_releases: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 13v7h14v-7M8 17h8"/></svg>',
@@ -194,6 +196,7 @@
                 }},
                 {key: 'genres', title: t('genres'), group: 'explore', action: openGenres},
                 {key: 'search', title: t('search'), group: 'explore', action: openSearch},
+                {key: 'random', title: t('random_tile'), group: 'explore', action: openRandom},
                 {key: 'schedule', title: t('schedule'), subtitle: t('japan_broadcast'), group: 'episode_flow', action: function () {
                     Lampa.Activity.push({url: 'yani/schedule', title: 'YummyAnime ' + t('schedule'), component: 'yani_schedule'});
                 }},

@@ -376,6 +376,7 @@
             Lampa.Component.add('yani_trailers', TrailerList);
             Lampa.Component.add('yani_account', Account);
             Lampa.Component.add('yani_settings', SettingsPageComponent);
+            Lampa.Component.add('yani_support_report', supportReport.Component);
             Lampa.Component.add('yani_user_lists', UserLists);
             Lampa.Component.add('yani_account_list', AccountList);
             Lampa.Component.add('yani_notifications', Notifications);
@@ -497,6 +498,7 @@
         homeSectionEnabled: homeSectionEnabled,
         openGenres: openGenres,
         openSearch: openSearch,
+        openRandom: function () { return randomAnime.open(); },
         openAccount: openAccount,
         openCollections: openCollections,
         openCollection: openCollection,
@@ -2058,6 +2060,34 @@
         setPageOpen: settingsSection.setPageOpen
     });
     var SettingsPageComponent = settingsPage.Component;
+
+    // Everything a fault report needs on one screen, to be photographed.
+    var supportReport = LampaYaniSupportReport.create({
+        t: t,
+        goBack: goBack,
+        authorized: function () { return Boolean(LampaYaniAuth.token()); },
+        pendingChanges: LampaYaniApi.pendingMutations,
+        playbackHistory: playbackHistory,
+        settings: settingsSection.pageEntries,
+        valueText: settingsPage.valueText,
+        runChecks: function () { return LampaYaniSelfCheck.run(); },
+        checkText: settingsSection.selfCheckSubtitle
+    });
+
+    var randomAnime = LampaYaniRandomAnime.create({
+        t: t,
+        authorized: function () { return Boolean(LampaYaniAuth.token()); },
+        select: showYummySelect,
+        toCard: toCard,
+        openDetail: function (card) { openYummyDetail(card, false); },
+        loadPlanned: function () {
+            return loadUserListShortcutItems(accountListDefinitions().filter(function (item) { return item.key === 'planned'; })[0]);
+        },
+        // A saved answer would offer the same titles again.
+        loadCatalog: function (query) {
+            return LampaYaniApi.catalog(query, {cache: false}).then(LampaYaniApi.normalize);
+        }
+    });
 
     var comments = LampaYaniComments.create({
         t: t,

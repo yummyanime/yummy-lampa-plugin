@@ -18,7 +18,7 @@ assert.doesNotMatch(source, /data:image\/png;base64,/);
 assert.match(badges.resolve('AniLiberty', 'voices').logo, /^data:image\/webp;base64,/);
 logoKeys.forEach((key) => assert.ok(usedKeys.includes(key), 'bundled logo no entry uses: ' + key));
 assert.strictEqual(new Set(logoKeys).size, logoKeys.length, 'one image per team');
-assert.ok(source.length < 230000, 'the logo set stays small');
+assert.ok(source.length < 300000, 'the logo set stays small');
 
 const withLogo = {
     'AniBaza': 'anibaza', 'Amazing Dubbing': 'amazing-dubbing', 'AnimeVost': 'animevost', 'Animevost': 'animevost',
@@ -32,7 +32,16 @@ const withLogo = {
     'AEROChannelEkat': 'aerochannelekat', 'G-Dub': 'g-dub', 'hon-kon studio': 'hon-kon-studio', 'Coldfilm': 'coldfilm',
     'BlackCat': 'blackcat', 'Alusar': 'alusar', 'LostFilm': 'lostfilm', 'KawaiiTV': 'kawaiitv', 'Kawaii': 'kawaiitv',
     'SV_DUB': 'sv-dub', 'AnimeBit': 'animebit', 'Animesh': 'animesh', 'AniUA': 'aniua', 'Bollective Media': 'bollective-media',
-    'Закадровый отдел': 'zakadrovyi-otdel', 'Ушастая озвучка': 'ushastaya-ozvuchka', 'Alusar Baza': 'alusar-baza'
+    'Закадровый отдел': 'zakadrovyi-otdel', 'Ушастая озвучка': 'ushastaya-ozvuchka', 'Alusar Baza': 'alusar-baza',
+    'ТО Перезапись': 'to-perezapis', 'SEKAI PROJECT': 'sekai-project', 'MC Entertainment': 'mc-entertainment',
+    'Bezdari Sound': 'bezdari-sound', 'Voice Acting Team': 'voice-acting-team', 'Nineteg Studio': 'nineteg-studio',
+    // Mega Anime is the same team as MC Entertainment.
+    'Мега-Аниме': 'mc-entertainment', 'МегаАниме': 'mc-entertainment', 'Mega Anime': 'mc-entertainment', 'MegaAnime': 'mc-entertainment',
+    'Mega-Anime Studio': 'mc-entertainment', 'Студия Мега-Аниме': 'mc-entertainment',
+    'Творческая студия МИР': 'studio-mir', 'Студия МИР': 'studio-mir',
+    'AniMaunt': 'animaunt', 'Animaunt': 'animaunt', 'AniMaunt & OpenDub': 'animaunt', 'MedusaSub': 'medusasub', 'Onibaku': 'onibaku',
+    'TVShows': 'tvshows', 'Манипулятор': 'manipulyator',
+    'AniFilm': 'anifilm', 'Kazoku Project': 'kazoku-project'
 };
 Object.keys(withLogo).forEach((name) => {
     const info = badges.resolve(name, 'voices');
