@@ -18,6 +18,7 @@ const context = {console, Promise, setTimeout, clearTimeout, URLSearchParams};
 context.window = context;
 context.Lampa = {Storage: {get: (key, fallback) => fallback, set() {}}, Listener: {follow() {}}};
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('src/core/storage.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/cards/ui-standard-card.js', 'utf8'), context);
 context.LampaYaniApi = {

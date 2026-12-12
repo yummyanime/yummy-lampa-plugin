@@ -45,9 +45,10 @@
         var retainedVideos = {};
         var order = [];
         var storageIndexKey = 'lampa_yummyanime_videos_cache_index_v1';
+        var storagePrefix = 'lampa_yummyanime_videos_cache_v1_';
 
         function persistentKey(key) {
-            return 'lampa_yummyanime_videos_cache_v1_' + String(language() || 'ru') + '_' + key;
+            return storagePrefix + String(language() || 'ru') + '_' + key;
         }
 
         function storageGet(key, fallback) {
@@ -64,6 +65,8 @@
         }
 
         function storageRemove(key) {
+            // Lampa's own Storage.remove() deletes nothing.
+            if (!deps.storage && window.LampaYaniStorage) return window.LampaYaniStorage.drop(key);
             if (!storage || !storage.remove) return;
             try { storage.remove(key); } catch (ignore) {}
         }
@@ -375,6 +378,11 @@
             var entry = entries[key];
             if (entry && !entry.inflight) forget(key, entry);
             removePersistent(key);
+        }
+
+        // Older versions never deleted a title that left the index.
+        if (!deps.storage && window.LampaYaniStorage && typeof window.setTimeout === 'function') {
+            window.setTimeout(function () { window.LampaYaniStorage.sweep(storagePrefix, readStorageIndex()); }, 5000);
         }
 
         return {

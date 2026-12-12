@@ -6,22 +6,32 @@
     var pendingRefreshes = {};
     var episodeThumbnailCache = {};
     var mutationFlush = null;
-    var MUTATION_QUEUE_KEY = 'yani_pending_mutations_v1';
+    // v1 was written but never read back, so whatever it holds is long out of date.
+    var MUTATION_QUEUE_KEY = 'yani_pending_mutations_v2';
+    var OLD_MUTATION_QUEUE_KEY = 'yani_pending_mutations_v1';
+    var CACHE_PREFIX = 'lampa_yummyanime_cache_';
+    var CACHE_INDEX_KEY = CACHE_PREFIX + 'index_v2';
     var MUTATION_MAX_ATTEMPTS = 8;
 
     function readMutationQueue() {
-        if (!window.Lampa || !Lampa.Storage) return [];
-        try {
-            var items = JSON.parse(Lampa.Storage.get(MUTATION_QUEUE_KEY, '[]'));
-            return Array.isArray(items) ? items : [];
-        } catch (ignore) {
-            return [];
-        }
+        var items = LampaYaniStorage.read(MUTATION_QUEUE_KEY, []);
+        return Array.isArray(items) ? items : [];
     }
 
     function writeMutationQueue(items) {
         if (!window.Lampa || !Lampa.Storage) return;
         Lampa.Storage.set(MUTATION_QUEUE_KEY, JSON.stringify((items || []).slice(-100)));
+    }
+
+    // A short mark of the signed-in account, '' for a guest: the cache and the
+    // queue of one viewer must not reach another one on the same TV.
+    function accountMark() {
+        var auth = window.LampaYaniAuth;
+        if (!auth || !auth.token || !auth.token()) return '';
+        var login = String(auth.get && (auth.get() || {}).login || '').trim().toLowerCase();
+        var hash = 5381;
+        for (var index = 0; index < login.length; index++) hash = (hash * 33 + login.charCodeAt(index)) % 4294967296;
+        return 'u' + hash.toString(36);
     }
 
     function queueMutation(path, options) {
@@ -32,6 +42,7 @@
             method: options.method || 'POST',
             headers: options.headers || {},
             body: options.body,
+            account: accountMark(),
             createdAt: Date.now(),
             attemptCount: 0
         };
@@ -39,6 +50,17 @@
         items.push(entry);
         writeMutationQueue(items);
         return {queued: true, pending: items.length};
+    }
+
+    // The server has taken a newer change of the same thing, so an older one
+    // still waiting in the queue must not be sent over it later.
+    function dropSupersededMutation(key, startedAt) {
+        var items = readMutationQueue();
+        var account = accountMark();
+        var current = items.filter(function (item) {
+            return !(item && item.key === key && item.account === account && Number(item.createdAt || 0) <= startedAt);
+        });
+        if (current.length !== items.length) writeMutationQueue(current);
     }
 
     function networkMutationFailure(error) {
@@ -158,27 +180,55 @@
     }
 
     function readCache(key) {
-        if (!window.Lampa || !Lampa.Storage) return null;
-        try {
-            var cached = JSON.parse(Lampa.Storage.get(key, 'null'));
-            return cached && typeof cached.time === 'number' && cached.data !== undefined ? cached : null;
-        } catch (ignore) {
-            return null;
-        }
+        var cached = LampaYaniStorage.readLarge(key, null);
+        return cached && typeof cached.time === 'number' && cached.data !== undefined ? cached : null;
     }
 
-    function rememberCacheKey(key) {
+    // [{key, size}], oldest first.
+    function readCacheIndex() {
+        var entries = LampaYaniStorage.read(CACHE_INDEX_KEY, []);
+        return (Array.isArray(entries) ? entries : []).filter(function (item) { return item && item.key; });
+    }
+
+    function writeCache(key, payload) {
         if (!window.Lampa || !Lampa.Storage) return;
-        var indexKey = 'lampa_yummyanime_cache_index';
-        var keys = [];
-        try { keys = JSON.parse(Lampa.Storage.get(indexKey, '[]')) || []; } catch (ignore) {}
-        keys = keys.filter(function (item) { return item !== key; });
-        keys.push(key);
-        while (keys.length > Number(config.cacheEntries || 80)) {
-            var expired = keys.shift();
-            try { Lampa.Storage.remove(expired); } catch (ignoreRemove) {}
+        var text = JSON.stringify({time: Date.now(), data: payload});
+        var maxSize = Number(config.cacheMaxSize || 1500000);
+        var entries = readCacheIndex().filter(function (item) { return item.key !== key; });
+        if (text.length > maxSize) {
+            LampaYaniStorage.drop(key);
+        } else {
+            entries.push({key: key, size: text.length});
         }
-        Lampa.Storage.set(indexKey, JSON.stringify(keys));
+        var total = entries.reduce(function (sum, item) { return sum + Number(item.size || 0); }, 0);
+        // Room first, then the new answer, so localStorage does not overflow.
+        while (entries.length && (entries.length > Number(config.cacheEntries || 80) || total > maxSize)) {
+            var expired = entries.shift();
+            total -= Number(expired.size || 0);
+            LampaYaniStorage.drop(expired.key);
+        }
+        if (text.length <= maxSize) Lampa.Storage.set(key, text, true);
+        Lampa.Storage.set(CACHE_INDEX_KEY, JSON.stringify(entries), true);
+    }
+
+    // Saved answers carry the viewer's own list marks and ratings, which are
+    // out of date once the viewer changes one of them.
+    function forgetAccountCache() {
+        var account = accountMark();
+        if (!account) return;
+        var prefix = CACHE_PREFIX + 'v2_' + account + '_';
+        var entries = readCacheIndex();
+        var current = entries.filter(function (item) { return item.key.indexOf(prefix) !== 0; });
+        if (current.length === entries.length) return;
+        entries.forEach(function (item) { if (item.key.indexOf(prefix) === 0) LampaYaniStorage.drop(item.key); });
+        Lampa.Storage.set(CACHE_INDEX_KEY, JSON.stringify(current), true);
+    }
+
+    // Before 0.64.12 nothing was ever deleted, so the first start clears what
+    // older versions left behind.
+    function cleanStoredCache() {
+        LampaYaniStorage.drop(OLD_MUTATION_QUEUE_KEY);
+        return LampaYaniStorage.sweep(CACHE_PREFIX, readCacheIndex().map(function (item) { return item.key; }).concat(CACHE_INDEX_KEY));
     }
 
     function payloadChanged(previous, current) {
@@ -235,7 +285,8 @@
         }
         var headers = Object.assign({}, options.headers || {});
         var apiLanguage = window.LampaYaniI18n ? LampaYaniI18n.getLanguage() : 'ru';
-        var cacheKey = 'lampa_yummyanime_cache_' + apiLanguage + '_' + path;
+        var cacheKey = CACHE_PREFIX + 'v2_' + (options.auth && accountMark() || 'guest') + '_' + apiLanguage + '_' + path;
+        var startedAt = Date.now();
         var cacheTtl = options.cacheTtl || config.cacheTtl || 300000;
         var method = options.method || 'GET';
 
@@ -273,16 +324,19 @@
             }
             return response.json();
         }).then(function (payload) {
-            if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
-                Lampa.Storage.set(cacheKey, JSON.stringify({time: Date.now(), data: payload}));
-                rememberCacheKey(cacheKey);
+            if (method === 'GET' && options.cache !== false) writeCache(cacheKey, payload);
+            if (method !== 'GET' && options.mutationKey) {
+                dropSupersededMutation(options.mutationKey, startedAt);
+                if (/^(rate|favorite|list):/.test(options.mutationKey)) forgetAccountCache();
             }
             return payload;
         }).catch(function (error) {
             if (method !== 'GET' && options.queueMutation && networkMutationFailure(error)) {
                 return queueMutation(path, options);
             }
-            if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
+            // A closed screen gets its abort, not a saved answer.
+            var cancelled = options.signal && options.signal.aborted;
+            if (method === 'GET' && options.cache !== false && !cancelled) {
                 cached = cached || readCache(cacheKey);
                 if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
             }
@@ -330,6 +384,10 @@
                 return Promise.resolve({pending: 0});
             }
             var entry = items[0];
+            if (!entry || entry.account !== accountMark()) {
+                writeMutationQueue(items.slice(1));
+                return next();
+            }
             return request(entry.path, {
                 method: entry.method,
                 auth: true,
@@ -339,6 +397,7 @@
                 queueMutation: false
             }).then(function () {
                 removeFlushed(entry);
+                forgetAccountCache();
                 return next();
             }).catch(function (error) {
                 if (permanentMutationRejection(error)) {
@@ -463,6 +522,7 @@
         flushMutations: flushMutations,
         pendingMutations: function () { return readMutationQueue().length; },
         mutationDiagnostics: mutationDiagnostics,
+        cleanStoredCache: cleanStoredCache,
         fromCache: fromCache,
         search: function (query, params) {
             params = params || {};
@@ -824,7 +884,11 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({videos: videos || []}),
                 queueMutation: true,
-                mutationKey: 'progress-batch'
+                // Different episodes are different changes: one batch must not
+                // replace another one that is still waiting.
+                mutationKey: 'progress-batch:' + (videos || []).map(function (video) {
+                    return video && (video.video_id || video.id);
+                }).join(',')
             });
         },
         removeVideoWatches: function (videoIds) {
@@ -874,6 +938,7 @@
     if (window.addEventListener) {
         window.addEventListener('online', function () { flushMutations(); });
         setTimeout(function () { flushMutations(); }, 3000);
+        setTimeout(cleanStoredCache, 5000);
         if (typeof setInterval === 'function') setInterval(function () { flushMutations(); }, 15 * 60 * 1000);
     }
 }(window));

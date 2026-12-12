@@ -144,13 +144,8 @@
         function loadStandardNativeCache() {
             if (standardNativeCache) return standardNativeCache;
             standardNativeCache = {};
-            if (!Lampa.Storage || !Lampa.Storage.get) return standardNativeCache;
-            try {
-                var stored = JSON.parse(Lampa.Storage.get(standardNativeCacheStorageKey, '{}'));
-                if (stored && typeof stored === 'object' && !Array.isArray(stored)) standardNativeCache = stored;
-            } catch (error) {
-                console.warn('[YummyAnime] Could not read native card cache', error);
-            }
+            var stored = LampaYaniStorage.read(standardNativeCacheStorageKey, {});
+            if (stored && typeof stored === 'object' && !Array.isArray(stored)) standardNativeCache = stored;
             return standardNativeCache;
         }
 

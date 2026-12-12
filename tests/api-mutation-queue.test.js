@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const values = {};
+const lampa = require('./lampa-storage')();
 let responseMode = 'offline';
 const context = {
     window: {
@@ -12,11 +12,8 @@ const context = {
             requestRetries: 0,
             applicationToken: function () { return 'app'; }
         },
-        Lampa: {Storage: {
-            get: function (key, fallback) { return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : fallback; },
-            set: function (key, value) { values[key] = value; },
-            remove: function (key) { delete values[key]; }
-        }},
+        Lampa: {Storage: lampa.Storage},
+        localStorage: lampa.localStorage,
         LampaYaniAuth: {
             token: function () { return 'user'; },
             refreshIfNeeded: function () { return Promise.resolve(); }
@@ -51,7 +48,10 @@ context.Lampa = context.window.Lampa;
 context.LampaYaniAuth = context.window.LampaYaniAuth;
 context.LampaYaniConfig = context.window.LampaYaniConfig;
 context.LampaYaniI18n = context.window.LampaYaniI18n;
-vm.runInNewContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('src/core/storage.js', 'utf8'), context);
+context.LampaYaniStorage = context.window.LampaYaniStorage;
+vm.runInContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
 
 (async function () {
     const api = context.window.LampaYaniApi;
@@ -68,7 +68,7 @@ vm.runInNewContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
     assert.strictEqual(diagnostics.pending, 3);
     assert.ok(diagnostics.oldestAt > 0, 'queue diagnostics must expose the age without exposing request bodies');
     assert.strictEqual(diagnostics.maxAttemptCount, 0);
-    const queuedReset = JSON.parse(values.yani_pending_mutations_v1).filter(function (item) {
+    const queuedReset = JSON.parse(lampa.text('yani_pending_mutations_v2')).filter(function (item) {
         return String(item.key || '').indexOf('progress-remove:') === 0;
     })[0];
     assert.deepStrictEqual(JSON.parse(queuedReset.body), {video_ids: [1001, 1002]});
@@ -76,7 +76,7 @@ vm.runInNewContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
     const throttled = await api.flushMutations();
     assert.strictEqual(throttled.retryable, true, 'HTTP 429 must stay queued for a later flush');
     assert.strictEqual(api.pendingMutations(), 3, 'a temporary response must not drop queued mutations');
-    const queuedAfterThrottle = JSON.parse(values.yani_pending_mutations_v1);
+    const queuedAfterThrottle = JSON.parse(lampa.text('yani_pending_mutations_v2'));
     assert.strictEqual(queuedAfterThrottle[0].attemptCount, 1, 'temporary server failures must have a bounded attempt count');
 
     responseMode = 'online';

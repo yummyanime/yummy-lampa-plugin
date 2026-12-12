@@ -9,6 +9,15 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.12] - 2026-12-12
+
+### Fixed
+
+- Saved data is used again: sections open faster and stay available without a connection
+- Old saved data is deleted and no longer fills the device's memory
+- Ratings, lists and progress changed without a connection are sent once it is back
+- Matched Lampa cards are remembered after a restart
+
 ## [0.64.11] - 2026-12-12
 
 ### Fixed

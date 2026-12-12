@@ -5,7 +5,7 @@
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.11',
+        version: '0.64.12',
         build: {hash: 'source', date: '', type: 'source'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
@@ -17,6 +17,9 @@
         applicationToken: function () { return defaultApplicationToken; },
         cacheTtl: 300000,
         cacheEntries: 220,
+        // Characters, not bytes: localStorage holds about five million in all,
+        // and Lampa with every other extension shares them.
+        cacheMaxSize: 1500000,
         videosCacheTtl: 120000,
         videosCacheEntries: 20,
         videosStaleCacheTtl: 24 * 60 * 60 * 1000,

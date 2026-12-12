@@ -32,7 +32,7 @@ assert.match(collections, /id: 'collections:'[\s\S]{0,6500}focusScope\.bind/);
 assert.match(collections, /id: 'collection:'[\s\S]{0,2600}focusScope\.bind/);
 assert.match(collections, /function patchVisibleCollections\(self, items\)/);
 
-const storage = {};
+const lampa = require('./lampa-storage')();
 let fetchCalls = 0;
 const cacheEvents = [];
 const window = {
@@ -51,12 +51,9 @@ const window = {
     LampaYaniI18n: {getLanguage: function () { return 'ru'; }},
     LampaYaniAuth: {token: function () { return ''; }},
     Lampa: {
-        Storage: {
-            get: function (key, fallback) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : fallback; },
-            set: function (key, value) { storage[key] = value; },
-            remove: function (key) { delete storage[key]; }
-        }
-    }
+        Storage: lampa.Storage
+    },
+    localStorage: lampa.localStorage
 };
 const context = {
     window: window,
@@ -83,11 +80,14 @@ const context = {
     }
 };
 
-vm.runInNewContext(apiSource, context);
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('src/core/storage.js', 'utf8'), context);
+context.LampaYaniStorage = window.LampaYaniStorage;
+vm.runInContext(apiSource, context);
 const api = window.LampaYaniApi;
 
 function cache(path, data, age) {
-    storage['lampa_yummyanime_cache_ru_' + path] = JSON.stringify({time: Date.now() - (age || 0), data: data});
+    lampa.Storage.set('lampa_yummyanime_cache_v2_guest_ru_' + path, JSON.stringify({time: Date.now() - (age || 0), data: data}));
 }
 
 (async function () {

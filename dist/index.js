@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.11',
-        build: {hash: '15e555be83', date: '2026-12-12', type: 'test'},
+        version: '0.64.12',
+        build: {hash: '95c678a39a', date: '2026-12-12', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -25,6 +25,9 @@ function pluginYummyAnime() {
         applicationToken: function () { return defaultApplicationToken; },
         cacheTtl: 300000,
         cacheEntries: 220,
+        // Characters, not bytes: localStorage holds about five million in all,
+        // and Lampa with every other extension shares them.
+        cacheMaxSize: 1500000,
         videosCacheTtl: 120000,
         videosCacheEntries: 20,
         videosStaleCacheTtl: 24 * 60 * 60 * 1000,
@@ -39,6 +42,89 @@ function pluginYummyAnime() {
             var age = (now === undefined ? Date.now() : now) - Number(savedAt);
             return Number(savedAt) > 0 && age >= 0 && age < ttl;
         }
+    };
+}(window));
+
+(function (window) {
+    'use strict';
+
+    // Saved JSON on top of Lampa.Storage, which differs from localStorage in
+    // two ways that are easy to miss:
+    // - get() returns JSON already parsed, so a second JSON.parse() throws;
+    // - remove() only edits Lampa's synchronized lists and deletes nothing.
+
+    function store() {
+        return window.Lampa && window.Lampa.Storage || null;
+    }
+
+    // Always a separate copy: Lampa hands out the very object it keeps in
+    // memory, and a change made to it would silently change the saved value.
+    function parse(value, fallback) {
+        if (value === undefined || value === null || value === '') return fallback;
+        try {
+            return JSON.parse(typeof value === 'string' ? value : JSON.stringify(value));
+        } catch (error) {
+            return fallback;
+        }
+    }
+
+    function read(key, fallback) {
+        var storage = store();
+        if (!storage || !storage.get) return fallback;
+        return parse(storage.get(key, ''), fallback);
+    }
+
+    // The saved text without Lampa's parsed copy staying in memory; meant for
+    // large values. Lampa builds without value() go the ordinary way.
+    function readLarge(key, fallback) {
+        var storage = store();
+        if (!storage || typeof storage.value !== 'function') return read(key, fallback);
+        return parse(storage.value(key, ''), fallback);
+    }
+
+    // An empty value first: it clears Lampa's memory and the copy Lampa moves
+    // to IndexedDB when localStorage is full. Then the key itself goes.
+    function drop(key) {
+        var storage = store();
+        try { if (storage && storage.set) storage.set(key, '', true); } catch (ignore) {}
+        try { if (window.localStorage) window.localStorage.removeItem(key); } catch (ignoreRemove) {}
+    }
+
+    // Deletes every saved key with this prefix except the listed ones, both in
+    // localStorage and among the values Lampa moved to IndexedDB.
+    function sweep(prefix, keep) {
+        var kept = {};
+        (keep || []).forEach(function (key) { kept[key] = true; });
+        function unwanted(key) {
+            return typeof key === 'string' && key.indexOf(prefix) === 0 && !kept[key];
+        }
+        var found = [];
+        try {
+            for (var index = 0; index < window.localStorage.length; index++) {
+                var key = window.localStorage.key(index);
+                if (unwanted(key)) found.push(key);
+            }
+        } catch (ignore) {}
+        found.forEach(drop);
+
+        var cache = window.Lampa && window.Lampa.Cache;
+        if (!cache || typeof cache.getData !== 'function') return Promise.resolve(found.length);
+        return Promise.resolve().then(function () {
+            return cache.getData('storage');
+        }).then(function (items) {
+            var moved = (Array.isArray(items) ? items : []).map(function (item) { return item && item.key; }).filter(unwanted);
+            moved.forEach(drop);
+            return found.length + moved.length;
+        }).catch(function () { return found.length; });
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.Storage = window.LampaYaniStorage = {
+        parse: parse,
+        read: read,
+        readLarge: readLarge,
+        drop: drop,
+        sweep: sweep
     };
 }(window));
 
@@ -2364,22 +2450,32 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var pendingRefreshes = {};
     var episodeThumbnailCache = {};
     var mutationFlush = null;
-    var MUTATION_QUEUE_KEY = 'yani_pending_mutations_v1';
+    // v1 was written but never read back, so whatever it holds is long out of date.
+    var MUTATION_QUEUE_KEY = 'yani_pending_mutations_v2';
+    var OLD_MUTATION_QUEUE_KEY = 'yani_pending_mutations_v1';
+    var CACHE_PREFIX = 'lampa_yummyanime_cache_';
+    var CACHE_INDEX_KEY = CACHE_PREFIX + 'index_v2';
     var MUTATION_MAX_ATTEMPTS = 8;
 
     function readMutationQueue() {
-        if (!window.Lampa || !Lampa.Storage) return [];
-        try {
-            var items = JSON.parse(Lampa.Storage.get(MUTATION_QUEUE_KEY, '[]'));
-            return Array.isArray(items) ? items : [];
-        } catch (ignore) {
-            return [];
-        }
+        var items = LampaYaniStorage.read(MUTATION_QUEUE_KEY, []);
+        return Array.isArray(items) ? items : [];
     }
 
     function writeMutationQueue(items) {
         if (!window.Lampa || !Lampa.Storage) return;
         Lampa.Storage.set(MUTATION_QUEUE_KEY, JSON.stringify((items || []).slice(-100)));
+    }
+
+    // A short mark of the signed-in account, '' for a guest: the cache and the
+    // queue of one viewer must not reach another one on the same TV.
+    function accountMark() {
+        var auth = window.LampaYaniAuth;
+        if (!auth || !auth.token || !auth.token()) return '';
+        var login = String(auth.get && (auth.get() || {}).login || '').trim().toLowerCase();
+        var hash = 5381;
+        for (var index = 0; index < login.length; index++) hash = (hash * 33 + login.charCodeAt(index)) % 4294967296;
+        return 'u' + hash.toString(36);
     }
 
     function queueMutation(path, options) {
@@ -2390,6 +2486,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             method: options.method || 'POST',
             headers: options.headers || {},
             body: options.body,
+            account: accountMark(),
             createdAt: Date.now(),
             attemptCount: 0
         };
@@ -2397,6 +2494,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         items.push(entry);
         writeMutationQueue(items);
         return {queued: true, pending: items.length};
+    }
+
+    // The server has taken a newer change of the same thing, so an older one
+    // still waiting in the queue must not be sent over it later.
+    function dropSupersededMutation(key, startedAt) {
+        var items = readMutationQueue();
+        var account = accountMark();
+        var current = items.filter(function (item) {
+            return !(item && item.key === key && item.account === account && Number(item.createdAt || 0) <= startedAt);
+        });
+        if (current.length !== items.length) writeMutationQueue(current);
     }
 
     function networkMutationFailure(error) {
@@ -2516,27 +2624,55 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     }
 
     function readCache(key) {
-        if (!window.Lampa || !Lampa.Storage) return null;
-        try {
-            var cached = JSON.parse(Lampa.Storage.get(key, 'null'));
-            return cached && typeof cached.time === 'number' && cached.data !== undefined ? cached : null;
-        } catch (ignore) {
-            return null;
-        }
+        var cached = LampaYaniStorage.readLarge(key, null);
+        return cached && typeof cached.time === 'number' && cached.data !== undefined ? cached : null;
     }
 
-    function rememberCacheKey(key) {
+    // [{key, size}], oldest first.
+    function readCacheIndex() {
+        var entries = LampaYaniStorage.read(CACHE_INDEX_KEY, []);
+        return (Array.isArray(entries) ? entries : []).filter(function (item) { return item && item.key; });
+    }
+
+    function writeCache(key, payload) {
         if (!window.Lampa || !Lampa.Storage) return;
-        var indexKey = 'lampa_yummyanime_cache_index';
-        var keys = [];
-        try { keys = JSON.parse(Lampa.Storage.get(indexKey, '[]')) || []; } catch (ignore) {}
-        keys = keys.filter(function (item) { return item !== key; });
-        keys.push(key);
-        while (keys.length > Number(config.cacheEntries || 80)) {
-            var expired = keys.shift();
-            try { Lampa.Storage.remove(expired); } catch (ignoreRemove) {}
+        var text = JSON.stringify({time: Date.now(), data: payload});
+        var maxSize = Number(config.cacheMaxSize || 1500000);
+        var entries = readCacheIndex().filter(function (item) { return item.key !== key; });
+        if (text.length > maxSize) {
+            LampaYaniStorage.drop(key);
+        } else {
+            entries.push({key: key, size: text.length});
         }
-        Lampa.Storage.set(indexKey, JSON.stringify(keys));
+        var total = entries.reduce(function (sum, item) { return sum + Number(item.size || 0); }, 0);
+        // Room first, then the new answer, so localStorage does not overflow.
+        while (entries.length && (entries.length > Number(config.cacheEntries || 80) || total > maxSize)) {
+            var expired = entries.shift();
+            total -= Number(expired.size || 0);
+            LampaYaniStorage.drop(expired.key);
+        }
+        if (text.length <= maxSize) Lampa.Storage.set(key, text, true);
+        Lampa.Storage.set(CACHE_INDEX_KEY, JSON.stringify(entries), true);
+    }
+
+    // Saved answers carry the viewer's own list marks and ratings, which are
+    // out of date once the viewer changes one of them.
+    function forgetAccountCache() {
+        var account = accountMark();
+        if (!account) return;
+        var prefix = CACHE_PREFIX + 'v2_' + account + '_';
+        var entries = readCacheIndex();
+        var current = entries.filter(function (item) { return item.key.indexOf(prefix) !== 0; });
+        if (current.length === entries.length) return;
+        entries.forEach(function (item) { if (item.key.indexOf(prefix) === 0) LampaYaniStorage.drop(item.key); });
+        Lampa.Storage.set(CACHE_INDEX_KEY, JSON.stringify(current), true);
+    }
+
+    // Before 0.64.12 nothing was ever deleted, so the first start clears what
+    // older versions left behind.
+    function cleanStoredCache() {
+        LampaYaniStorage.drop(OLD_MUTATION_QUEUE_KEY);
+        return LampaYaniStorage.sweep(CACHE_PREFIX, readCacheIndex().map(function (item) { return item.key; }).concat(CACHE_INDEX_KEY));
     }
 
     function payloadChanged(previous, current) {
@@ -2593,7 +2729,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
         var headers = Object.assign({}, options.headers || {});
         var apiLanguage = window.LampaYaniI18n ? LampaYaniI18n.getLanguage() : 'ru';
-        var cacheKey = 'lampa_yummyanime_cache_' + apiLanguage + '_' + path;
+        var cacheKey = CACHE_PREFIX + 'v2_' + (options.auth && accountMark() || 'guest') + '_' + apiLanguage + '_' + path;
+        var startedAt = Date.now();
         var cacheTtl = options.cacheTtl || config.cacheTtl || 300000;
         var method = options.method || 'GET';
 
@@ -2631,16 +2768,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             }
             return response.json();
         }).then(function (payload) {
-            if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
-                Lampa.Storage.set(cacheKey, JSON.stringify({time: Date.now(), data: payload}));
-                rememberCacheKey(cacheKey);
+            if (method === 'GET' && options.cache !== false) writeCache(cacheKey, payload);
+            if (method !== 'GET' && options.mutationKey) {
+                dropSupersededMutation(options.mutationKey, startedAt);
+                if (/^(rate|favorite|list):/.test(options.mutationKey)) forgetAccountCache();
             }
             return payload;
         }).catch(function (error) {
             if (method !== 'GET' && options.queueMutation && networkMutationFailure(error)) {
                 return queueMutation(path, options);
             }
-            if (method === 'GET' && options.cache !== false && window.Lampa && Lampa.Storage) {
+            // A closed screen gets its abort, not a saved answer.
+            var cancelled = options.signal && options.signal.aborted;
+            if (method === 'GET' && options.cache !== false && !cancelled) {
                 cached = cached || readCache(cacheKey);
                 if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
             }
@@ -2688,6 +2828,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return Promise.resolve({pending: 0});
             }
             var entry = items[0];
+            if (!entry || entry.account !== accountMark()) {
+                writeMutationQueue(items.slice(1));
+                return next();
+            }
             return request(entry.path, {
                 method: entry.method,
                 auth: true,
@@ -2697,6 +2841,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 queueMutation: false
             }).then(function () {
                 removeFlushed(entry);
+                forgetAccountCache();
                 return next();
             }).catch(function (error) {
                 if (permanentMutationRejection(error)) {
@@ -2821,6 +2966,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         flushMutations: flushMutations,
         pendingMutations: function () { return readMutationQueue().length; },
         mutationDiagnostics: mutationDiagnostics,
+        cleanStoredCache: cleanStoredCache,
         fromCache: fromCache,
         search: function (query, params) {
             params = params || {};
@@ -3182,7 +3328,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({videos: videos || []}),
                 queueMutation: true,
-                mutationKey: 'progress-batch'
+                // Different episodes are different changes: one batch must not
+                // replace another one that is still waiting.
+                mutationKey: 'progress-batch:' + (videos || []).map(function (video) {
+                    return video && (video.video_id || video.id);
+                }).join(',')
             });
         },
         removeVideoWatches: function (videoIds) {
@@ -3232,6 +3382,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     if (window.addEventListener) {
         window.addEventListener('online', function () { flushMutations(); });
         setTimeout(function () { flushMutations(); }, 3000);
+        setTimeout(cleanStoredCache, 5000);
         if (typeof setInterval === 'function') setInterval(function () { flushMutations(); }, 15 * 60 * 1000);
     }
 }(window));
@@ -10963,9 +11114,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var retainedVideos = {};
         var order = [];
         var storageIndexKey = 'lampa_yummyanime_videos_cache_index_v1';
+        var storagePrefix = 'lampa_yummyanime_videos_cache_v1_';
 
         function persistentKey(key) {
-            return 'lampa_yummyanime_videos_cache_v1_' + String(language() || 'ru') + '_' + key;
+            return storagePrefix + String(language() || 'ru') + '_' + key;
         }
 
         function storageGet(key, fallback) {
@@ -10982,6 +11134,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         function storageRemove(key) {
+            // Lampa's own Storage.remove() deletes nothing.
+            if (!deps.storage && window.LampaYaniStorage) return window.LampaYaniStorage.drop(key);
             if (!storage || !storage.remove) return;
             try { storage.remove(key); } catch (ignore) {}
         }
@@ -11293,6 +11447,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var entry = entries[key];
             if (entry && !entry.inflight) forget(key, entry);
             removePersistent(key);
+        }
+
+        // Older versions never deleted a title that left the index.
+        if (!deps.storage && window.LampaYaniStorage && typeof window.setTimeout === 'function') {
+            window.setTimeout(function () { window.LampaYaniStorage.sweep(storagePrefix, readStorageIndex()); }, 5000);
         }
 
         return {
@@ -18290,13 +18449,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         function loadStandardNativeCache() {
             if (standardNativeCache) return standardNativeCache;
             standardNativeCache = {};
-            if (!Lampa.Storage || !Lampa.Storage.get) return standardNativeCache;
-            try {
-                var stored = JSON.parse(Lampa.Storage.get(standardNativeCacheStorageKey, '{}'));
-                if (stored && typeof stored === 'object' && !Array.isArray(stored)) standardNativeCache = stored;
-            } catch (error) {
-                console.warn('[YummyAnime] Could not read native card cache', error);
-            }
+            var stored = LampaYaniStorage.read(standardNativeCacheStorageKey, {});
+            if (stored && typeof stored === 'object' && !Array.isArray(stored)) standardNativeCache = stored;
             return standardNativeCache;
         }
 

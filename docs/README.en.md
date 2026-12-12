@@ -143,6 +143,7 @@ Key files:
 - `src/core/api.js` — Yani API client;
 - `src/core/catalog.js` — catalog module;
 - `src/core/config.js` — configuration;
+- `src/core/storage.js` — saved JSON on top of `Lampa.Storage`: reading, deleting and clean-up;
 - `src/core/i18n.js` — Russian, English and Ukrainian localization;
 - `src/screens/ui-detail.js` — title details, translations, ratings, lists, recommendations and comments;
 - `src/ui.js` — Lampa integration;
