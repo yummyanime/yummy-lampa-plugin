@@ -192,40 +192,57 @@
             return count > 600 ? 100 : count > 240 ? 50 : 24;
         }
 
-        // Ranges of a long episode list: {start, end, from, to} (end exclusive,
-        // from/to are the episode numbers to show). Empty for a short list.
+        function toEpisodeNumber(value) {
+            var Episode = window.LampaYaniEpisode;
+            return Episode && Episode.number ? Episode.number(value) : Number(String(value === undefined || value === null ? '' : value).replace(',', '.'));
+        }
+
+        // Where an episode stands in the count: a joined one ("221-222") by
+        // its first number, NaN without a number.
+        function episodePosition(video) {
+            var joined = /^\s*(\d+)\s*[-–+]\s*\d+\s*$/.exec(String(episodeNumber(video)));
+            return joined ? Number(joined[1]) : toEpisodeNumber(episodeNumber(video));
+        }
+
+        // Ranges of a long episode list: {items, from, to}, from/to are the
+        // episode numbers to show. Cut by number, not by place in the list, so
+        // the borders stay the same when a dubbing lacks some episodes or has
+        // joined ones. Empty for a short list.
         function episodeRanges(episodes) {
-            var ranges = [];
-            var count = (episodes || []).length;
-            if (count <= EPISODE_RANGE_THRESHOLD) return ranges;
-            var size = rangeSize(count);
-            for (var start = 0; start < count; start += size) {
-                var end = Math.min(count, start + size);
-                // Joined episodes ("221-222") have no number and stand at the
-                // end of the list: they do not name a range.
-                var named = episodes.slice(start, end).filter(function (video) {
-                    var Episode = window.LampaYaniEpisode;
-                    return isFinite(Episode && Episode.number ? Episode.number(episodeNumber(video)) : Number(episodeNumber(video)));
-                });
-                if (!named.length) named = episodes.slice(start, end);
-                ranges.push({start: start, end: end, from: episodeNumber(named[0]), to: episodeNumber(named[named.length - 1])});
-            }
-            return ranges;
+            episodes = episodes || [];
+            if (episodes.length <= EPISODE_RANGE_THRESHOLD) return [];
+            var positions = episodes.map(episodePosition);
+            var numbers = positions.filter(isFinite);
+            if (!numbers.length) return [];
+            var lowest = Math.min.apply(null, numbers);
+            var highest = Math.max.apply(null, numbers);
+            var size = rangeSize(Math.max(episodes.length, highest - lowest + 1));
+            var blocks = {};
+            episodes.forEach(function (video, index) {
+                var position = isFinite(positions[index]) ? positions[index] : highest;
+                var block = Math.max(0, Math.floor((position - 1) / size));
+                (blocks[block] = blocks[block] || []).push({video: video, index: index, position: position});
+            });
+            var ranges = Object.keys(blocks).map(Number).sort(function (a, b) { return a - b; }).map(function (block) {
+                var items = blocks[block].sort(function (a, b) { return a.position - b.position || a.index - b.index; })
+                    .map(function (entry) { return entry.video; });
+                // Joined and unnumbered episodes do not name a range.
+                var named = items.filter(function (video) { return isFinite(toEpisodeNumber(episodeNumber(video))); });
+                if (!named.length) named = items;
+                return {items: items, from: episodeNumber(named[0]), to: episodeNumber(named[named.length - 1])};
+            });
+            return ranges.length > 1 ? ranges : [];
         }
 
         // The range with this episode. A dubbing that lacks the episode opens on
         // the range where it would be; without a number, on the first one.
         function rangeIndexOf(ranges, number) {
-            var Episode = window.LampaYaniEpisode;
-            function toNumber(value) {
-                return Episode && Episode.number ? Episode.number(value) : Number(String(value === undefined || value === null ? '' : value).replace(',', '.'));
-            }
             if (number === undefined || number === null || number === '') return 0;
-            var wanted = toNumber(number);
+            var wanted = toEpisodeNumber(number);
             if (!isFinite(wanted)) return 0;
             var found = 0;
             ranges.forEach(function (range, index) {
-                var first = toNumber(range.from);
+                var first = toEpisodeNumber(range.from);
                 if (isFinite(first) && first <= wanted) found = index;
             });
             return found;
@@ -744,7 +761,7 @@
                     var point = resumePoint();
                     if (rangeIndex < 0 || rangeIndex >= ranges.length) rangeIndex = rangeIndexOf(ranges, point && point.number);
                     section.append(renderRanges(ranges));
-                    episodes = episodes.slice(ranges[rangeIndex].start, ranges[rangeIndex].end);
+                    episodes = ranges[rangeIndex].items;
                 }
                 episodes.forEach(function (video) {
                     var Episode = window.LampaYaniEpisode;

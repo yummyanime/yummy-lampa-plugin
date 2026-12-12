@@ -1,7 +1,7 @@
 (function (window) {
     'use strict';
 
-    // Community skip marks beyond AniSkip: TheIntroDB and IntroDB. Both key
+    // Community skip marks beyond AniSkip: TheIntroDB, IntroDB and IntroHater. They key
     // episodes by TV databases (TVDB / TMDB / IMDb with a season), so the
     // title's MyAnimeList id is first mapped through ARM (arm.haglund.dev),
     // which also names the season a MyAnimeList entry is on TVDB.
@@ -12,6 +12,7 @@
     var ARM_URL = 'https://arm.haglund.dev/api/v2/ids';
     var THEINTRODB_URL = 'https://api.theintrodb.org/v4/media';
     var INTRODB_URL = 'https://api.introdb.app/segments';
+    var INTROHATER_URL = 'https://introhater.com/api/segments/';
     var CACHE_TTL = 6 * 60 * 60 * 1000;
     var CACHE_LIMIT = 200;
     // Two sources agree when both ends are this close.
@@ -198,6 +199,34 @@
         return result;
     }
 
+    /**
+     * IntroHater answer → `{op, ed}`: a list of labelled segments. Much of it
+     * was imported by a script and nobody has voted on it, so only a timing
+     * that looks like a real opening or ending is taken, and it is marked
+     * `buttonOnly`: offered to the viewer, never skipped on its own.
+     */
+    function parseIntroHater(payload, length) {
+        var result = {};
+        if (!Array.isArray(payload)) return result;
+        [['op', /^(intro|opening|op)$/i], ['ed', /^(outro|credits|ending|ed)$/i]].forEach(function (pair) {
+            var items = payload.map(function (item) {
+                if (!item || !pair[1].test(String(item.label || ''))) return null;
+                // AniSkip has already been asked, and it knows the length.
+                if (item.source === 'aniskip' || Number(item.reportCount) > 0) return null;
+                var start = Number(item.start);
+                var end = Number(item.end);
+                // The importer's blank: ninety seconds from the very beginning.
+                if (start === 0 && end === 90) return null;
+                if (!(end - start >= 30 && end - start <= 150)) return null;
+                if (length > 0 && (end > length || (pair[0] === 'op' ? start > length * 0.4 : start < length * 0.6))) return null;
+                return interval(start, end, length, {votes: Number(item.votes) || 0, confidence: 0, buttonOnly: true});
+            }).filter(Boolean);
+            // Timings that contradict each other say nothing.
+            if (items.length && items.every(function (item) { return agree(items[0], item); })) result[pair[0]] = items[0];
+        });
+        return result;
+    }
+
     var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
 
     function found(intervals) {
@@ -228,6 +257,11 @@
         if (isMovie(map)) return INTRODB_URL + '?imdb_id=' + map.imdb + '&is_movie=true';
         if (!(map.tvdbSeason > 0)) return '';
         return INTRODB_URL + '?imdb_id=' + map.imdb + '&season=' + map.tvdbSeason + '&episode=' + episode;
+    }
+
+    function introHaterUrl(map, episode) {
+        if (!map.imdb || isMovie(map) || !(map.tvdbSeason > 0)) return '';
+        return INTROHATER_URL + map.imdb + ':' + map.tvdbSeason + ':' + episode;
     }
 
     // Runs one source and fills its row of the report.
@@ -294,7 +328,8 @@
             });
             if (!chosen) return;
             var confirmedBy = (answers || []).filter(function (answer) {
-                return answer.source !== chosen.source && agree(chosen, answer.intervals && answer.intervals[type]);
+                // IntroHater copies other databases, so it confirms nothing.
+                return answer.source !== chosen.source && answer.source !== 'introhater' && agree(chosen, answer.intervals && answer.intervals[type]);
             }).map(function (answer) { return answer.source; });
             chosen.confirmed = confirmedBy.length > 0 ||
                 (Number(chosen.votes) >= TRUSTED_VOTES && Number(chosen.confidence) >= TRUSTED_CONFIDENCE);
@@ -322,7 +357,7 @@
     }
 
     /**
-     * AniSkip, TheIntroDB and IntroDB for one episode, all at once, joined
+     * AniSkip, TheIntroDB, IntroDB and IntroHater for one episode, all at once, joined
      * by `combine`. Never rejects: skip marks are a convenience.
      */
     function community(malId, episode, length, report) {
@@ -333,7 +368,8 @@
         var aniskipRow = {id: 'aniskip', status: 'pending'};
         var theIntroDbRow = {id: 'theintrodb', status: 'pending'};
         var introDbRow = {id: 'introdb', status: 'pending'};
-        report.sources = [aniskipRow, theIntroDbRow, introDbRow];
+        var introHaterRow = {id: 'introhater', status: 'pending'};
+        report.sources = [aniskipRow, theIntroDbRow, introDbRow, introHaterRow];
         if (!malId || !episode) {
             report.sources.forEach(function (row) { row.status = 'no_id'; });
             return Promise.resolve({});
@@ -355,11 +391,15 @@
         var introDb = mapped.then(function (map) {
             return runSource(introDbRow, map ? introDbUrl(map, episode) : '', transport(false), parseIntroDb, length);
         });
-        return Promise.all([aniskip, theIntroDb, introDb]).then(function (results) {
+        var introHater = mapped.then(function (map) {
+            return runSource(introHaterRow, map ? introHaterUrl(map, episode) : '', transport(true), parseIntroHater, length);
+        });
+        return Promise.all([aniskip, theIntroDb, introDb, introHater]).then(function (results) {
             var chosen = combine([
                 {source: 'aniskip', intervals: results[0]},
                 {source: 'theintrodb', intervals: results[1]},
-                {source: 'introdb', intervals: results[2]}
+                {source: 'introdb', intervals: results[2]},
+                {source: 'introhater', intervals: results[3]}
             ]);
             report.chosen = chosen;
             return chosen;
@@ -378,6 +418,8 @@
         lastReport: function () { return lastReport; },
         parseTheIntroDb: parseTheIntroDb,
         parseIntroDb: parseIntroDb,
+        parseIntroHater: parseIntroHater,
+        introHaterUrl: introHaterUrl,
         theIntroDbUrl: theIntroDbUrl,
         introDbUrl: introDbUrl,
         transport: transport

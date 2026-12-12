@@ -63,8 +63,17 @@
         if (current.length !== items.length) writeMutationQueue(current);
     }
 
-    function networkMutationFailure(error) {
-        return Boolean(error && error.name !== 'AbortError' && !Number(error.status));
+    // A busy or broken server, as opposed to one that refused the change.
+    function temporaryStatus(status) {
+        return status === 408 || status === 425 || status === 429 || status >= 500;
+    }
+
+    // No answer at all or a temporary server error: the change is kept and
+    // sent again later.
+    function temporaryMutationFailure(error) {
+        if (!error || error.name === 'AbortError') return false;
+        var status = Number(error.status || 0);
+        return !status || temporaryStatus(status);
     }
 
     function mutationDiagnostics() {
@@ -150,7 +159,7 @@
             });
             return Promise.race([fetch(url, requestOptions), timeoutPromise]).then(function (response) {
                 cleanup();
-                var retryableStatus = response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500;
+                var retryableStatus = temporaryStatus(response.status);
                 if (!response.ok && retryableStatus && number < retries && !(externalSignal && externalSignal.aborted)) {
                     return sleep(Math.pow(2, number) * 400).then(function () { return attempt(number + 1); });
                 }
@@ -163,6 +172,23 @@
             });
         }
         return attempt(0);
+    }
+
+    var mirror = window.LampaYaniApiMirror ? LampaYaniApiMirror.create({
+        config: config,
+        send: fetchWithRetry,
+        onMirror: function () {
+            if (window.Lampa && Lampa.Noty && Lampa.Noty.show && window.LampaYaniI18n) Lampa.Noty.show(LampaYaniI18n.t('api_mirror_used'));
+        },
+        // Changes made meanwhile have been waiting for the main address.
+        onRestored: function () { flushMutations(); }
+    }) : null;
+
+    function send(path, options, canRetry, timeout) {
+        if (mirror) return mirror.request(path, options, canRetry, timeout);
+        return fetchWithRetry(config.apiBase + path, options, canRetry, timeout).then(function (response) {
+            return {response: response, mirror: false};
+        });
     }
 
     function markFromCache(payload) {
@@ -272,12 +298,15 @@
 
     function request(path, options) {
         options = options || {};
-        if (options.auth && !options.authRefreshChecked && window.LampaYaniAuth && LampaYaniAuth.token() && LampaYaniAuth.refreshIfNeeded) {
+        // A token cannot be refreshed while the main address is blocked, and
+        // what the mirror can answer needs no token.
+        var mirrored = mirror && mirror.expected() && (options.method || 'GET') === 'GET' && !LampaYaniApiMirror.personal(path);
+        if (options.auth && !options.authRefreshChecked && !mirrored && window.LampaYaniAuth && LampaYaniAuth.token() && LampaYaniAuth.refreshIfNeeded) {
             var refreshedOptions = Object.assign({}, options, {authRefreshChecked: true});
             return LampaYaniAuth.refreshIfNeeded().then(function () {
                 return request(path, refreshedOptions);
             }).catch(function (error) {
-                if ((options.method || 'GET') !== 'GET' && options.queueMutation && networkMutationFailure(error)) {
+                if ((options.method || 'GET') !== 'GET' && options.queueMutation && temporaryMutationFailure(error)) {
                     return queueMutation(path, options);
                 }
                 throw error;
@@ -311,12 +340,15 @@
             : '';
         if (pendingKey && pendingRequests[pendingKey]) return pendingRequests[pendingKey];
 
-        var operation = fetchWithRetry(config.apiBase + path, {
+        var fromMirror = false;
+        var operation = send(path, {
             method: method,
             headers: headers,
             body: options.body,
             signal: options.signal
-        }, method === 'GET' && options.retry !== false, options.timeout).then(function (response) {
+        }, method === 'GET' && options.retry !== false, options.timeout).then(function (result) {
+            var response = result.response;
+            fromMirror = result.mirror;
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
@@ -324,6 +356,11 @@
             }
             return response.json();
         }).then(function (payload) {
+            if (fromMirror && options.auth && accountMark()) {
+                // An answer for a guest must not replace the account's own.
+                var own = cached || (options.cache !== false ? readCache(cacheKey) : null);
+                return own ? LampaYaniApiMirror.carryViewerMarks(payload, own.data) : payload;
+            }
             if (method === 'GET' && options.cache !== false) writeCache(cacheKey, payload);
             if (method !== 'GET' && options.mutationKey) {
                 dropSupersededMutation(options.mutationKey, startedAt);
@@ -331,7 +368,7 @@
             }
             return payload;
         }).catch(function (error) {
-            if (method !== 'GET' && options.queueMutation && networkMutationFailure(error)) {
+            if (method !== 'GET' && options.queueMutation && temporaryMutationFailure(error)) {
                 return queueMutation(path, options);
             }
             // A closed screen gets its abort, not a saved answer.
@@ -376,7 +413,7 @@
         }
         function permanentMutationRejection(error) {
             var status = Number(error && error.status || 0);
-            return status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429;
+            return status >= 400 && !temporaryStatus(status);
         }
         function next() {
             var items = readMutationQueue();
@@ -523,6 +560,7 @@
         pendingMutations: function () { return readMutationQueue().length; },
         mutationDiagnostics: mutationDiagnostics,
         cleanStoredCache: cleanStoredCache,
+        mirrorActive: function () { return Boolean(mirror && mirror.active()); },
         fromCache: fromCache,
         search: function (query, params) {
             params = params || {};

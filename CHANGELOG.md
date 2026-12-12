@@ -9,6 +9,25 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.13] - 2026-12-12
+
+### Added
+
+- When the main YummyAnime address does not open, the catalog, schedule, title pages and episodes load through the official mirror
+- Self-check shows when the mirror is in use
+- IntroHater as one more source of opening and ending marks, offered as a button only
+- Logos of ТО Перезапись and SEKAI PROJECT
+
+### Changed
+
+- Episode ranges follow episode numbers, so their borders stay even when a dubbing lacks some episodes
+
+### Fixed
+
+- Signing in says when YummyAnime cannot be reached instead of a general error
+- Ratings, lists and progress are kept and sent later when the YummyAnime server is busy or fails
+- A stream that breaks off in its last two seconds counts as the end of the episode, and the next one starts
+
 ## [0.64.12] - 2026-12-12
 
 ### Fixed

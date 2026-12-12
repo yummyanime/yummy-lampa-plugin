@@ -29,6 +29,7 @@
         var playbackWatcherGeneration = 0;
         var PLAYER_STARTUP_GRACE_MS = 120000;
         var INTERNAL_PLAYBACK_RECOVERY_LIMIT = 3;
+        var END_ERROR_SECONDS = 2;
         var INTERNAL_PLAYBACK_RECOVERY_READY_SECONDS = 3;
         // The per-outage budget above is refilled after healthy playback, so a
         // stream that keeps dying would otherwise be refreshed forever. This caps
@@ -315,7 +316,7 @@
                     length: length
                 }, intervals) : null;
                 if (complete(intervals) || !malId || !episode) return intervals;
-                // AniSkip, TheIntroDB and IntroDB together: each fills what
+                // All community sources together: each fills what
                 // the others miss and confirms what they agree on.
                 var lookup = sources
                     ? sources.community(malId, episode, length, report)
@@ -345,7 +346,7 @@
                 segments.forEach(function (segment) {
                     segment.source = segment.interval.source || 'aniskip';
                     // Below the trust threshold an automatic mode asks instead.
-                    segment.prompt = mode === 'suggest' || !trustedSegment(trust, segment);
+                    segment.prompt = mode === 'suggest' || Boolean(segment.interval.buttonOnly) || !trustedSegment(trust, segment);
                     segment.delay = segment.prompt ? 0 : skipDelay(segment.type);
                 });
                 state.segments = segments;
@@ -684,8 +685,26 @@
             return String(selected.yani_stream_quality || '');
         }
 
+        // Some streams break off in their last segment. Everything has been
+        // shown by then, so this is the end of the episode, not a failure.
+        function endedWithError(generation, context, state, event) {
+            var video = playerVideoElement(state.video);
+            var position = Math.max(Number(state.lastObservedPosition) || 0, Number(video && video.currentTime) || 0);
+            var duration = Number(video && video.duration) || 0;
+            if (!isFinite(duration) || !(duration > 0)) duration = Number(state.lastObservedDuration) || 0;
+            if (!(duration > 0) || position < duration - END_ERROR_SECONDS) return false;
+            if (state.endedWithError) return true;
+            state.endedWithError = true;
+            storeObservedPlayback(generation, context, state, {current: duration, duration: duration}, true);
+            // Lampa goes on only after a real end, so it is asked to here.
+            if (lampaAdvancesItself() && typeof Lampa.PlayerPlaylist.next === 'function') Lampa.PlayerPlaylist.next();
+            else advancePlaybackWatcher(generation, context, state);
+            return true;
+        }
+
         function recoverInternalPlayback(generation, context, state, event) {
             if (!event || !event.fatal || generation !== playbackWatcherGeneration || playbackWatcher !== state) return;
+            if (!state.recovering && context && context.selected && endedWithError(generation, context, state, event)) return;
             if (state.recovering || state.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT || !context || !context.selected) return;
             if (Number(context.selected.yani_internal_recovery_total || 0) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT) return;
             var origin = videoResolverUrl(context.selected);

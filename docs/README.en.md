@@ -41,7 +41,7 @@ This is the technical documentation. For installation and everyday use, see the 
 - blocking Alloha in media players when no direct stream is available, with a clear Lampac warning;
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
 - self-hosted resolver service in `server/` that serves Alloha as a plain HLS stream;
-- opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip, TheIntroDB and IntroDB (IntroDB answers Lampa on Android, or a browser through your own CORS proxy);
+- opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip, TheIntroDB, IntroDB (it answers Lampa on Android, or a browser through your own CORS proxy) and IntroHater (offered as a button only);
 - a trust setting for automatic skipping (all marks; confirmed ones - YummyAnime's own, or marks two sources agree on or at least three people voted for; or only YummyAnime's own; the others are then offered as a button), the opening and ending drawn as bands on the player timeline, and a diagnostics screen showing what each source answered;
 - separate delays for skipping openings and endings, counting down on the skip button; Back cancels the skip;
 - recaps of the previous episode and previews of the next one skipped along with openings and endings when a marks source knows them (a setting; always on in marathon mode);
@@ -123,6 +123,8 @@ The extension uses:
 - `GET /anime/genres` — genres.
 - `GET /anime/{id}/videos` — available dubbings, episodes and iframe players.
 
+When `api.yani.tv` does not answer, public data is read from the mirror `old.yummy-ani.me/api`. The mirror's CORS rules allow only plain requests, so it receives no token or application key: signing in, lists, ratings and progress need the main address, and changes wait in a queue until it is back.
+
 Search is passed through the `q` parameter. The public application key is sent in the `X-Application` header. After login, the user's personal Bearer token is sent separately for authorized requests. The extension does not create YummyAnime applications automatically.
 
 ## Project structure
@@ -141,6 +143,7 @@ Key files:
 
 - `index.js` — loads the production build for installations that use the repository root address;
 - `src/core/api.js` — Yani API client;
+- `src/core/api-mirror.js` — read-only fallback to YummyAnime's mirror while `api.yani.tv` does not open;
 - `src/core/catalog.js` — catalog module;
 - `src/core/config.js` — configuration;
 - `src/core/storage.js` — saved JSON on top of `Lampa.Storage`: reading, deleting and clean-up;

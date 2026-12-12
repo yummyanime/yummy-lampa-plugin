@@ -803,7 +803,7 @@
             return parts.join(' · ') || t('skip_diag_nothing');
         }
 
-        var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip', theintrodb: 'TheIntroDB', introdb: 'IntroDB'};
+        var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip', theintrodb: 'TheIntroDB', introdb: 'IntroDB', introhater: 'IntroHater'};
 
         function skipStats() {
             var stats = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_stats', {}) : {};

@@ -142,6 +142,8 @@
         // the website, which clears it. Other refusals use the server's own text.
         function loginErrorText(error) {
             if (error && error.captcha) return t('login_captcha');
+            // No answer at all: the address is blocked or there is no network.
+            if (error && !error.status && error.name === 'TypeError') return t('login_unreachable');
             return error && error.serverMessage ? error.serverMessage : t('login_error');
         }
 

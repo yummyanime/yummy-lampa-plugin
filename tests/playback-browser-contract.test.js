@@ -204,6 +204,13 @@ assert.strictEqual(ranges.map((range) => range.from + '-' + range.to).join(), '1
 assert.strictEqual(browser.episodeRanges(numbered(1, 1150)).length, 12, 'a very long title has wider ranges');
 assert.strictEqual(browser.rangeIndexOf(ranges, '25'), 1);
 assert.strictEqual(browser.episodeRanges(numbered(1, 59).concat({number: '21-22'}))[2].to, '59', 'a joined episode at the end does not name the range');
+// Borders follow the numbers, also with gaps and joined episodes.
+const label = (range) => range.from + '-' + range.to;
+const gaps = browser.episodeRanges(numbered(1, 56).concat(numbered(59, 220), numbered(223, 300), [{number: '57-58'}, {number: '221-222'}]));
+assert.strictEqual(gaps.map(label).join(), '1-50,51-100,101-150,151-200,201-250,251-300');
+assert.strictEqual(gaps[1].items[6].number, '57-58', 'a joined episode stands in its own place');
+assert.strictEqual(gaps.reduce((sum, range) => sum + range.items.length, 0), 298, 'no episode is lost');
+assert.strictEqual(browser.episodeRanges(Array.from({length: 60}, (_, index) => ({number: 'OVA ' + index}))).length, 0);
 assert.strictEqual(browser.rangeIndexOf(ranges, 60), 2);
 assert.strictEqual(browser.rangeIndexOf(ranges, 900), 2, 'past the last episode of this dubbing');
 assert.strictEqual(browser.rangeIndexOf(ranges, null), 0);

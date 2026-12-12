@@ -99,6 +99,15 @@ vm.runInContext(fs.readFileSync('src/core/api.js', 'utf8'), context);
     assert.strictEqual(api.pendingMutations(), 0);
     assert.match(fs.readFileSync('src/core/api.js', 'utf8'), /item\.id === entry\.id/,
         'a completed older request must not delete a newer mutation with the same key');
+    for (const status of ['500', '429', '503']) {
+        responseMode = status;
+        assert.strictEqual((await api.rate(43, 9)).queued, true, 'HTTP ' + status + ' must keep the change for later');
+    }
+    assert.strictEqual(api.pendingMutations(), 1);
+    responseMode = '400';
+    await assert.rejects(api.rate(44, 9), 'a refused change is reported, not queued');
+    responseMode = 'online';
+    assert.strictEqual((await api.flushMutations()).pending, 0);
     console.log('API mutation queue tests passed');
 })().catch(function (error) {
     console.error(error);

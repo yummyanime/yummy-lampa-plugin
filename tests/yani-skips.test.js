@@ -46,7 +46,7 @@ assert.match(watcher, /var own = tagSource\(skip\.fromVideo \? skip\.fromVideo\(
 // skip on their own: with "own", AniSkip and borrowed marks become a button.
 assert.match(watcher, /tagSource\(skip\.borrowed\(selected, pool, length\), 'borrowed'\)/);
 assert.match(watcher, /tagSource\(aniskip, 'aniskip'\)/);
-assert.match(watcher, /segment\.prompt = mode === 'suggest' \|\| !trustedSegment\(trust, segment\);/);
+assert.match(watcher, /segment\.prompt = mode === 'suggest' \|\| Boolean\(segment\.interval\.buttonOnly\) \|\| !trustedSegment\(trust, segment\);/);
 assert.match(watcher, /if \(trust === 'own'\) return segment\.source === 'own';/);
 assert.match(watcher, /if \(trust === 'confirmed'\) return segment\.source === 'own' \|\| segment\.source === 'borrowed' \|\| Boolean\(segment\.interval\.confirmed\);/);
 assert.match(watcher, /if \(state\.skipPrompt \|\| segment\.prompt\) \{/, 'a prompted mark is never skipped automatically');

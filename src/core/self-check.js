@@ -88,7 +88,9 @@
     }
 
     function api() {
-        return LampaYaniApi.health().then(function () { return {status: 'ok'}; });
+        return LampaYaniApi.health().then(function () {
+            return LampaYaniApi.mirrorActive && LampaYaniApi.mirrorActive() ? {status: 'warn', note: 'mirror'} : {status: 'ok'};
+        });
     }
 
     function account() {

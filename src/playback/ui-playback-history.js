@@ -341,6 +341,9 @@
                 allFinished = Boolean(saved.finished_episodes[window.LampaYaniEpisode.key(number)]);
             }
             var currentList = card.yani_list_id;
+            // The mirror does not know the viewer's lists: an unknown one may
+            // be "dropped", which must stay. Decided once the API is back.
+            if (!positiveNumber(currentList) && currentList !== 0 && window.LampaYaniApi.mirrorActive && window.LampaYaniApi.mirrorActive()) return;
             var target = allFinished ? {id: 2, key: 'completed'} : halfCount >= 2 ? {id: 0, key: 'watching'} : null;
             if (!target || Number(currentList) === 3 || Number(currentList) === target.id || Number(saved.auto_list_id) === target.id) return;
             var key = String(card.yani_id) + ':' + target.id;

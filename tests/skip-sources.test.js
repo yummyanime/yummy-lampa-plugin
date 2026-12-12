@@ -93,6 +93,17 @@ assert.strictEqual(sources.theIntroDbUrl({media: 'MOVIE', tmdb: 12345}, 1, 0), '
 assert.strictEqual(sources.introDbUrl(frieren2, 1), 'https://api.introdb.app/segments?imdb_id=tt22248376&season=2&episode=1');
 assert.strictEqual(sources.introDbUrl({media: 'Movie', imdb: 'tt0000001'}, 1), 'https://api.introdb.app/segments?imdb_id=tt0000001&is_movie=true');
 assert.strictEqual(sources.introDbUrl({media: 'TV', imdb: ''}, 1), '');
+// IntroHater: only a plausible, undisputed timing, and only as a button.
+assert.strictEqual(sources.introHaterUrl(frieren2, 3), 'https://introhater.com/api/segments/tt22248376:2:3');
+assert.strictEqual(sources.introHaterUrl({media: 'Movie', imdb: 'tt0000001', tvdbSeason: 1}, 1), '');
+const hater = (items) => sources.parseIntroHater(items, 1440);
+const mark = (start, end, extra) => Object.assign({start: start, end: end, label: 'Intro', votes: 1, source: 'user'}, extra || {});
+assert.strictEqual(JSON.stringify(hater([mark(113, 203)]).op), JSON.stringify({start: 113, end: 203, votes: 1, confidence: 0, buttonOnly: true}));
+[[mark(0, 90)], [mark(1, 253)], [mark(1052, 1142)], [mark(100, 193), mark(206, 300)], [mark(67, 157, {source: 'aniskip'})], [mark(67, 157, {reportCount: 1})], []].forEach(function (items) {
+    assert.strictEqual(hater(items).op, undefined, JSON.stringify(items));
+});
+const copied = sources.combine([{source: 'aniskip', intervals: {op: {start: 113, end: 203}}}, {source: 'introhater', intervals: {op: {start: 113, end: 203, buttonOnly: true}}}]).op;
+assert.strictEqual(copied.source + copied.confirmed, 'aniskipfalse', 'IntroHater does not confirm other marks');
 
 // Confirmation: two sources within ten seconds, or enough votes.
 const joined = sources.combine([

@@ -5,9 +5,11 @@
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.12',
+        version: '0.64.13',
         build: {hash: 'source', date: '', type: 'source'},
         apiBase: 'https://api.yani.tv',
+        // Read-only stand-in for a blocked apiBase, see api-mirror.js.
+        apiMirrors: ['https://old.yummy-ani.me/api'],
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
         // as the plugin itself. See embed/alloha.html for why it is needed.

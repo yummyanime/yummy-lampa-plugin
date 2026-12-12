@@ -143,3 +143,9 @@ assert.match(watcher, /watched\.end_time = Math\.floor\(position\)/,
     'recovery must resume from the last observed position');
 assert.ok(!/function needsRequestHeaders\(item\)[\s\S]{0,400}Object\.keys\(headers\)/.test(playbackLaunch),
     'the presence of headers alone must not count as a requirement');
+
+// A stream that breaks off in its last two seconds has ended: the next
+// episode starts instead of a recovery of the finished one.
+assert.match(watcher, /var END_ERROR_SECONDS = 2;/);
+assert.match(watcher, /function recoverInternalPlayback\([\s\S]{0,320}endedWithError\(generation, context, state, event\)\) return;[\s\S]{0,200}INTERNAL_PLAYBACK_RECOVERY_LIMIT/,
+    'the end of the episode is checked before a recovery is counted');
