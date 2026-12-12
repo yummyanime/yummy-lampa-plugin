@@ -78,7 +78,13 @@
         }
 
         function redraw() {
-            if (window.Lampa && Lampa.Notice && Lampa.Notice.drawCount) Lampa.Notice.drawCount();
+            if (!window.Lampa || !Lampa.Notice || !Lampa.Notice.drawCount) return;
+            // Plugins start before Lampa creates its bell, and drawCount()
+            // throws while the icon is missing. Lampa draws the badge itself
+            // once the app is ready.
+            try {
+                Lampa.Notice.drawCount();
+            } catch (ignore) {}
         }
 
         function refresh() {
@@ -90,7 +96,8 @@
                 loaded = true;
                 redraw();
             }).catch(function (error) {
-                console.warn('[YummyAnime] Notification tab could not load', error);
+                // Lampa's console prints an Error object as "[]".
+                console.warn('[YummyAnime] Notification tab could not load', String(error && error.message || error));
             }).then(function () { loading = false; });
         }
 

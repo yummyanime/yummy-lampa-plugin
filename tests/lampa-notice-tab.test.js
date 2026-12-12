@@ -116,6 +116,36 @@ const tabModule = noticeTab.create({
     storageListeners.forEach((fn) => fn({name: 'yani_lampa_notice_tab'}));
     assert.ok(classes.yummyanime, 'switched on again');
 
+    // At startup plugins run before Lampa creates its bell: drawCount() then
+    // throws on the missing icon. The list has loaded all the same, so that is
+    // no loading error; Lampa draws the badge itself once the app is ready.
+    const warnings = [];
+    const originalWarn = console.warn;
+    const originalDraw = Notice.drawCount;
+    console.warn = (...args) => { warnings.push(args); };
+    Notice.drawCount = function () { this.icon.toggleClass('active', true); };
+    const early = noticeTab.create({
+        t: (key) => key,
+        authorized: () => true,
+        fetch: () => Promise.resolve(payload),
+        normalize: (list) => list
+    });
+    await early.refresh();
+    assert.strictEqual(warnings.length, 0, 'a missing bell is not reported as a failed load');
+    assert.strictEqual(Array.from(early.tab.items()).length, 3);
+    // A real failure names its reason: Lampa's console prints an Error as [].
+    const failing = noticeTab.create({
+        t: (key) => key,
+        authorized: () => true,
+        fetch: () => Promise.reject(new Error('YummyAnime request timeout')),
+        normalize: (list) => list
+    });
+    await failing.refresh();
+    assert.strictEqual(warnings.length, 1);
+    assert.strictEqual(warnings[0][1], 'YummyAnime request timeout');
+    console.warn = originalWarn;
+    Notice.drawCount = originalDraw;
+
     // Wiring and strings.
     const ui = fs.readFileSync('src/ui.js', 'utf8');
     const build = fs.readFileSync('build.js', 'utf8');

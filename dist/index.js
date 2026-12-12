@@ -13,8 +13,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.10',
-        build: {hash: '777f82062b', date: '2026-12-11', type: 'test'},
+        version: '0.64.11',
+        build: {hash: '15e555be83', date: '2026-12-12', type: 'test'},
         apiBase: 'https://api.yani.tv',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
@@ -25477,7 +25477,13 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         }
 
         function redraw() {
-            if (window.Lampa && Lampa.Notice && Lampa.Notice.drawCount) Lampa.Notice.drawCount();
+            if (!window.Lampa || !Lampa.Notice || !Lampa.Notice.drawCount) return;
+            // Plugins start before Lampa creates its bell, and drawCount()
+            // throws while the icon is missing. Lampa draws the badge itself
+            // once the app is ready.
+            try {
+                Lampa.Notice.drawCount();
+            } catch (ignore) {}
         }
 
         function refresh() {
@@ -25489,7 +25495,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 loaded = true;
                 redraw();
             }).catch(function (error) {
-                console.warn('[YummyAnime] Notification tab could not load', error);
+                // Lampa's console prints an Error object as "[]".
+                console.warn('[YummyAnime] Notification tab could not load', String(error && error.message || error));
             }).then(function () { loading = false; });
         }
 

@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.11] - 2026-12-12
+
+### Fixed
+
+- A false "Notification tab could not load" warning in Lampa's console at startup
+
 ## [0.64.10] - 2026-12-11
 
 ### Fixed
