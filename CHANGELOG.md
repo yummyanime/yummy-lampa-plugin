@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.15] - 2026-12-13
+
+### Fixed
+
+- Back on the remote leaves the embedded player (Alloha, Sibnet, Kodik) on LG webOS after its page took the focus
+
 ## [0.64.14] - 2026-12-12
 
 ### Added

@@ -96,6 +96,7 @@
         function close() {
             if (closing) return;
             closing = true;
+            releaseFocus();
             // Stop the remote page before restoring the previous Lampa
             // controller. This prevents its media and key handlers surviving
             // behind the title card after Back.
@@ -152,6 +153,34 @@
             });
         }
 
+        // Takes the keys back from the embedded page where Back is a key event.
+        //
+        // Not handing the focus over is not enough on webOS: a click with the
+        // pointer, or the page itself, moves the focus into the frame, and Back
+        // is lost from then on. A cross-origin frame reports nothing about its
+        // keys, so the focus is checked regularly and returned to this screen.
+        // The pointer keeps working in the page: clicks do not need the focus.
+        var reclaimFocus = !handOverFocus && Boolean(deps.reclaimFocus);
+        var reclaimTimer = null;
+
+        function takeFocusBack() {
+            try {
+                if (closing || !window.document || window.document.activeElement !== iframe[0]) return;
+                if (iframe[0].blur) iframe[0].blur();
+                if (window.focus) window.focus();
+                if (html[0].focus) html[0].focus();
+            } catch (error) {}
+        }
+
+        function keepFocus() {
+            if (reclaimFocus && !reclaimTimer) reclaimTimer = setInterval(takeFocusBack, 300);
+        }
+
+        function releaseFocus() {
+            if (reclaimTimer) clearInterval(reclaimTimer);
+            reclaimTimer = null;
+        }
+
         // Exit control for platforms with a pointer, hidden until asked for.
         //
         // Once the viewer has clicked inside the embedded page with the pointer,
@@ -191,6 +220,7 @@
                     .attr('tabindex', '0')
                     .attr('title', t('back_to_lampa'))
                     .on('load', focusPlayerRepeatedly);
+                if (reclaimFocus) html.attr('tabindex', '-1');
                 html.append(iframe);
                 if (back) {
                     html.append($('<div class="yani-player__edge"></div>').on('mousemove mouseenter', revealBack));
@@ -212,10 +242,12 @@
                 });
                 Lampa.Controller.toggle('content');
                 focusPlayerRepeatedly();
+                keepFocus();
             },
             render: function (js) { return js ? html[0] : html; },
             destroy: function () {
                 closing = true;
+                releaseFocus();
                 if (revealTimer) clearTimeout(revealTimer);
                 if (back) back.off().remove();
                 releasePlaybackAwake();

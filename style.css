@@ -1275,6 +1275,7 @@ body.yani-player-open .head--simple {
    would also be the only focusable element in Lampa's collection, so it would
    receive every OK press and the page's own buttons could never be reached
    with a remote. Back on the remote closes this screen. */
+.yani-player:focus,
 .yani-player__iframe:focus {
     outline: none;
 }
