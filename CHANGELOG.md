@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.19] - 2026-12-13
+
+### Added
+
+- Remote control of the embedded Kodik and Alloha players on Samsung TVs: OK pauses, left and right seek, Back leaves
+- Saved progress and auto-next in the embedded Kodik and Alloha players on Samsung TVs
+
+### Fixed
+
+- The position of the embedded player on Samsung TVs up to Tizen 6.5
+
 ## [0.64.18] - 2026-12-13
 
 ### Added

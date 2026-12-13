@@ -195,6 +195,19 @@
         return /\bweb0s\b|\bwebos\b|\bnetcast\b/i.test(userAgent);
     }
 
+    function isTizenPlatform() {
+        var platform = window.Lampa && window.Lampa.Platform;
+        if (platform && typeof platform.is === 'function' && platform.is('tizen')) return true;
+        var userAgent = window.navigator && window.navigator.userAgent ? String(window.navigator.userAgent) : '';
+        return /\btizen\b/i.test(userAgent);
+    }
+
+    // TVs where Back is a key event of the page, so an embedded player must not
+    // keep the focus: LG webOS (461) and Samsung Tizen (10009).
+    function usesEmbeddedRemote() {
+        return isWebOsPlatform() || isTizenPlatform();
+    }
+
     function titleScriptRank(title) {
         if (/[A-Za-z]/.test(title) && !/[А-Яа-яЁё]/.test(title)) return 0;
         if (/[\u3040-\u30ff\u3400-\u9fff]/.test(title)) return 1;
@@ -814,6 +827,8 @@
         lightModeState: lightModeState,
         applyLightMode: applyLightMode,
         isAndroidTvPlatform: isAndroidTvPlatform,
+        isTizenPlatform: isTizenPlatform,
+        usesEmbeddedRemote: usesEmbeddedRemote,
         isWebOsPlatform: isWebOsPlatform,
         stripSeasonSuffix: stripSeasonSuffix,
         parseSeasonHint: parseSeasonHint,

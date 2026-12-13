@@ -182,14 +182,14 @@ const alloha = (event, time) => JSON.stringify({event, time});
     assert.match(log.sent[sent], /"play"/);
 }
 
-// Only webOS: everywhere else the embedded player works as before.
+// Only webOS and Tizen: everywhere else the embedded player works as before.
 const player = read('src/playback/ui-player.js');
 const launch = read('src/playback/ui-playback-launch.js');
 const ui = read('src/ui.js');
-assert.match(ui, /reclaimFocus: isWebOsPlatform\(\)/);
-assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote control starts on webOS only');
-assert.match(launch, /if \(!isWebOsPlatform \|\| !isWebOsPlatform\(\) \|\| !card \|\| !selected\) return;/,
-    'progress and auto-next of the embedded player are for webOS only');
+assert.match(ui, /reclaimFocus: LampaYaniUiUtils\.usesEmbeddedRemote\(\)/);
+assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote control starts on TVs with a key Back only');
+assert.match(launch, /if \(!usesEmbeddedRemote\(\) \|\| !card \|\| !selected\) return;/,
+    'progress and auto-next of the embedded player are for webOS and Tizen only');
 assert.match(player, /event\.source === iframe\[0\]\.contentWindow/, 'messages of other frames must be ignored');
 
 // The bridge passes on only known messages, between its own frame and Lampa.

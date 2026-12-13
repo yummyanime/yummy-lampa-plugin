@@ -1676,6 +1676,7 @@
         cancelExternalRestore: cancelExternalRestore,
         isAndroidPlatform: isAndroidPlatform,
         isWebOsPlatform: isWebOsPlatform,
+        usesEmbeddedRemote: LampaYaniUiUtils.usesEmbeddedRemote,
         playbackWatcherApi: playbackWatcherApi,
         updatePlaybackProgress: function (context, position, duration, remote) { return updatePlaybackProgress(context, position, duration, remote); },
         stopPlaybackWatcher: stopPlaybackWatcher,
@@ -1841,7 +1842,7 @@
             // Only Android handles Back outside the web page; everywhere else a
             // focus inside the frame would swallow the way out. See ui-player.
             handOverFocus: isAndroidPlatform(),
-            reclaimFocus: isWebOsPlatform(),
+            reclaimFocus: LampaYaniUiUtils.usesEmbeddedRemote(),
             // Trailers open in the same screen and have no return snapshot.
             session: function (item) { return item && item.return_snapshot ? playbackLaunch.embeddedSession() : null; },
             sourceUrl: function (item) { return videoSourceUrl(item) || item && item.iframe_url || ''; },

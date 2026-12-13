@@ -73,6 +73,13 @@ assert.strictEqual(webOsPlatformContext.window.LampaYaniUiUtils.isAndroidPlatfor
 const webOsUserAgentContext = {window: {navigator: {userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV)'}}};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), webOsUserAgentContext);
 assert.strictEqual(webOsUserAgentContext.window.LampaYaniUiUtils.isWebOsPlatform(), true);
+assert.strictEqual(webOsUserAgentContext.window.LampaYaniUiUtils.usesEmbeddedRemote(), true);
+assert.strictEqual(androidTvContext.window.LampaYaniUiUtils.usesEmbeddedRemote(), false);
+const tizenContext = {window: {navigator: {userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36'}}};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), tizenContext);
+assert.strictEqual(tizenContext.window.LampaYaniUiUtils.isTizenPlatform(), true);
+assert.strictEqual(tizenContext.window.LampaYaniUiUtils.isWebOsPlatform(), false);
+assert.strictEqual(tizenContext.window.LampaYaniUiUtils.usesEmbeddedRemote(), true);
 assert.deepStrictEqual(Array.from(utils.standardSearchTitles({title: 'Anime (2026)', yani_titles: ['Anime']})), ['Anime', 'Anime (2026)']);
 assert.deepStrictEqual(Array.from(utils.standardSearchTitles({
     title: 'Белого мага, изгнанного из команды героев',

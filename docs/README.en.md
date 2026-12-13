@@ -152,7 +152,7 @@ Key files:
 - `src/ui.js` — Lampa integration;
 - `src/playback/stream-resolver.js` — direct Kodik, CVH, Aksor, Sibnet, Rutube and VK stream resolution;
 - `src/playback/yani-resolver.js` — client for the self-hosted resolver service in `server/`;
-- `src/playback/embedded-remote.js` — remote control of the embedded Kodik and Alloha players on webOS;
+- `src/playback/embedded-remote.js` — remote control of the embedded Kodik and Alloha players on webOS and Tizen;
 - `src/playback/webos-player.js` — launch of the LG system player: media type, player app of this webOS version, failed launches;
 - `src/playback/lampac-resolver.js` — optional self-hosted Lampac adapter for Alloha;
 - `server/` — service that turns an Alloha player page into a plain HLS stream;
@@ -195,7 +195,7 @@ The extension handles Alloha in this order:
 2. **Lampac server** (`Settings → YummyAnime → Lampac server`) — looks the title up again by its external IDs and returns a direct stream when a match exists. Anime matching is not guaranteed.
 3. **Source web player** — the `Alloha: source web player` switch, disabled by default. It opens the original Alloha web player inside Lampa without a companion app. This mode does not provide Lampa's native timeline, reliable progress tracking, or external-player handoff.
 
-On LG webOS the embedded Kodik and Alloha players are driven with the remote (`src/playback/embedded-remote.js`): OK pauses, Left and Right seek, Back leaves. They report their position back, so progress is saved and auto-next works there too. Other platforms keep the source page's own controls.
+On LG webOS and Samsung Tizen the embedded Kodik and Alloha players are driven with the remote (`src/playback/embedded-remote.js`): OK pauses, Left and Right seek, Back leaves. They report their position back, so progress is saved and auto-next works there too. Other platforms keep the source page's own controls.
 
 When a direct-stream adapter and the source web player are both available, a TV-friendly menu lets the viewer choose between the Lampa player and the Alloha web player. Auto-next keeps using the direct stream without opening another dialog. If neither direct-stream adapter is configured and the web fallback is disabled, selecting Alloha shows a warning and playback is blocked. This prevents an iframe from being sent to an incompatible media player. Playable direct-stream sources are sorted above unresolved Alloha entries. An empty server address disables the corresponding adapter, and the extension contains no Alloha or Lampac credentials.
 

@@ -27,6 +27,7 @@
         var cancelExternalRestore = deps.cancelExternalRestore;
         var isAndroidPlatform = deps.isAndroidPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
+        var usesEmbeddedRemote = deps.usesEmbeddedRemote || function () { return false; };
         var playbackWatcherApi = deps.playbackWatcherApi;
         var updatePlaybackProgress = deps.updatePlaybackProgress || function () {};
         var stopPlaybackWatcher = deps.stopPlaybackWatcher;
@@ -306,8 +307,8 @@
         }
 
         function acknowledgeAllohaWebNotice() {
-            // On webOS the remote drives the page and the progress is kept.
-            if (isWebOsPlatform && isWebOsPlatform()) return;
+            // On webOS and Tizen the remote drives the page and the progress is kept.
+            if (usesEmbeddedRemote()) return;
             if (!Lampa.Storage || !Lampa.Storage.get || !Lampa.Storage.set) return;
             if (Lampa.Storage.get('yani_alloha_web_notice_seen', false)) return;
             Lampa.Storage.set('yani_alloha_web_notice_seen', true);
@@ -364,7 +365,7 @@
 
         function openEmbeddedSession(card, group, selected) {
             embeddedSession = null;
-            if (!isWebOsPlatform || !isWebOsPlatform() || !card || !selected) return;
+            if (!usesEmbeddedRemote() || !card || !selected) return;
             var known = playbackWatcherApi.context && playbackWatcherApi.context();
             var context = known && known.selected === selected ? known
                 : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: []};

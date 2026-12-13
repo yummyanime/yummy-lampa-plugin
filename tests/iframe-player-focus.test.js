@@ -78,6 +78,6 @@ assert.strictEqual(android.document.activeElement, android.frame);
 // Other platforms keep their behaviour.
 assert.strictEqual(open({}).running(), 0);
 
-assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'), /reclaimFocus: isWebOsPlatform\(\)/);
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'), /reclaimFocus: LampaYaniUiUtils\.usesEmbeddedRemote\(\)/);
 
 console.log('iframe player focus tests passed');

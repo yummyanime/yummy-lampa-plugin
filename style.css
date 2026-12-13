@@ -1250,7 +1250,9 @@ body > .yani-skip-prompt {
     /* Above Lampa's own header: it kept drawing its clock and icons over the
        video, and the back button landed on top of the title. */
     z-index: 9000;
-    inset: 0;
+    /* Not `inset`: Samsung TVs up to Tizen 6.5 do not know it. */
+    top: 0;
+    left: 0;
     width: 100vw;
     height: 100vh;
     background: #000;

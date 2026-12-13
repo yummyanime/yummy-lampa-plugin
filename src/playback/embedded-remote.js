@@ -7,7 +7,7 @@
     // players read messages and report back through them: play, pause, seek,
     // position and the end of the episode. So the keys stay with Lampa and the
     // player still obeys the remote, keeps the progress and can go on to the
-    // next episode. Used on webOS, see ui-player.js.
+    // next episode. Used on webOS and Tizen, see ui-player.js.
 
     var KODIK = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:kodikplayer\.com|kodik\.(?:info|biz|cc|site|com|tv)|aniqit\.com)(?::\d+)?\//i;
     var ALLOHA = /^https?:\/\/(?:(?:[a-z0-9-]+\.)*alloha\.yani\.tv(?::\d+)?\/|[^?#]*\/embed\/alloha\.html\?)/i;

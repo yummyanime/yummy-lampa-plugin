@@ -156,7 +156,7 @@
 
         // Takes the keys back from the embedded page where Back is a key event.
         //
-        // Not handing the focus over is not enough on webOS: a click with the
+        // Not handing the focus over is not enough on webOS and Tizen: a click with the
         // pointer, or the page itself, moves the focus into the frame, and Back
         // is lost from then on. A cross-origin frame reports nothing about its
         // keys, so the focus is checked regularly and returned to this screen.
