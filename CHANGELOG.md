@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.18] - 2026-12-13
+
+### Added
+
+- CVH to the LG system player
+
 ## [0.64.17] - 2026-12-13
 
 ### Added

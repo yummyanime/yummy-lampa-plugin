@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.17',
-        build: {hash: 'c798ddbe64', date: '2026-12-13', type: 'test'},
+        version: '0.64.18',
+        build: {hash: '91def8ecc6', date: '2026-12-13', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -555,7 +555,7 @@ function pluginYummyAnime() {
     messages.ru.player_preference_webos_description = 'Где воспроизводить прямые видеопотоки: спрашивать каждый раз, внутренний плеер Lampa или системный плеер телевизора LG. В плеере webOS не работают автопереход, пропуск опенинга и запись прогресса; CVH и VK всегда открываются во внутреннем плеере';
     messages.ru.watch_webos_player = 'Плеер webOS';
     messages.ru.watch_webos_player_description = 'Системный плеер телевизора LG. Без автоперехода, пропуска опенинга и записи прогресса';
-    messages.ru.webos_player_internal_only = 'CVH и VK не открываются в плеере webOS — запускаю во внутреннем плеере';
+    messages.ru.webos_player_internal_only = 'VK не открывается в плеере webOS — запускаю во внутреннем плеере';
     messages.ru.webos_player_failed = 'Плеер LG не открылся, запускаю во внутреннем плеере';
     messages.ru.webos_source_headers_warning = 'Этот источник может не играть на телевизоре LG. Если видео не пойдёт, выберите другой';
     messages.ru.watch_external_player = 'Внешний Android-плеер';
@@ -743,7 +743,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.en.player_preference_webos_description = 'Where to play direct video streams: ask every time, internal Lampa player, or the LG TV system player. Auto-next, intro skipping and progress recording do not work in the webOS player; CVH and VK always open in the internal player';
     messages.en.watch_webos_player = 'webOS player';
     messages.en.watch_webos_player_description = 'The LG TV system player. No auto-next, intro skipping or progress recording';
-    messages.en.webos_player_internal_only = 'CVH and VK cannot open in the webOS player — starting the internal player';
+    messages.en.webos_player_internal_only = 'VK cannot open in the webOS player — starting the internal player';
     messages.en.webos_player_failed = 'The LG player did not open, starting the internal player';
     messages.en.webos_source_headers_warning = 'This source may not play on an LG TV. If the video does not start, choose another one';
     messages.en.watch_external_player = 'External Android player';
@@ -1118,7 +1118,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.player_preference_webos_description = 'Де відтворювати прямі відеопотоки: запитувати щоразу, внутрішній плеєр Lampa або системний плеєр телевізора LG. У плеєрі webOS не працюють автоперехід, пропуск опенінгу та запис прогресу; CVH і VK завжди відкриваються у внутрішньому плеєрі';
     messages.uk.watch_webos_player = 'Плеєр webOS';
     messages.uk.watch_webos_player_description = 'Системний плеєр телевізора LG. Без автопереходу, пропуску опенінгу та запису прогресу';
-    messages.uk.webos_player_internal_only = 'CVH і VK не відкриваються у плеєрі webOS — запускаю у внутрішньому плеєрі';
+    messages.uk.webos_player_internal_only = 'VK не відкривається у плеєрі webOS — запускаю у внутрішньому плеєрі';
     messages.uk.webos_player_failed = 'Плеєр LG не відкрився, запускаю у внутрішньому плеєрі';
     messages.uk.webos_source_headers_warning = 'Це джерело може не грати на телевізорі LG. Якщо відео не піде, виберіть інше';
     messages.uk.watch_external_player = 'Зовнішній Android-плеєр';
@@ -18933,17 +18933,18 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
          * from zero. The player is a separate app: nothing in it can be observed,
          * so auto-next, intro skipping and progress recording do not happen there.
          *
-         * CVH and VK sign their links for the User-Agent that requested them, and
-         * the system player fetches with its own, so those two keep the built-in
-         * player instead of opening into an error. When the TV opens no player
-         * app, the episode starts in the built-in player as well.
+         * CVH and VK sign their links for the User-Agent that requested them. A
+         * CVH link asked for by the TV's own web page (srcAg=CHROME_SMART_TV) is
+         * also served to plain media players, so it is handed over; VK was not
+         * checked and keeps the built-in player. When the TV opens no player app,
+         * the episode starts in the built-in player as well.
          */
         function openWebOsPlayer(current, playlist, card) {
             if (!Lampa.Player || !Lampa.Player.play || !Lampa.Player.runas || !current || !current.url) return false;
             var playbackContext = playbackWatcherApi.context();
             var group = playbackContext && playbackContext.group;
             var origin = current.source ? videoResolverUrl(current.source) : '';
-            if (isCvhPlaybackSource(origin || current.url, group) || isVkPlaybackSource(origin || current.url, group)) {
+            if (!isCvhPlaybackSource(origin || current.url, group) && isVkPlaybackSource(origin || current.url, group)) {
                 if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('webos_player_internal_only'));
                 return playInternalPlayer(current, playlist);
             }

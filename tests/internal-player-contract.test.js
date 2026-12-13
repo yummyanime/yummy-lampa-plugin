@@ -67,9 +67,10 @@ assert.match(playbackLaunch, /function openWebOsPlayer\(current, playlist, card\
 assert.match(playbackLaunch, /Lampa\.Player\.runas\('webos'\);\s*Lampa\.Player\.play\(item\);/);
 assert.match(playbackLaunch, /item\.timeline = \{[\s\S]{0,240}time: time,/, 'the webOS player must start where the viewer stopped');
 assert.match(playbackLaunch, /if \(isWebOsPlatform\(\)\) return openWebOsPlayer\(current, playlist, card\);/);
-// CVH and VK links are signed for the requesting User-Agent.
-assert.match(playbackLaunch, /isCvhPlaybackSource\(origin \|\| current\.url, group\) \|\| isVkPlaybackSource\(origin \|\| current\.url, group\)[\s\S]{0,160}playInternalPlayer\(current, playlist\)/,
-    'CVH and VK must stay in the internal player on webOS');
+// VK links are signed for the requesting User-Agent; CVH links asked for by
+// the TV's page are served to media players too (checked 2026-12-13).
+assert.match(playbackLaunch, /!isCvhPlaybackSource\(origin \|\| current\.url, group\) && isVkPlaybackSource\(origin \|\| current\.url, group\)[\s\S]{0,160}playInternalPlayer\(current, playlist\)/,
+    'only VK must stay in the internal player on webOS');
 assert.match(menu, /isPlaybackSourceEnabled\(playbackSourceId\(voice\.group\)\)/);
 assert.match(menu, /t\('source'\)/);
 assert.match(menu, /t\('no_enabled_sources'\)/);

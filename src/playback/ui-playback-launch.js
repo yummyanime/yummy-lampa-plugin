@@ -742,17 +742,18 @@
          * from zero. The player is a separate app: nothing in it can be observed,
          * so auto-next, intro skipping and progress recording do not happen there.
          *
-         * CVH and VK sign their links for the User-Agent that requested them, and
-         * the system player fetches with its own, so those two keep the built-in
-         * player instead of opening into an error. When the TV opens no player
-         * app, the episode starts in the built-in player as well.
+         * CVH and VK sign their links for the User-Agent that requested them. A
+         * CVH link asked for by the TV's own web page (srcAg=CHROME_SMART_TV) is
+         * also served to plain media players, so it is handed over; VK was not
+         * checked and keeps the built-in player. When the TV opens no player app,
+         * the episode starts in the built-in player as well.
          */
         function openWebOsPlayer(current, playlist, card) {
             if (!Lampa.Player || !Lampa.Player.play || !Lampa.Player.runas || !current || !current.url) return false;
             var playbackContext = playbackWatcherApi.context();
             var group = playbackContext && playbackContext.group;
             var origin = current.source ? videoResolverUrl(current.source) : '';
-            if (isCvhPlaybackSource(origin || current.url, group) || isVkPlaybackSource(origin || current.url, group)) {
+            if (!isCvhPlaybackSource(origin || current.url, group) && isVkPlaybackSource(origin || current.url, group)) {
                 if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('webos_player_internal_only'));
                 return playInternalPlayer(current, playlist);
             }
