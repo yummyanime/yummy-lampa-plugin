@@ -306,6 +306,8 @@
         }
 
         function acknowledgeAllohaWebNotice() {
+            // On webOS the remote drives the page and the progress is kept.
+            if (isWebOsPlatform && isWebOsPlatform()) return;
             if (!Lampa.Storage || !Lampa.Storage.get || !Lampa.Storage.set) return;
             if (Lampa.Storage.get('yani_alloha_web_notice_seen', false)) return;
             Lampa.Storage.set('yani_alloha_web_notice_seen', true);
@@ -331,9 +333,10 @@
                 // pages are cross-origin, so remove the unusable old prompt.
                 stopPlaybackWatcher();
                 destroySkipPrompt();
+                openEmbeddedSession(card, group, selected);
                 Lampa.Activity.push({
                     url: 'yani/player',
-                    title: (card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((selected && (selected.number || selected.index)) || '?'),
+                    title: episodeTitle(card, selected),
                     component: 'yani_player',
                     iframe_url: url,
                     return_snapshot: playbackReturnSnapshot()
@@ -343,6 +346,69 @@
                 console.warn('[YummyAnime] Embedded player failed to open', error);
                 return false;
             }
+        }
+
+        // The episode in the embedded player. Where the page can be driven with
+        // the remote (webOS) it also reports its position, so the progress is
+        // kept and the next episode can follow in the same frame.
+        var embeddedSession = null;
+        var LOCAL_PROGRESS_EVERY = 10000;
+        var SERVER_PROGRESS_EVERY = 60000;
+
+        function resumePosition(video) {
+            var watched = video && video.watched || {};
+            var position = Math.max(0, Number(watched.end_time || 0));
+            var utils = window.LampaYaniUiUtils;
+            return utils && utils.isEpisodeFinished && utils.isEpisodeFinished(position, video && video.duration, watched) ? 0 : position;
+        }
+
+        function openEmbeddedSession(card, group, selected) {
+            embeddedSession = null;
+            if (!isWebOsPlatform || !isWebOsPlatform() || !card || !selected) return;
+            var known = playbackWatcherApi.context && playbackWatcherApi.context();
+            var context = known && known.selected === selected ? known
+                : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: []};
+            var localAt = Date.now();
+            var serverAt = localAt;
+            if (deps.fillerSkip) deps.fillerSkip.prepare(card);
+            var session = {
+                resume: resumePosition(selected),
+                progress: function (position, duration, final) {
+                    var now = Date.now();
+                    var remote = final || now - serverAt >= SERVER_PROGRESS_EVERY;
+                    if (!remote && now - localAt < LOCAL_PROGRESS_EVERY) return;
+                    localAt = now;
+                    if (remote) serverAt = now;
+                    updatePlaybackProgress(context, position, duration, remote);
+                },
+                next: function () {
+                    if (!playbackWatcherApi.autoNextEnabled || !playbackWatcherApi.autoNextEnabled()) return null;
+                    var next = playbackWatcherApi.nextEpisodeVideo(context);
+                    var url = next && embeddedPageUrl(next);
+                    if (!url) return null;
+                    Lampa.Noty.show(t('auto_next_starting') + ' ' + (next.number || next.index || ''));
+                    if (deps.fillerSkip) deps.fillerSkip.announce(card, context.videos, context.selected, next);
+                    context = {card: card, group: group, videos: context.videos, selected: next, alternatives: context.alternatives || []};
+                    localAt = serverAt = Date.now();
+                    rememberPlayback(card, group, next);
+                    syncServerProgress(next);
+                    return {url: url, resume: resumePosition(next), title: episodeTitle(card, next)};
+                },
+                close: function () { if (embeddedSession === session) embeddedSession = null; }
+            };
+            embeddedSession = session;
+        }
+
+        // Only pages the remote can drive follow one another in the frame.
+        function embeddedPageUrl(video) {
+            var url = video.yani_alloha_iframe_url || videoResolverUrl(video);
+            if (isAllohaUrl(url)) return allohaEmbedUrl(url);
+            var remote = window.LampaYaniEmbeddedRemote;
+            return remote && remote.kindOf(url) ? url : '';
+        }
+
+        function episodeTitle(card, video) {
+            return (card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?');
         }
 
         /**
@@ -812,7 +878,8 @@
             videoResolverUrl: videoResolverUrl,
             registerAndroidDirectVideoTube: registerAndroidDirectVideoTube,
             openExternalPlayer: openExternalPlayer,
-            playInternalPlayer: playInternalPlayer
+            playInternalPlayer: playInternalPlayer,
+            embeddedSession: function () { return embeddedSession; }
         };
     }
 

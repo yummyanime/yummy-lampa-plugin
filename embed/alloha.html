@@ -69,6 +69,31 @@
     frame.setAttribute('frameborder', '0');
     frame.src = target.toString();
     document.body.appendChild(frame);
+
+    // The player talks to its parent, which is this page, so its reports are
+    // passed on to Lampa and Lampa's commands to the player. Only the few
+    // messages the extension uses go through, rebuilt from known fields.
+    var EVENTS = ['play', 'pause', 'seek', 'timeupdate', 'duration'];
+    var COMMANDS = ['play', 'pause', 'seek', 'duration'];
+
+    function parse(data) {
+        if (typeof data !== 'string') return null;
+        try { return JSON.parse(data); } catch (error) { return null; }
+    }
+
+    window.addEventListener('message', function (event) {
+        var data = parse(event.data);
+        if (!data || typeof data !== 'object') return;
+        if (event.source === frame.contentWindow && event.origin === target.origin) {
+            if (EVENTS.indexOf(data.event) < 0 || window.parent === window) return;
+            window.parent.postMessage(JSON.stringify({event: data.event, time: Number(data.time) || 0}), '*');
+        } else if (event.source === window.parent && window.parent !== window) {
+            if (COMMANDS.indexOf(data.api) < 0) return;
+            var command = {api: data.api};
+            if (data.api === 'seek') command.value = Math.max(0, Number(data.value) || 0);
+            frame.contentWindow.postMessage(JSON.stringify(command), target.origin);
+        }
+    });
 }());
 </script>
 </body>

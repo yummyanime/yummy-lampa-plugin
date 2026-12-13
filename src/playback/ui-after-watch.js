@@ -100,6 +100,7 @@
         var playerOpen = deps.playerOpen || function () {
             return Boolean(window.Lampa && Lampa.Player && Lampa.Player.opened && Lampa.Player.opened());
         };
+        var embeddedOpen = deps.embeddedOpen || function () { return false; };
         var pending = null;
         var listening = false;
 
@@ -238,6 +239,11 @@
 
         // The question never covers the player: it waits for it to close.
         function whenPlayerClosed() {
+            // The embedded player announces nothing when it closes.
+            if (embeddedOpen()) {
+                setTimeout(whenPlayerClosed, 1000);
+                return;
+            }
             if (!playerOpen()) {
                 setTimeout(showPending, 800);
                 return;

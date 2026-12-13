@@ -1280,6 +1280,37 @@ body.yani-player-open .head--simple {
     outline: none;
 }
 
+/* Position and keys of an embedded player driven with the remote. The pointer
+   goes through it to the page's own controls. */
+.yani-player__panel {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 5em;
+    width: 46em;
+    max-width: 90%;
+    padding: 1em 1.3em;
+    box-sizing: border-box;
+    border-radius: .5em;
+    color: #fff;
+    background: rgba(51, 51, 51, .94);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity .2s ease;
+}
+
+.yani-player__panel--visible { opacity: 1; }
+.yani-player__title { margin-bottom: .6em; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.yani-player__line { display: flex; align-items: center; }
+.yani-player__state { flex: 0 0 auto; width: 0; height: 0; margin-right: 1em; border: .5em solid transparent; border-right-width: 0; border-left: .85em solid #fff; }
+.yani-player__state--paused { width: .3em; height: 1em; border: 0 solid #fff; border-right-width: .28em; border-left-width: .28em; }
+.yani-player__bar { flex: 1 1 auto; height: .3em; overflow: hidden; border-radius: .15em; background: rgba(255, 255, 255, .25); }
+.yani-player__fill { width: 0; height: 100%; background: #f66; }
+.yani-player__time { flex: 0 0 auto; margin-left: 1em; font-variant-numeric: tabular-nums; }
+.yani-player__hint { margin-top: .7em; color: rgba(255, 255, 255, .72); font-size: .86em; }
+.yani-player__hint:empty { display: none; }
+
 /* Pointer platforms only (webOS): a strip along the top edge that reveals the
    exit control when the Magic Remote cursor reaches it. It sits above the
    frame so the cursor leaving the page lands on this document again. */

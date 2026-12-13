@@ -1,0 +1,201 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+// A clock the test moves by hand.
+let now = 1000000;
+let timers = [];
+function setTimeoutStub(run, delay) {
+    const timer = {run, at: now + (delay || 0)};
+    timers.push(timer);
+    return timer;
+}
+function clearTimeoutStub(timer) { timers = timers.filter((item) => item !== timer); }
+function pass(ms) {
+    const until = now + ms;
+    for (;;) {
+        const due = timers.filter((item) => item.at <= until).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        timers = timers.filter((item) => item !== due);
+        now = Math.max(now, due.at);
+        due.run();
+    }
+    now = until;
+}
+const window = {};
+vm.runInNewContext(read('src/playback/embedded-remote.js'), {
+    window, setTimeout: setTimeoutStub, clearTimeout: clearTimeoutStub, Date: {now: () => now}
+});
+const Remote = window.LampaYaniEmbeddedRemote;
+
+// Which pages can be driven.
+assert.strictEqual(Remote.kindOf('https://kodikplayer.com/season/1/abc/720p?episode=1'), 'kodik');
+assert.strictEqual(Remote.kindOf('//kodik.info/seria/1/abc/720p'), 'kodik');
+assert.strictEqual(Remote.kindOf('https://alloha.yani.tv/?token=1'), 'alloha');
+assert.strictEqual(Remote.kindOf('https://yummyanime.github.io/yummy-lampa-plugin/embed/alloha.html?url=x'), 'alloha');
+assert.strictEqual(Remote.kindOf('https://video.sibnet.ru/shell.php?videoid=1'), '');
+assert.strictEqual(Remote.kindOf('https://evil.example/?u=https://kodikplayer.com/'), '');
+assert.strictEqual(Remote.create({kind: ''}), null);
+
+assert.strictEqual(Remote.clock(65), '1:05');
+assert.strictEqual(Remote.clock(3725), '1:02:05');
+
+function start(kind, resume) {
+    timers = [];
+    const log = {sent: [], progress: [], ended: 0, view: null};
+    const remote = Remote.create({
+        kind,
+        send: (message) => log.sent.push(typeof message === 'string' ? message : JSON.stringify(message)),
+        view: (view) => { log.view = view; },
+        progress: (position, duration, final) => log.progress.push([position, duration, final].join()),
+        ended: () => { log.ended += 1; }
+    });
+    remote.open({resume});
+    return {remote, log};
+}
+const kodik = (name, value) => ({key: 'kodik_player_' + name, value});
+const alloha = (event, time) => JSON.stringify({event, time});
+
+// Kodik: asked to play until it does, then left alone.
+{
+    const {remote, log} = start('kodik');
+    pass(2600);
+    assert.strictEqual(log.sent.length, 2);
+    assert.strictEqual(log.sent[0], '{"key":"kodik_player_api","value":{"method":"play"}}');
+    remote.receive(kodik('duration_update', 1400));
+    remote.receive(kodik('play'));
+    remote.receive(kodik('time_update', 3));
+    pass(10000);
+    assert.strictEqual(log.sent.length, 2, 'a playing page must not be asked again');
+
+    // OK pauses and plays.
+    remote.controls.enter();
+    assert.match(log.sent.pop(), /"pause"/);
+    remote.receive(kodik('pause'));
+    remote.controls.enter();
+    assert.match(log.sent.pop(), /"play"/);
+
+    // Presses add up into one seek.
+    const before = log.sent.length;
+    remote.controls.right();
+    remote.controls.right();
+    remote.controls.right();
+    assert.strictEqual(log.view.position, 33);
+    assert.strictEqual(log.view.visible, true);
+    pass(500);
+    assert.strictEqual(log.sent.length, before + 1);
+    assert.match(log.sent[before], /"method":"seek","seconds":33/);
+
+    // The old position that arrives late neither moves the bar nor is saved.
+    log.progress = [];
+    remote.receive(kodik('time_update', 4));
+    assert.strictEqual(log.view.position, 33);
+    assert.strictEqual(log.progress.length, 0);
+    remote.receive(kodik('time_update', 34));
+    assert.strictEqual(log.progress.join('|'), '34,1400,false');
+
+    // The end is reported once, with the whole episode watched.
+    log.progress = [];
+    remote.receive(kodik('video_ended'));
+    remote.receive(kodik('video_ended'));
+    assert.strictEqual(log.ended, 1);
+    assert.strictEqual(log.progress.join('|'), '1400,1400,true');
+
+    // The next episode in the same frame ignores the previous page's last words.
+    log.progress = [];
+    remote.open({replaced: true});
+    remote.receive(kodik('time_update', 1399));
+    assert.strictEqual(log.progress.length, 0);
+    pass(1100);
+    remote.receive(kodik('time_update', 1));
+    assert.strictEqual(log.progress.join('|'), '1,0,false');
+}
+
+// Resume: the first seconds must not replace the saved position.
+{
+    const {remote, log} = start('alloha', 600);
+    remote.receive(alloha('timeupdate', 1));
+    assert.ok(log.sent.indexOf('{"api":"seek","value":600}') >= 0);
+    assert.strictEqual(log.progress.length, 0);
+    remote.destroy();
+    assert.strictEqual(log.progress.join('|'), '600,0,true', 'closing during the seek keeps the saved position');
+    remote.receive(alloha('timeupdate', 2));
+    assert.strictEqual(log.progress.length, 1, 'a closed player reports nothing');
+    assert.strictEqual(timers.length, 0, 'no timer may outlive the player');
+}
+
+// Alloha drops an early seek: it is repeated, and nothing is saved meanwhile.
+{
+    const {remote, log} = start('alloha', 600);
+    const seeks = () => log.sent.filter((message) => /seek/.test(message)).length;
+    remote.receive(alloha('timeupdate', 1));
+    pass(1000);
+    remote.receive(alloha('timeupdate', 2));
+    assert.strictEqual(seeks(), 1);
+    pass(1500);
+    remote.receive(alloha('timeupdate', 3));
+    assert.strictEqual(seeks(), 2);
+    assert.strictEqual(log.progress.length, 0);
+    remote.receive(alloha('timeupdate', 601));
+    pass(5000);
+    remote.receive(alloha('timeupdate', 606));
+    assert.strictEqual(seeks(), 2, 'no more seeks once the player got there');
+    assert.strictEqual(log.progress[0], '601,0,false');
+}
+
+// The page that restored a position of its own is not moved.
+{
+    const {remote, log} = start('alloha', 600);
+    remote.receive(alloha('timeupdate', 605));
+    assert.ok(!log.sent.some((message) => /seek/.test(message)));
+}
+
+// Alloha has no end event: it pauses on the last second.
+{
+    const {remote, log} = start('alloha');
+    remote.receive(alloha('play', 0));
+    remote.receive(alloha('timeupdate', 2));
+    assert.ok(log.sent.indexOf('{"api":"duration"}') >= 0);
+    remote.receive(alloha('duration', 1560.04));
+    remote.receive(alloha('pause', 700));
+    assert.strictEqual(log.ended, 0);
+    remote.receive(alloha('pause', 1560.04));
+    assert.strictEqual(log.ended, 1);
+    remote.receive('not json');
+    remote.receive('{broken');
+    remote.receive(null);
+}
+
+// Autoplay refused by the TV: the viewer is told to press OK.
+{
+    const {remote, log} = start('kodik');
+    pass(31000);
+    assert.strictEqual(log.view.hint, 'start');
+    assert.strictEqual(log.view.playing, false);
+    const sent = log.sent.length;
+    remote.controls.enter();
+    assert.strictEqual(log.sent.length, sent + 1);
+    assert.match(log.sent[sent], /"play"/);
+}
+
+// Only webOS: everywhere else the embedded player works as before.
+const player = read('src/playback/ui-player.js');
+const launch = read('src/playback/ui-playback-launch.js');
+const ui = read('src/ui.js');
+assert.match(ui, /reclaimFocus: isWebOsPlatform\(\)/);
+assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote control starts on webOS only');
+assert.match(launch, /if \(!isWebOsPlatform \|\| !isWebOsPlatform\(\) \|\| !card \|\| !selected\) return;/,
+    'progress and auto-next of the embedded player are for webOS only');
+assert.match(player, /event\.source === iframe\[0\]\.contentWindow/, 'messages of other frames must be ignored');
+
+// The bridge passes on only known messages, between its own frame and Lampa.
+const bridge = read('embed/alloha.html');
+assert.match(bridge, /event\.source === frame\.contentWindow && event\.origin === target\.origin/);
+assert.match(bridge, /COMMANDS = \['play', 'pause', 'seek', 'duration'\]/);
+assert.match(bridge, /postMessage\(JSON\.stringify\(command\), target\.origin\)/);
+
+console.log('Embedded player remote control tests passed');

@@ -97,6 +97,7 @@
             if (closing) return;
             closing = true;
             releaseFocus();
+            stopRemote();
             // Stop the remote page before restoring the previous Lampa
             // controller. This prevents its media and key handlers surviving
             // behind the title card after Back.
@@ -181,6 +182,77 @@
             reclaimTimer = null;
         }
 
+        // Kodik and Alloha obey messages, so where the keys stay with Lampa they
+        // are turned into commands for the page. See embedded-remote.js.
+        var session = deps.session && deps.session(object) || null;
+        var remote = null;
+        var panel = null;
+
+        function postToPage(message) {
+            try {
+                if (iframe[0] && iframe[0].contentWindow) iframe[0].contentWindow.postMessage(message, '*');
+            } catch (error) {}
+        }
+
+        function onPageMessage(event) {
+            if (remote && iframe[0] && event && event.source && event.source === iframe[0].contentWindow) remote.receive(event.data);
+        }
+
+        function buildPanel() {
+            var part = function (name) { return $('<div class="yani-player__' + name + '"></div>'); };
+            panel = {root: part('panel'), title: part('title'), state: part('state'), time: part('time'), fill: part('fill'), hint: part('hint')};
+            panel.title.text(object && object.title || '');
+            panel.root.append(panel.title)
+                .append(part('line').append(panel.state).append(part('bar').append(panel.fill)).append(panel.time))
+                .append(panel.hint);
+            html.append(panel.root);
+        }
+
+        function drawPanel(view) {
+            if (!panel) return;
+            var clock = window.LampaYaniEmbeddedRemote.clock;
+            panel.root.toggleClass('yani-player__panel--visible', Boolean(view.visible));
+            panel.state.toggleClass('yani-player__state--paused', !view.playing);
+            panel.time.text(clock(view.position) + (view.duration > 0 ? ' / ' + clock(view.duration) : ''));
+            panel.fill.css('width', (view.duration > 0 ? Math.min(100, view.position / view.duration * 100) : 0) + '%');
+            panel.hint.text(view.hint ? t(view.hint === 'start' ? 'embedded_remote_start' : 'embedded_remote_keys') : '');
+        }
+
+        function playNext() {
+            var next = !closing && session && session.next ? session.next() : null;
+            if (!next || !next.url) return;
+            if (panel) panel.title.text(next.title || '');
+            remote.open({resume: next.resume, replaced: true});
+            iframe.attr('src', next.url);
+        }
+
+        function startRemote(url) {
+            var api = window.LampaYaniEmbeddedRemote;
+            if (!reclaimFocus || !api) return;
+            remote = api.create({
+                kind: api.kindOf(url),
+                send: postToPage,
+                view: drawPanel,
+                progress: function (position, duration, final) {
+                    if (session && session.progress) session.progress(position, duration, final);
+                },
+                ended: playNext
+            });
+            if (!remote) return;
+            buildPanel();
+            if (window.addEventListener) window.addEventListener('message', onPageMessage);
+            remote.open({resume: session && session.resume});
+        }
+
+        // Saves the position, so it runs before the previous screen is back.
+        function stopRemote() {
+            if (remote) remote.destroy();
+            remote = null;
+            if (window.removeEventListener) window.removeEventListener('message', onPageMessage);
+            if (session && session.close) session.close();
+            session = null;
+        }
+
         // Exit control for platforms with a pointer, hidden until asked for.
         //
         // Once the viewer has clicked inside the embedded page with the pointer,
@@ -214,8 +286,9 @@
 
         return {
             create: function () {
+                var url = (deps.sourceUrl ? deps.sourceUrl(object) : '') || (object && object.iframe_url) || '';
                 iframe
-                    .attr('src', (deps.sourceUrl ? deps.sourceUrl(object) : '') || (object && object.iframe_url) || '')
+                    .attr('src', url)
                     .attr('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture; payment')
                     .attr('tabindex', '0')
                     .attr('title', t('back_to_lampa'))
@@ -226,20 +299,26 @@
                     html.append($('<div class="yani-player__edge"></div>').on('mousemove mouseenter', revealBack));
                     html.append(back.on('mousemove mouseenter', revealBack));
                 }
+                startRemote(url);
                 claimScreen(true);
                 holdPlaybackAwake();
                 this.activity.loader(false);
                 this.activity.toggle();
             },
             start: function () {
-                Lampa.Controller.add('content', {
+                var controls = {
                     toggle: focusPlayer,
                     // OK belongs to the embedded page, not to us. Handing the
                     // focus over again on every press is the closest thing to
                     // pressing its play button that a cross-origin frame allows.
                     enter: focusPlayer,
                     back: close
-                });
+                };
+                if (remote) {
+                    Object.keys(remote.controls).forEach(function (name) { controls[name] = remote.controls[name]; });
+                    controls.stop = close;
+                }
+                Lampa.Controller.add('content', controls);
                 Lampa.Controller.toggle('content');
                 focusPlayerRepeatedly();
                 keepFocus();
@@ -248,6 +327,7 @@
             destroy: function () {
                 closing = true;
                 releaseFocus();
+                stopRemote();
                 if (revealTimer) clearTimeout(revealTimer);
                 if (back) back.off().remove();
                 releasePlaybackAwake();

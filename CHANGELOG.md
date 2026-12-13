@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.16] - 2026-12-13
+
+### Added
+
+- On LG webOS the embedded Kodik and Alloha players obey the remote: OK pauses, left and right seek, Back leaves
+- On LG webOS progress is saved and auto-next works in the embedded Kodik and Alloha players
+
 ## [0.64.15] - 2026-12-13
 
 ### Fixed

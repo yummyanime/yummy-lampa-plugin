@@ -204,7 +204,8 @@
 
     var afterWatch = LampaYaniAfterWatch.create({
         t: t,
-        showSelect: function (params) { return showYummySelect(params); }
+        showSelect: function (params) { return showYummySelect(params); },
+        embeddedOpen: function () { return Boolean(document.body && document.body.classList.contains('yani-player-open')); }
     });
 
     var playbackHistoryApi = LampaYaniPlaybackHistory.create({
@@ -1840,6 +1841,8 @@
             // focus inside the frame would swallow the way out. See ui-player.
             handOverFocus: isAndroidPlatform(),
             reclaimFocus: isWebOsPlatform(),
+            // Trailers open in the same screen and have no return snapshot.
+            session: function (item) { return item && item.return_snapshot ? playbackLaunch.embeddedSession() : null; },
             sourceUrl: function (item) { return videoSourceUrl(item) || item && item.iframe_url || ''; },
             goBack: function () {
                 goBack();
