@@ -51,6 +51,12 @@
             if (waiting) rows.push([t('report_waiting'), String(waiting)]);
             var watched = lastWatched();
             if (watched) rows.push([t('report_last_episode'), watched]);
+            var system = deps.webOsPlayer ? deps.webOsPlayer() : null;
+            if (system) {
+                rows.push([t('watch_webos_player'), [
+                    system.app, system.type, t(system.result ? 'report_player_failed' : 'report_player_opened'), system.result, clock(system.time)
+                ].filter(Boolean).join(' · ')]);
+            }
             return rows.filter(function (row) { return row[1]; });
         }
 

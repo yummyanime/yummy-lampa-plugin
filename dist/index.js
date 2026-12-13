@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.16',
-        build: {hash: 'e91826bb75', date: '2026-12-13', type: 'test'},
+        version: '0.64.17',
+        build: {hash: 'c798ddbe64', date: '2026-12-13', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -556,6 +556,8 @@ function pluginYummyAnime() {
     messages.ru.watch_webos_player = 'Плеер webOS';
     messages.ru.watch_webos_player_description = 'Системный плеер телевизора LG. Без автоперехода, пропуска опенинга и записи прогресса';
     messages.ru.webos_player_internal_only = 'CVH и VK не открываются в плеере webOS — запускаю во внутреннем плеере';
+    messages.ru.webos_player_failed = 'Плеер LG не открылся, запускаю во внутреннем плеере';
+    messages.ru.webos_source_headers_warning = 'Этот источник может не играть на телевизоре LG. Если видео не пойдёт, выберите другой';
     messages.ru.watch_external_player = 'Внешний Android-плеер';
     messages.ru.watch_external_player_description = 'Открыть поток через системный выбор установленных Android-плееров';
     messages.ru.watch_internal_lampa = 'Внутренний плеер Lampa';
@@ -742,6 +744,8 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.en.watch_webos_player = 'webOS player';
     messages.en.watch_webos_player_description = 'The LG TV system player. No auto-next, intro skipping or progress recording';
     messages.en.webos_player_internal_only = 'CVH and VK cannot open in the webOS player — starting the internal player';
+    messages.en.webos_player_failed = 'The LG player did not open, starting the internal player';
+    messages.en.webos_source_headers_warning = 'This source may not play on an LG TV. If the video does not start, choose another one';
     messages.en.watch_external_player = 'External Android player';
     messages.en.watch_external_player_description = 'Open the stream through Android’s installed-player chooser';
     messages.en.watch_internal_lampa = 'Internal Lampa player';
@@ -1115,6 +1119,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.watch_webos_player = 'Плеєр webOS';
     messages.uk.watch_webos_player_description = 'Системний плеєр телевізора LG. Без автопереходу, пропуску опенінгу та запису прогресу';
     messages.uk.webos_player_internal_only = 'CVH і VK не відкриваються у плеєрі webOS — запускаю у внутрішньому плеєрі';
+    messages.uk.webos_player_failed = 'Плеєр LG не відкрився, запускаю у внутрішньому плеєрі';
+    messages.uk.webos_source_headers_warning = 'Це джерело може не грати на телевізорі LG. Якщо відео не піде, виберіть інше';
     messages.uk.watch_external_player = 'Зовнішній Android-плеєр';
     messages.uk.watch_external_player_description = 'Відкрити потік через системний вибір встановлених Android-плеєрів';
     messages.uk.playback_target = 'Бажаний плеєр';
@@ -2126,6 +2132,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.ru.report_guest = 'без входа';
     messages.ru.report_waiting = 'Ждут отправки';
     messages.ru.report_last_episode = 'Последняя серия';
+    messages.ru.report_player_opened = 'открылся';
+    messages.ru.report_player_failed = 'не открылся';
     messages.ru.report_settings = 'Изменённые настройки';
     messages.ru.report_settings_default = 'Всё по умолчанию';
     messages.ru.report_more = 'и ещё: {count}';
@@ -2153,6 +2161,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.en.report_guest = 'not signed in';
     messages.en.report_waiting = 'Waiting to be sent';
     messages.en.report_last_episode = 'Last episode';
+    messages.en.report_player_opened = 'opened';
+    messages.en.report_player_failed = 'did not open';
     messages.en.report_settings = 'Changed settings';
     messages.en.report_settings_default = 'All at their defaults';
     messages.en.report_more = 'and {count} more';
@@ -2180,6 +2190,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.report_guest = 'без входу';
     messages.uk.report_waiting = 'Чекають на надсилання';
     messages.uk.report_last_episode = 'Остання серія';
+    messages.uk.report_player_opened = 'відкрився';
+    messages.uk.report_player_failed = 'не відкрився';
     messages.uk.report_settings = 'Змінені налаштування';
     messages.uk.report_settings_default = 'Усе за замовчуванням';
     messages.uk.report_more = 'і ще: {count}';
@@ -15519,6 +15531,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var playbackTargetPreference = deps.playbackTargetPreference || function () { return 'ask'; };
         var androidExternalPlayerAvailable = deps.androidExternalPlayerAvailable || function () { return false; };
         var externalPlayerKind = deps.externalPlayerKind || function () { return 'android'; };
+        var needsRequestHeaders = deps.needsRequestHeaders || function () { return false; };
         var isPlaybackSourceEnabled = deps.isPlaybackSourceEnabled || function () { return true; };
         var playbackSourceId = deps.playbackSourceId || function () { return ''; };
         var playbackSourceLabel = deps.playbackSourceLabel || function (sourceId) { return sourceId; };
@@ -16466,6 +16479,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             // back to that player.
             var target = options && options.externalAdvance ? 'external' : options && options.autoAdvance ? 'internal' : playbackTargetPreference();
             var canExternal = androidExternalPlayerAvailable();
+            // The LG player sends no headers of ours, so a source that refuses
+            // a request without them (Aksor, Sibnet) cannot play there.
+            if (canExternal && externalPlayerKind() === 'webos' && needsRequestHeaders(current)) canExternal = false;
             if (target === 'external' && !canExternal) target = 'internal';
             if (target === 'external') return openExternalPlayer(current, playlist, card);
             if (target === 'internal') {
@@ -17998,6 +18014,184 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    // The LG system player. Lampa starts it (quality choice, prerolls and
+    // player events stay Lampa's), but describes every video as Matroska and
+    // drops the reason when no player app opens. The one launch request that
+    // carries our episode is therefore corrected on its way to the TV: the
+    // real media type, the player app this webOS version has, and an answer
+    // when nothing opened.
+
+    var MANAGER = 'luna://com.webos.applicationManager';
+    // webOS 6 and later, 3-5, 1-2.
+    var APPS = ['com.webos.app.mediadiscovery', 'com.webos.app.photovideo', 'com.webos.app.smartshare'];
+    var TYPES = {
+        m3u8: 'application/vnd.apple.mpegurl',
+        mpd: 'application/dash+xml',
+        mp4: 'video/mp4',
+        m4v: 'video/mp4',
+        webm: 'video/webm',
+        mkv: 'video/x-matroska'
+    };
+    var DLNA = 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000';
+    var STATUS_TIMEOUT = 1500;
+    var LAUNCH_TIMEOUT = 6000;
+    var SAVED = 'yani_webos_player_last';
+    var release = null;
+
+    function service() {
+        var webOS = window.webOS;
+        return webOS && webOS.service && typeof webOS.service.request === 'function' ? webOS.service : null;
+    }
+
+    // Kodik addresses end in "720.mp4:hls:manifest.m3u8": the last one counts.
+    function extension(url, hint) {
+        var path = String(url || '').split(/[?#]/)[0];
+        var match = /\.([a-z0-9]{2,4})$/i.exec(path);
+        var found = match ? match[1].toLowerCase() : '';
+        if (TYPES[found]) return found;
+        hint = String(hint || '').toLowerCase();
+        return TYPES[hint] ? hint : 'mp4';
+    }
+
+    function mimeType(url, hint) {
+        return TYPES[extension(url, hint)];
+    }
+
+    function fileName(title) {
+        return String(title || '').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'YummyAnime';
+    }
+
+    // What the support screen shows after a launch; no address is kept.
+    function remember(app, url, result) {
+        try {
+            window.Lampa.Storage.set(SAVED, {app: app.replace('com.webos.app.', ''), type: extension(url), result: result, time: Date.now()});
+        } catch (ignore) { /* the report is optional */ }
+    }
+
+    function last() {
+        var saved = window.LampaYaniStorage ? window.LampaYaniStorage.read(SAVED, null) : null;
+        return saved && saved.app ? saved : null;
+    }
+
+    // Player apps found on this TV first. A TV that does not tell is asked to
+    // open them in turn all the same.
+    function installedFirst(send, done) {
+        var waiting = APPS.length;
+        var found = {};
+        var finished = false;
+        function finish() {
+            if (finished) return;
+            finished = true;
+            done(APPS.filter(function (id) { return found[id]; }).concat(APPS.filter(function (id) { return !found[id]; })));
+        }
+        function answered() {
+            waiting -= 1;
+            if (!waiting) finish();
+        }
+        setTimeout(finish, STATUS_TIMEOUT);
+        APPS.forEach(function (id) {
+            try {
+                send(MANAGER, {
+                    method: 'getAppLoadStatus',
+                    parameters: {appId: id},
+                    onSuccess: function (answer) { found[id] = Boolean(answer && answer.exist); answered(); },
+                    onFailure: answered
+                });
+            } catch (error) { answered(); }
+        });
+    }
+
+    function open(send, payload, options) {
+        installedFirst(send, function (apps) {
+            var errors = [];
+            function attempt(index) {
+                var id = apps[index];
+                if (!id) {
+                    var reason = errors.join(', ');
+                    remember(apps[0], payload.fullPath, reason);
+                    console.warn('[YummyAnime webOS player] Not opened:', reason);
+                    options.failed(reason);
+                    return;
+                }
+                var answered = false;
+                function settle(error) {
+                    if (answered) return;
+                    answered = true;
+                    if (error) {
+                        errors.push(id.replace('com.webos.app.', '') + ' ' + error);
+                        attempt(index + 1);
+                        return;
+                    }
+                    remember(id, payload.fullPath, '');
+                    if (options.opened) options.opened(id);
+                }
+                // Silence is not a refusal: the player may be on screen already.
+                setTimeout(function () { settle(''); }, LAUNCH_TIMEOUT);
+                try {
+                    send(MANAGER, {
+                        method: 'launch',
+                        parameters: {id: id, params: {payload: [payload]}},
+                        onSuccess: function () { settle(''); },
+                        onFailure: function (error) {
+                            settle('[' + (error && error.errorCode || '?') + '] ' + (error && error.errorText || ''));
+                        }
+                    });
+                } catch (error) {
+                    settle(String(error && error.message || error));
+                }
+            }
+            attempt(0);
+        });
+    }
+
+    /**
+     * Takes over Lampa's next launch of the LG player when it carries one of
+     * `urls`. Returns false when this page cannot launch TV apps at all.
+     */
+    function prepare(options) {
+        var target = service();
+        if (!target) return false;
+        if (release) release();
+        var original = target.request;
+        function send(uri, request) { return original.call(target, uri, request); }
+        function restore() {
+            if (target.request === intercept) target.request = original;
+            if (release === restore) release = null;
+        }
+        function intercept(uri, request) {
+            var parameters = request && request.method === 'launch' && request.parameters;
+            var list = parameters && APPS.indexOf(parameters.id) >= 0 && parameters.params && parameters.params.payload;
+            var sent = list && list[0];
+            if (!sent) return send(uri, request);
+            restore();
+            if (options.urls.indexOf(sent.fullPath) < 0) return send(uri, request);
+            var payload = {};
+            Object.keys(sent).forEach(function (key) { payload[key] = sent[key]; });
+            payload.dlnaInfo = {};
+            Object.keys(sent.dlnaInfo || {}).forEach(function (key) { payload.dlnaInfo[key] = sent.dlnaInfo[key]; });
+            payload.dlnaInfo.protocolInfo = 'http-get:*:' + mimeType(sent.fullPath, options.extension) + ':' + DLNA;
+            payload.fullPath = sent.fullPath.split('#')[0];
+            payload.fileName = fileName(sent.fileName);
+            open(send, payload, options);
+            return undefined;
+        }
+        try { target.request = intercept; } catch (ignore) { /* read-only: Lampa's own launch stays */ }
+        release = restore;
+        return true;
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.WebOsPlayer = window.LampaYaniWebOsPlayer = {
+        prepare: prepare,
+        mimeType: mimeType,
+        fileName: fileName,
+        last: last
+    };
+}(window));
+
+(function (window) {
+    'use strict';
+
     // Starts an episode: resolves its stream, follows the Alloha and
     // embedded-page policies, and hands it to the internal Lampa player,
     // the webOS system player or an external one.
@@ -18572,7 +18766,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         function warnAboutRequestHeaders(item) {
             if (!needsRequestHeaders(item)) return;
             if (!Lampa.Noty || !Lampa.Noty.show) return;
-            Lampa.Noty.show(t('internal_player_headers_warning'));
+            Lampa.Noty.show(t(isWebOsPlatform() ? 'webos_source_headers_warning' : 'internal_player_headers_warning'));
         }
 
         // True only for a stream the resolver marked as unplayable without its
@@ -18741,7 +18935,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
          *
          * CVH and VK sign their links for the User-Agent that requested them, and
          * the system player fetches with its own, so those two keep the built-in
-         * player instead of opening into an error.
+         * player instead of opening into an error. When the TV opens no player
+         * app, the episode starts in the built-in player as well.
          */
         function openWebOsPlayer(current, playlist, card) {
             if (!Lampa.Player || !Lampa.Player.play || !Lampa.Player.runas || !current || !current.url) return false;
@@ -18762,10 +18957,35 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 duration: duration,
                 percent: duration > 0 ? Math.round(time / duration * 100) : 0
             };
+            function unavailable() {
+                cancelExternalRestore();
+                if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('webos_player_failed'));
+                return playInternalPlayer(current, playlist);
+            }
+            var session = playbackReturnState.session;
+            var urls = [item.url].concat(Object.keys(item.quality || {}).map(function (name) {
+                var quality = item.quality[name];
+                return quality && typeof quality === 'object' ? quality.url : quality;
+            }));
+            if (!LampaYaniWebOsPlayer.prepare({
+                urls: urls,
+                extension: item.extension,
+                // The viewer may have left for something else meanwhile.
+                failed: function () {
+                    if (playbackReturnState.session === session && !unavailable()) {
+                        Lampa.Noty.show(t('internal_player_unavailable'));
+                        restorePlaybackInteraction();
+                    }
+                }
+            })) return unavailable();
             try {
                 prepareExternalRestore();
+                session = playbackReturnState.session;
                 Lampa.Player.runas('webos');
                 Lampa.Player.play(item);
+                // Lampa keeps the choice until its own player closes; without
+                // this its next video would open in the LG player too.
+                Lampa.Player.runas('');
                 return true;
             } catch (error) {
                 cancelExternalRestore();
@@ -18876,6 +19096,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             registerAndroidDirectVideoTube: registerAndroidDirectVideoTube,
             openExternalPlayer: openExternalPlayer,
             playInternalPlayer: playInternalPlayer,
+            needsRequestHeaders: needsRequestHeaders,
             embeddedSession: function () { return embeddedSession; }
         };
     }
@@ -29161,6 +29382,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             if (waiting) rows.push([t('report_waiting'), String(waiting)]);
             var watched = lastWatched();
             if (watched) rows.push([t('report_last_episode'), watched]);
+            var system = deps.webOsPlayer ? deps.webOsPlayer() : null;
+            if (system) {
+                rows.push([t('watch_webos_player'), [
+                    system.app, system.type, t(system.result ? 'report_player_failed' : 'report_player_opened'), system.result, clock(system.time)
+                ].filter(Boolean).join(' · ')]);
+            }
             return rows.filter(function (row) { return row[1]; });
         }
 
@@ -31541,6 +31768,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         playbackTargetPreference: function () { return playbackTargetPreference(); },
         androidExternalPlayerAvailable: function () { return externalPlayerAvailable(); },
         externalPlayerKind: function () { return isWebOsPlatform() ? 'webos' : 'android'; },
+        needsRequestHeaders: function (item) { return playbackLaunch.needsRequestHeaders(item); },
         isPlaybackSourceEnabled: function (sourceId) { return isPlaybackSourceEnabled(sourceId); },
         playbackSourceId: function (group) { return playbackSourceId(group); },
         playbackSourceLabel: function (sourceId) { return playbackSourceLabel(sourceId); },
@@ -33449,6 +33677,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         authorized: function () { return Boolean(LampaYaniAuth.token()); },
         pendingChanges: LampaYaniApi.pendingMutations,
         playbackHistory: playbackHistory,
+        webOsPlayer: LampaYaniWebOsPlayer.last,
         settings: settingsSection.pageEntries,
         valueText: settingsPage.valueText,
         runChecks: function () { return LampaYaniSelfCheck.run(); },

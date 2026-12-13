@@ -575,7 +575,7 @@
         function warnAboutRequestHeaders(item) {
             if (!needsRequestHeaders(item)) return;
             if (!Lampa.Noty || !Lampa.Noty.show) return;
-            Lampa.Noty.show(t('internal_player_headers_warning'));
+            Lampa.Noty.show(t(isWebOsPlatform() ? 'webos_source_headers_warning' : 'internal_player_headers_warning'));
         }
 
         // True only for a stream the resolver marked as unplayable without its
@@ -744,7 +744,8 @@
          *
          * CVH and VK sign their links for the User-Agent that requested them, and
          * the system player fetches with its own, so those two keep the built-in
-         * player instead of opening into an error.
+         * player instead of opening into an error. When the TV opens no player
+         * app, the episode starts in the built-in player as well.
          */
         function openWebOsPlayer(current, playlist, card) {
             if (!Lampa.Player || !Lampa.Player.play || !Lampa.Player.runas || !current || !current.url) return false;
@@ -765,10 +766,35 @@
                 duration: duration,
                 percent: duration > 0 ? Math.round(time / duration * 100) : 0
             };
+            function unavailable() {
+                cancelExternalRestore();
+                if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('webos_player_failed'));
+                return playInternalPlayer(current, playlist);
+            }
+            var session = playbackReturnState.session;
+            var urls = [item.url].concat(Object.keys(item.quality || {}).map(function (name) {
+                var quality = item.quality[name];
+                return quality && typeof quality === 'object' ? quality.url : quality;
+            }));
+            if (!LampaYaniWebOsPlayer.prepare({
+                urls: urls,
+                extension: item.extension,
+                // The viewer may have left for something else meanwhile.
+                failed: function () {
+                    if (playbackReturnState.session === session && !unavailable()) {
+                        Lampa.Noty.show(t('internal_player_unavailable'));
+                        restorePlaybackInteraction();
+                    }
+                }
+            })) return unavailable();
             try {
                 prepareExternalRestore();
+                session = playbackReturnState.session;
                 Lampa.Player.runas('webos');
                 Lampa.Player.play(item);
+                // Lampa keeps the choice until its own player closes; without
+                // this its next video would open in the LG player too.
+                Lampa.Player.runas('');
                 return true;
             } catch (error) {
                 cancelExternalRestore();
@@ -879,6 +905,7 @@
             registerAndroidDirectVideoTube: registerAndroidDirectVideoTube,
             openExternalPlayer: openExternalPlayer,
             playInternalPlayer: playInternalPlayer,
+            needsRequestHeaders: needsRequestHeaders,
             embeddedSession: function () { return embeddedSession; }
         };
     }

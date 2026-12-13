@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.17] - 2026-12-13
+
+### Added
+
+- The last launch of the LG system player to the screen for support
+
+### Fixed
+
+- The LG system player being told that every video is Matroska: it now gets the real type (HLS, MP4, DASH) and the player app of its webOS version
+- An episode not starting when the LG system player does not open: it starts in the internal player with a message
+- The LG system player being offered for Aksor and Sibnet, which it cannot play
+
 ## [0.64.16] - 2026-12-13
 
 ### Added

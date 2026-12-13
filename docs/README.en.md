@@ -153,6 +153,7 @@ Key files:
 - `src/playback/stream-resolver.js` — direct Kodik, CVH, Aksor, Sibnet, Rutube and VK stream resolution;
 - `src/playback/yani-resolver.js` — client for the self-hosted resolver service in `server/`;
 - `src/playback/embedded-remote.js` — remote control of the embedded Kodik and Alloha players on webOS;
+- `src/playback/webos-player.js` — launch of the LG system player: media type, player app of this webOS version, failed launches;
 - `src/playback/lampac-resolver.js` — optional self-hosted Lampac adapter for Alloha;
 - `server/` — service that turns an Alloha player page into a plain HLS stream;
 - `style.css` — styles;

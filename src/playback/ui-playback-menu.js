@@ -38,6 +38,7 @@
         var playbackTargetPreference = deps.playbackTargetPreference || function () { return 'ask'; };
         var androidExternalPlayerAvailable = deps.androidExternalPlayerAvailable || function () { return false; };
         var externalPlayerKind = deps.externalPlayerKind || function () { return 'android'; };
+        var needsRequestHeaders = deps.needsRequestHeaders || function () { return false; };
         var isPlaybackSourceEnabled = deps.isPlaybackSourceEnabled || function () { return true; };
         var playbackSourceId = deps.playbackSourceId || function () { return ''; };
         var playbackSourceLabel = deps.playbackSourceLabel || function (sourceId) { return sourceId; };
@@ -985,6 +986,9 @@
             // back to that player.
             var target = options && options.externalAdvance ? 'external' : options && options.autoAdvance ? 'internal' : playbackTargetPreference();
             var canExternal = androidExternalPlayerAvailable();
+            // The LG player sends no headers of ours, so a source that refuses
+            // a request without them (Aksor, Sibnet) cannot play there.
+            if (canExternal && externalPlayerKind() === 'webos' && needsRequestHeaders(current)) canExternal = false;
             if (target === 'external' && !canExternal) target = 'internal';
             if (target === 'external') return openExternalPlayer(current, playlist, card);
             if (target === 'internal') {
