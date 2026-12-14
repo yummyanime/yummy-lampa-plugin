@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.22',
-        build: {hash: '777c337592', date: '2026-12-14', type: 'production'},
+        version: '0.64.24',
+        build: {hash: 'b0d3309cdb', date: '2026-12-15', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -633,7 +633,7 @@ function pluginYummyAnime() {
     messages.ru.sibnet_source_description = 'Открывать официальный веб-плеер Sibnet внутри Lampa. Он необходим, потому что прямой MP4 Sibnet проверяет адрес страницы плеера';
     messages.ru.cvh_stream_unavailable = 'Не удалось получить прямой поток CVH. Выберите другую озвучку или источник';
 messages.ru.cvh_region_blocked = 'Видео CVH недоступно в вашем регионе. Выберите другой источник';
-    messages.ru.cvh_source_description = 'Прямой MP4-поток. На Android и Android TV доступен внутренний плеер Lampa в режиме совместимости, а также внешний плеер; на LG webOS — внутренний плеер и системный плеер телевизора';
+    messages.ru.cvh_source_description = 'Прямой MP4-поток. На Android и Android TV доступен внутренний плеер Lampa в режиме совместимости, а также внешний плеер; в остальных случаях — плеер CVH со страницы YummyAnime (перед серией может быть реклама)';
     messages.ru.cvh_source_warning = 'Для CVH на Android и Android TV расширение использует совместимый режим внутреннего плеера. Если конкретный поток не поддерживается устройством, выберите внешний плеер.';
     messages.ru.detail_load_error = 'Не удалось загрузить данные YummyAnime';
     messages.ru.internal_player_headers_warning = 'Этот источник требует внешний плеер. Во внутреннем воспроизведение не гарантируется';
@@ -822,7 +822,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.en.sibnet_source_description = 'Open the official Sibnet web player inside Lampa. It is required because the direct Sibnet MP4 checks the player page address';
     messages.en.cvh_stream_unavailable = 'Could not obtain a direct CVH stream. Choose another dubbing or source';
 messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choose another source';
-    messages.en.cvh_source_description = 'Direct MP4 stream. Android and Android TV can use Lampa\'s internal player in compatibility mode or an external player; LG webOS can use the internal player or the TV system player';
+    messages.en.cvh_source_description = 'Direct MP4 stream. Android and Android TV can use Lampa\'s internal player in compatibility mode or an external player; elsewhere CVH\'s own player opens from the YummyAnime page (an ad may come first)';
     messages.en.cvh_source_warning = 'For CVH on Android and Android TV, the extension uses a compatible internal-player mode. If the device cannot decode a particular stream, choose an external player.';
     messages.en.detail_load_error = 'Failed to load YummyAnime details';
     messages.en.internal_player_headers_warning = 'This source needs an external player. Playback in the internal one is not guaranteed';
@@ -946,7 +946,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.ru.catalog_filter_all = 'Все';
     messages.ru.catalog_filter_type = 'Тип';
     messages.ru.catalog_filter_status = 'Статус выхода';
-    messages.ru.catalog_filter_year = 'Период выхода';
+    messages.ru.catalog_filter_year = 'Год выхода';
+    messages.ru.catalog_filter_season = 'Сезон выхода';
     messages.ru.catalog_filter_tv = 'Сериал';
     messages.ru.catalog_filter_movie = 'Фильм';
     messages.ru.catalog_filter_shortfilm = 'Короткометражный фильм';
@@ -959,6 +960,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.ru.catalog_filter_last_5_years = 'Последние 5 лет';
     messages.ru.catalog_filter_from_2020 = 'С 2020 года';
     messages.ru.catalog_filter_from_2010 = 'С 2010 года';
+    messages.ru.catalog_filter_older = 'До {year} года';
     messages.ru.media_type_series = 'Сериал';
     messages.ru.media_type_series_short = 'TV';
     messages.ru.media_type_movie = 'Фильм';
@@ -999,7 +1001,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.catalog_filter_all = 'All';
     messages.en.catalog_filter_type = 'Type';
     messages.en.catalog_filter_status = 'Release status';
-    messages.en.catalog_filter_year = 'Release period';
+    messages.en.catalog_filter_year = 'Release year';
+    messages.en.catalog_filter_season = 'Release season';
     messages.en.catalog_filter_tv = 'TV series';
     messages.en.catalog_filter_movie = 'Movie';
     messages.en.catalog_filter_shortfilm = 'Short film';
@@ -1012,6 +1015,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.catalog_filter_last_5_years = 'Last 5 years';
     messages.en.catalog_filter_from_2020 = 'Since 2020';
     messages.en.catalog_filter_from_2010 = 'Since 2010';
+    messages.en.catalog_filter_older = 'Before {year}';
     messages.en.media_type_series = 'Series';
     messages.en.media_type_series_short = 'TV';
     messages.en.media_type_movie = 'Film';
@@ -1338,7 +1342,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.sibnet_source_description = 'Відкривати офіційний вебплеєр Sibnet усередині Lampa. Він потрібен, оскільки прямий MP4 Sibnet перевіряє адресу сторінки плеєра';
     messages.uk.cvh_stream_unavailable = 'Не вдалося отримати прямий потік CVH. Виберіть інше озвучення або джерело';
 messages.uk.cvh_region_blocked = 'Відео CVH недоступне у вашому регіоні. Виберіть інше джерело';
-    messages.uk.cvh_source_description = 'Прямий MP4-потік. На Android та Android TV доступний внутрішній плеєр Lampa в режимі сумісності, а також зовнішній плеєр; на LG webOS — внутрішній плеєр і системний плеєр телевізора';
+    messages.uk.cvh_source_description = 'Прямий MP4-потік. На Android та Android TV доступний внутрішній плеєр Lampa в режимі сумісності, а також зовнішній плеєр; в інших випадках — плеєр CVH зі сторінки YummyAnime (перед серією може бути реклама)';
     messages.uk.cvh_source_warning = 'Для CVH на Android та Android TV розширення використовує сумісний режим внутрішнього плеєра. Якщо пристрій не підтримує конкретний потік, виберіть зовнішній плеєр.';
     messages.uk.detail_load_error = 'Не вдалося завантажити дані YummyAnime';
     messages.uk.internal_player_headers_warning = 'Це джерело потребує зовнішній плеєр. У внутрішньому відтворення не гарантується';
@@ -1462,7 +1466,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.catalog_filter_all = 'Усі';
     messages.uk.catalog_filter_type = 'Тип';
     messages.uk.catalog_filter_status = 'Статус виходу';
-    messages.uk.catalog_filter_year = 'Період виходу';
+    messages.uk.catalog_filter_year = 'Рік виходу';
+    messages.uk.catalog_filter_season = 'Сезон виходу';
     messages.uk.catalog_filter_tv = 'Серіал';
     messages.uk.catalog_filter_movie = 'Фільм';
     messages.uk.catalog_filter_shortfilm = 'Короткометражний фільм';
@@ -1475,6 +1480,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.catalog_filter_last_5_years = 'Останні 5 років';
     messages.uk.catalog_filter_from_2020 = 'З 2020 року';
     messages.uk.catalog_filter_from_2010 = 'З 2010 року';
+    messages.uk.catalog_filter_older = 'До {year} року';
     messages.uk.media_type_series = 'Серіал';
     messages.uk.media_type_series_short = 'TV';
     messages.uk.media_type_movie = 'Фільм';
@@ -10500,6 +10506,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    var FIRST_YEAR = 1960;
+
+    // Next year is there for announced titles. The oldest ones are few and share
+    // an entry; its lower bound keeps titles without a year out.
+    function singleYears(t, currentYear) {
+        var result = [];
+        for (var year = currentYear + 1; year >= FIRST_YEAR; year--) {
+            result.push({key: 'year' + year, title: String(year), value: {from_year: year, to_year: year}});
+        }
+        result.push({key: 'older', title: t('catalog_filter_older').replace('{year}', FIRST_YEAR), value: {from_year: 1900, to_year: FIRST_YEAR - 1}});
+        return result;
+    }
+
     function definitions(t, currentYear) {
         currentYear = Number(currentYear) || new Date().getFullYear();
         return [
@@ -10532,11 +10551,21 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 title: t('catalog_filter_year'),
                 values: [
                     {key: 'all', title: t('catalog_filter_all'), value: null},
-                    {key: 'current', title: String(currentYear), value: {from_year: currentYear, to_year: currentYear}},
                     {key: 'last3', title: t('catalog_filter_last_3_years'), value: {from_year: currentYear - 2, to_year: currentYear}},
                     {key: 'last5', title: t('catalog_filter_last_5_years'), value: {from_year: currentYear - 4, to_year: currentYear}},
                     {key: 'from2020', title: t('catalog_filter_from_2020'), value: {from_year: 2020}},
                     {key: 'from2010', title: t('catalog_filter_from_2010'), value: {from_year: 2010}}
+                ].concat(singleYears(t, currentYear))
+            },
+            {
+                key: 'season',
+                title: t('catalog_filter_season'),
+                values: [
+                    {key: 'all', title: t('catalog_filter_all'), value: ''},
+                    {key: 'winter', title: t('season_1'), value: '1'},
+                    {key: 'spring', title: t('season_2'), value: '2'},
+                    {key: 'summer', title: t('season_3'), value: '3'},
+                    {key: 'fall', title: t('season_4'), value: '4'}
                 ]
             }
         ];
@@ -10550,6 +10579,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         params = params || {};
         if (field.key === 'type') return String(params.types || '');
         if (field.key === 'status') return String(params.status || '');
+        if (field.key === 'season') return String(params.season || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -10576,6 +10606,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         } else if (field.key === 'status') {
             if (value) result.status = value;
             else delete result.status;
+        } else if (field.key === 'season') {
+            if (value) result.season = value;
+            else delete result.season;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -10589,19 +10622,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         params = params || {};
         return (isSet(params.types) ? 1 : 0) +
             (isSet(params.status) ? 1 : 0) +
+            (isSet(params.season) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
 
     function signature(params) {
         params = params || {};
-        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any'].join('-');
+        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-');
     }
 
     window.LampaYani = window.LampaYani || {};
@@ -17887,7 +17921,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         restorePlaybackInteraction();
                         return;
                     }
-                    if (isCvhPlaybackSource(url, group)) {
+                    // CVH names its streams only to pages of the YummyAnime site
+                    // and answers 403 to a browser on any other address, so the
+                    // site's own CVH page opens instead.
+                    if (isCvhPlaybackSource(url, group) && Number(error && error.status) !== 403) {
                         Lampa.Noty.show(t(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable'));
                         restorePlaybackInteraction();
                         return;
@@ -22955,9 +22992,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
-    // Remote control of an embedded Kodik or Alloha page.
+    // Remote control of an embedded Kodik, Alloha or CVH page.
     //
-    // A cross-origin frame accepts no key presses from this page, but both
+    // A cross-origin frame accepts no key presses from this page, but these
     // players read messages and report back through them: play, pause, seek,
     // position and the end of the episode. So the keys stay with Lampa and the
     // player still obeys the remote, keeps the progress and can go on to the
@@ -22965,6 +23002,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     var KODIK = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:kodikplayer\.com|kodik\.(?:info|biz|cc|site|com|tv)|aniqit\.com)(?::\d+)?\//i;
     var ALLOHA = /^https?:\/\/(?:(?:[a-z0-9-]+\.)*alloha\.yani\.tv(?::\d+)?\/|[^?#]*\/embed\/alloha\.html\?)/i;
+
+    // CVH's own player inside the page of the YummyAnime site.
+    var CVH = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:yummyani\.me|yani\.tv)(?::\d+)?\/iframeCVH\.html(?:[?#]|$)/i;
 
     var SEEK_STEP = 10;
     var SEEK_DELAY = 450;
@@ -23024,6 +23064,22 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 if (event === 'pause') return {type: 'pause', value: positive(data.time)};
                 return null;
             }
+        },
+        cvh: {
+            autoplayDelay: 1000,
+            command: function (name, value) {
+                if (name === 'duration') return null;
+                return name === 'seek' ? {method: name, seconds: value} : {method: name};
+            },
+            read: function (data) {
+                var key = data && data.key;
+                if (key === 'player_time_update') return {type: 'time', value: positive(data.value)};
+                if (key === 'player_duration_update') return {type: 'duration', value: positive(data.value)};
+                if (key === 'player_play') return {type: 'play'};
+                if (key === 'player_pause') return {type: 'pause'};
+                if (key === 'player_video_ended') return {type: 'ended'};
+                return null;
+            }
         }
     };
 
@@ -23031,6 +23087,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         url = String(url || '').replace(/^\/\//, 'https://');
         if (KODIK.test(url)) return 'kodik';
         if (ALLOHA.test(url)) return 'alloha';
+        if (CVH.test(url)) return 'cvh';
         return '';
     }
 
@@ -23049,7 +23106,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     /**
      * @param {object} deps
-     * @param {string} deps.kind - 'kodik' or 'alloha'
+     * @param {string} deps.kind - 'kodik', 'alloha' or 'cvh'
      * @param {function} deps.send - posts a message to the embedded page
      * @param {function} deps.view - draws {playing, position, duration, hint, visible}
      * @param {function} deps.progress - (position, duration, final)
@@ -23484,10 +23541,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             reclaimTimer = null;
         }
 
-        // Kodik and Alloha obey messages, so where the keys stay with Lampa they
+        // Kodik, Alloha and CVH obey messages, so where the keys stay with Lampa they
         // are turned into commands for the page. See embedded-remote.js.
         var session = deps.session && deps.session(object) || null;
         var remote = null;
+        var remoteKind = '';
         var panel = null;
 
         function postToPage(message) {
@@ -23522,7 +23580,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         function playNext() {
             var next = !closing && session && session.next ? session.next() : null;
-            if (!next || !next.url) return;
+            if (!next || !next.url) {
+                // CVH's page goes on to the next episode by itself, and its
+                // position would be saved as the one that has just ended.
+                if (!closing && remoteKind === 'cvh') close();
+                return;
+            }
             if (panel) panel.title.text(next.title || '');
             remote.open({resume: next.resume, replaced: true});
             iframe.attr('src', next.url);
@@ -23531,8 +23594,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         function startRemote(url) {
             var api = window.LampaYaniEmbeddedRemote;
             if (!reclaimFocus || !api) return;
+            remoteKind = api.kindOf(url);
             remote = api.create({
-                kind: api.kindOf(url),
+                kind: remoteKind,
                 send: postToPage,
                 view: drawPanel,
                 progress: function (position, duration, final) {
@@ -33336,10 +33400,10 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {
-        // CVH exposes direct MP4 streams but its JSON endpoints have no CORS
-        // headers. The Android internal player uses a source-specific video
-        // element while WebOS can play the stream directly; other platforms
-        // keep the source opt-in.
+        // CVH exposes direct MP4 streams, which the Android internal player
+        // plays in a source-specific video element. Lampa's own address is
+        // refused, so WebOS gets the CVH page of the YummyAnime site; other
+        // platforms keep the source opt-in.
         if (sourceId === 'cvh') return isAndroidPlatform() || isWebOsPlatform();
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
