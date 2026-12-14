@@ -276,7 +276,7 @@
                 param: {
                     name: 'yani_skip_trust',
                     type: 'select',
-                    values: {all: t('skip_trust_all'), confirmed: t('skip_trust_confirmed'), own: t('skip_trust_own')},
+                    values: {all: t('skip_trust_all'), own: t('skip_trust_own')},
                     default: 'all'
                 },
                 field: {name: t('skip_trust'), description: t('skip_trust_description')}
@@ -802,20 +802,18 @@
 
         function describeSkipIntervals(intervals) {
             var parts = [];
-            [['op', 'skip_diag_opening'], ['ed', 'skip_diag_ending'], ['recap', 'skip_diag_recap'], ['preview', 'skip_diag_preview']].forEach(function (pair) {
+            [['op', 'skip_diag_opening'], ['ed', 'skip_diag_ending'], ['recap', 'skip_diag_recap']].forEach(function (pair) {
                 var item = intervals && intervals[pair[0]];
                 if (!item) return;
                 var text = t(pair[1]) + ' ' + formatSkipTime(item.start) + '–' + formatSkipTime(item.end);
                 var notes = [];
                 if (item.source && SKIP_SOURCE_NAMES[item.source]) notes.push(SKIP_SOURCE_NAMES[item.source]);
-                if (Number(item.votes) > 0) notes.push(t('skip_diag_votes').replace('{votes}', String(item.votes)));
-                if (item.confirmed) notes.push(t('skip_diag_confirmed'));
                 parts.push(text + (notes.length ? ' (' + notes.join(', ') + ')' : ''));
             });
             return parts.join(' · ') || t('skip_diag_nothing');
         }
 
-        var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip', theintrodb: 'TheIntroDB', introdb: 'IntroDB', introhater: 'IntroHater'};
+        var SKIP_SOURCE_NAMES = {own: 'YummyAnime', borrowed: 'YummyAnime', aniskip: 'AniSkip'};
 
         function skipStats() {
             var stats = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_stats', {}) : {};
@@ -836,7 +834,7 @@
         // Skips counted on this device and the time they saved.
         function skipStatsItems() {
             var stats = skipStats();
-            var counts = [['op', 'skip_stats_openings'], ['ed', 'skip_stats_endings'], ['recap', 'skip_stats_recaps'], ['preview', 'skip_stats_previews']]
+            var counts = [['op', 'skip_stats_openings'], ['ed', 'skip_stats_endings'], ['recap', 'skip_stats_recaps']]
                 .map(function (pair) { return t(pair[1]).replace('{count}', String(Number(stats[pair[0]]) || 0)); });
             return [
                 {title: t('skip_stats_saved').replace('{time}', formatSaved(stats.seconds)), subtitle: counts.join(' · ')},
@@ -860,8 +858,6 @@
                 items.push({title: t('skip_diag_local'), subtitle: describeSkipIntervals(report.local)});
                 (report.sources || []).forEach(function (row) {
                     var notes = [t('skip_diag_' + row.status)];
-                    if (row.transport === 'android') notes.push(t('skip_diag_android'));
-                    if (row.transport === 'proxy') notes.push(t('skip_diag_proxy'));
                     if (row.cached) notes.push(t('skip_diag_cached'));
                     else if (row.ms >= 0) notes.push(row.ms + ' ms');
                     if (row.error) notes.push(row.error);

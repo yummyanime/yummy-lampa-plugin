@@ -30,7 +30,6 @@ assert.match(css, /\.yani-home__episode-flow/);
 assert.match(css, /\.yani-home__episode-flow-items/);
 assert.match(css, /\.yani-home__episode-stage-marker/);
 assert.match(css, /\.yani-home__episode-stage\.selector\.focus/);
-assert.match(css, /@keyframes yani-home-flow-pulse/);
 assert.match(css, /\.yani-card-update[^}]*text-overflow: ellipsis/);
 
 console.log('episode flow contract checks passed');

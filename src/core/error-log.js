@@ -7,7 +7,7 @@
     var LIMIT = 12;
     var entries = [];
     // Public services; any other address may be the viewer's own server.
-    var PUBLIC_HOSTS = /(^|\.)(yani\.tv|yummyani\.me|yummy-ani\.me|yummystatus\.me|aniliberty\.top|animevost\.org|haglund\.dev|theintrodb\.org|aniskip\.com|github\.io)$/i;
+    var PUBLIC_HOSTS = /(^|\.)(yani\.tv|yummyani\.me|yummy-ani\.me|yummystatus\.me|aniliberty\.top|animevost\.org|wikidata\.org|aniskip\.com|github\.io)$/i;
 
     // The screen ends up on a photo in a public chat, so a line keeps only
     // what helps to find the fault: no queries, addresses, logins or keys.

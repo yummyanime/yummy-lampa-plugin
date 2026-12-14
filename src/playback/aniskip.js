@@ -190,8 +190,8 @@
         return intervals;
     }
 
-    // Opening, ending, the "previously" recap and the next-episode preview.
-    var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
+    // Opening, ending and the "previously" recap.
+    var SEGMENT_TYPES = ['op', 'ed', 'recap'];
 
     // Fills the types missing from `base` with those found in `extra`.
     function merge(base, extra) {

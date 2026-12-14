@@ -12,7 +12,6 @@ assert.match(homeScreen, /syncSectionFromFocus = function \(button\) \{\s*if \(!
 assert.match(homeScreen, /syncSectionFromFocus\(\$\(target\)\)/);
 assert.match(homeScreen, /html\.attr\('data-yani-section', activeGroup\)/);
 assert.doesNotMatch(homeScreen, /yani-home-(title|poster|insight-title|insight-meta)'/);
-assert.match(css, /\.yani-home\[data-yani-section="library"\] \.yani-home__panel--active/);
 assert.doesNotMatch(css, /data-yani-context=/);
 
 console.log('dashboard context header contract checks passed');

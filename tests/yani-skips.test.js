@@ -46,11 +46,10 @@ assert.match(watcher, /var own = tagSource\(skip\.fromVideo \? skip\.fromVideo\(
 // skip on their own: with "own", AniSkip and borrowed marks become a button.
 assert.match(watcher, /tagSource\(skip\.borrowed\(selected, pool, length\), 'borrowed'\)/);
 assert.match(watcher, /tagSource\(aniskip, 'aniskip'\)/);
-assert.match(watcher, /segment\.prompt = mode === 'suggest' \|\| Boolean\(segment\.interval\.buttonOnly\) \|\| !trustedSegment\(trust, segment\);/);
+assert.match(watcher, /segment\.prompt = mode === 'suggest' \|\| !trustedSegment\(trust, segment\);/);
 assert.match(watcher, /if \(trust === 'own'\) return segment\.source === 'own';/);
-assert.match(watcher, /if \(trust === 'confirmed'\) return segment\.source === 'own' \|\| segment\.source === 'borrowed' \|\| Boolean\(segment\.interval\.confirmed\);/);
 assert.match(watcher, /if \(state\.skipPrompt \|\| segment\.prompt\) \{/, 'a prompted mark is never skipped automatically');
-assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_skip_trust',\s*type: 'select',\s*values: \{all: t\('skip_trust_all'\), confirmed: t\('skip_trust_confirmed'\), own: t\('skip_trust_own'\)\},\s*default: 'all'/);
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_skip_trust',\s*type: 'select',\s*values: \{all: t\('skip_trust_all'\), own: t\('skip_trust_own'\)\},\s*default: 'all'/);
 // The marks are drawn as bands on Lampa's timeline and removed with the player.
 assert.match(watcher, /querySelector\('\.player-panel__timeline-segments'\) \|\| root\.querySelector\('\.player-panel__timeline'\)/);
 assert.match(watcher, /player-panel__timeline-segment player-panel__timeline-segment--skip yani-skip-mark yani-skip-mark--/);

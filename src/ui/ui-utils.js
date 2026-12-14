@@ -331,45 +331,6 @@
         return match ? Number(match[1]) : 0;
     }
 
-    function cardSeasonHint(card) {
-        var titles = [];
-        ['title', 'name', 'original_title', 'original_name'].forEach(function (key) {
-            if (card && card[key]) titles.push(card[key]);
-        });
-        if (card && Array.isArray(card.yani_titles)) titles = titles.concat(card.yani_titles);
-        var season = 0;
-        titles.forEach(function (title) {
-            var hint = parseSeasonHint(title);
-            if (hint > season) season = hint;
-        });
-        return season;
-    }
-
-    function isSafeTmdbSeasonMatch(yaniCard, candidate) {
-        var expected = standardSearchTitles(yaniCard || {}).map(normalizeMatchTitle).filter(Boolean);
-        var tmdbTitles = [
-            candidate && candidate.title,
-            candidate && candidate.name,
-            candidate && candidate.original_title,
-            candidate && candidate.original_name
-        ].map(normalizeMatchTitle).filter(Boolean);
-        if (tmdbTitles.some(function (title) { return expected.indexOf(title) >= 0; })) return true;
-
-        var yummyYear = String(yaniCard && (yaniCard.release_date || yaniCard.year) || '').slice(0, 4);
-        var tmdbYear = String(candidate && (candidate.release_date || candidate.first_air_date) || '').slice(0, 4);
-        if (/^\d{4}$/.test(yummyYear) && /^\d{4}$/.test(tmdbYear) && Math.abs(Number(yummyYear) - Number(tmdbYear)) <= 1) {
-            return true;
-        }
-
-        var yummySeason = cardSeasonHint(yaniCard);
-        var tmdbSeason = 0;
-        [candidate && candidate.title, candidate && candidate.name, candidate && candidate.original_title, candidate && candidate.original_name].forEach(function (title) {
-            var hint = parseSeasonHint(title);
-            if (hint > tmdbSeason) tmdbSeason = hint;
-        });
-        return yummySeason >= 2 && tmdbSeason === yummySeason;
-    }
-
     function standardSearchTitles(card) {
         var result = [], values = titleValues(card || {});
         if (card && Array.isArray(card.yani_titles)) values = values.concat(card.yani_titles);
@@ -832,8 +793,6 @@
         isWebOsPlatform: isWebOsPlatform,
         stripSeasonSuffix: stripSeasonSuffix,
         parseSeasonHint: parseSeasonHint,
-        cardSeasonHint: cardSeasonHint,
-        isSafeTmdbSeasonMatch: isSafeTmdbSeasonMatch,
         standardSearchTitles: standardSearchTitles,
         scoreTitleMatch: scoreTitleMatch,
         titleTokenJaccard: titleTokenJaccard,

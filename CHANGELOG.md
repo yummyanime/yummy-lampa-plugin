@@ -9,6 +9,28 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.20] - 2026-12-14
+
+### Added
+
+- A list to choose from when several Lampa cards fit a YummyAnime title, or when the year of the found card differs
+
+### Changed
+
+- The Lampa button finds the Lampa card through Wikidata by the title's Kinopoisk or MyAnimeList id and searches by names only when that gives nothing
+- Flatter home screen: no coloured glow, gradients or pulsing marks
+- The YA rating and button on a Lampa card find the YummyAnime title through Wikidata by the card's TMDB or IMDb id first and search by names only when that gives nothing
+
+### Removed
+
+- Next-episode preview skipping
+- The "confirmed marks" choice for automatic skipping; it now works as "only YummyAnime marks"
+
+### Fixed
+
+- The Lampa button opening an unrelated card for some titles, such as BLAME!
+- The YA rating and button on a film taken from another film of the same name
+
 ## [0.64.19] - 2026-12-13
 
 ### Added

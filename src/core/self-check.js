@@ -6,10 +6,9 @@
     // a feature stays silent. Every check answers on its own within
     // CHECK_TIMEOUT, so one dead service cannot hold the whole list.
     var CHECK_TIMEOUT = 8000;
-    // Frieren: long-lived MyAnimeList id that every skip source knows.
-    var SAMPLE_MAL_ID = 52991;
-    var ARM_URL = 'https://arm.haglund.dev/api/v2/ids?source=myanimelist&id=' + SAMPLE_MAL_ID;
-    var THEINTRODB_URL = 'https://api.theintrodb.org/v4/media?tvdb_id=424536&season=1&episode=1';
+    // Frieren, episode 1: any answer will do.
+    var ANISKIP_URL = 'https://api.aniskip.com/v2/skip-times/52991/1?types[]=op&episodeLength=0';
+    var WIKIDATA_URL = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent('SELECT ?item WHERE { ?item wdt:P2603 "1042658". }');
     // Resolver server version that serves Kodik frames.
     var RESOLVER_FRAMES_VERSION = '1.4.0';
 
@@ -132,15 +131,12 @@
         });
     }
 
-    // Skip marks other than YummyAnime's own: the id map and TheIntroDB.
     function skipSources() {
-        return fetchOk(ARM_URL).then(function () {
-            return fetchOk(THEINTRODB_URL, true).then(function () {
-                return {status: 'ok'};
-            }, function (error) {
-                return {status: 'warn', note: 'theintrodb', error: errorText(error)};
-            });
-        });
+        return fetchOk(ANISKIP_URL, true).then(function () { return {status: 'ok'}; });
+    }
+
+    function wikidata() {
+        return fetchOk(WIKIDATA_URL).then(function () { return {status: 'ok'}; });
     }
 
     function resolver() {
@@ -156,7 +152,7 @@
     function corsProxy() {
         var proxy = window.LampaYaniCorsProxy;
         if (!proxy || !proxy.enabled()) return Promise.resolve({status: 'off', note: 'not_set'});
-        return fetchOk(proxy.wrap(ARM_URL)).then(function () { return {status: 'ok'}; });
+        return fetchOk(proxy.wrap(ANISKIP_URL), true).then(function () { return {status: 'ok'}; });
     }
 
     function live() {
@@ -186,6 +182,7 @@
         {id: 'aniliberty', run: aniliberty},
         {id: 'animevost', run: animevost},
         {id: 'skip_sources', run: skipSources},
+        {id: 'wikidata', run: wikidata},
         {id: 'resolver', run: resolver},
         {id: 'cors_proxy', run: corsProxy},
         {id: 'live', run: live},

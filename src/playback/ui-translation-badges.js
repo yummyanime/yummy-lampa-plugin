@@ -238,7 +238,7 @@
             .addClass('yani-translation-badge--' + info.id)
             .toggleClass('yani-translation-badge--fallback', !info.curated)
             .attr('aria-hidden', 'true')
-            .css('background', 'linear-gradient(145deg, ' + info.colors[0] + ', ' + info.colors[1] + ')');
+            .css('background', info.colors[1]);
         function appendFallback() {
             var svg = glyphSvg(info.glyph);
             if (svg) badge.append(svg);

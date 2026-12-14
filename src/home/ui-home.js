@@ -583,7 +583,7 @@
                     if (lightHome || !/^https?:\/\//i.test(poster)) return;
                     poster = poster.replace(/["\\]/g, '');
                     $('<span class="yani-home__item-art" aria-hidden="true"></span>')
-                        .css('background-image', 'linear-gradient(90deg, rgba(22,20,29,.98) 3%, rgba(22,20,29,.72) 48%, rgba(22,20,29,.12) 100%), url("' + poster + '")')
+                        .css('background-image', 'linear-gradient(rgba(34,34,34,.78), rgba(34,34,34,.78)), url("' + poster + '")')
                         .prependTo(button);
                     button.addClass('yani-home__item--artwork');
                 }

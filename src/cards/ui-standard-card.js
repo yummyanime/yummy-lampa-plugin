@@ -10,17 +10,15 @@
         var getYummyId = deps.getYummyId || function () { return null; };
         var hasYummyCardData = deps.hasYummyCardData || function () { return false; };
         var openYummyDetail = deps.openYummyDetail || function () {};
+        var showSelect = deps.showSelect || function (params) { Lampa.Select.show(params); };
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
         var standardCardOpening = false;
 
         function openStandardLampaCard(card) {
-            // Resolve a real TMDB card before opening Lampa's native detail page.
-            // Never call `full` with an absent id: some Lampa builds then request
-            // `/movie/undefined` forever.  A YummyAnime detail remains a useful
-            // fallback when TMDB has no equivalent title.
-            // A mouse click or a tap fires both `hover:enter` and `click` on
-            // the Open button; one lookup opens one card.
+            // `full` without an id makes some Lampa builds request
+            // `/movie/undefined` forever, so the card is found first.
+            // A click fires both `hover:enter` and `click`: one lookup is enough.
             if (standardCardOpening) return;
             standardCardOpening = true;
             var settled = false;
@@ -36,7 +34,11 @@
                     openYummyDetail(card, true);
                     return;
                 }
+                if (match.choices) chooseStandardCard(card, match.choices, openNative);
+                else openNative(match);
+            }
 
+            function openNative(match) {
                 var nativeCard = match.card;
                 nativeCard.source = nativeCard.source || 'tmdb';
                 nativeCard.yani_card = card;
@@ -50,9 +52,7 @@
                 });
             }
 
-            // Do not leave the UI blocked if a third-party TMDB proxy silently
-            // drops a request. The normal request callbacks still win when they
-            // finish in time.
+            // A TMDB proxy may drop a request without an answer.
             setTimeout(function () { finish(null); }, 20000);
             enrichCardForStandardSearch(card).then(findStandardLampaCard).then(finish).catch(function (error) {
                 console.warn('[YummyAnime] Native Lampa card lookup failed', error);
@@ -61,9 +61,7 @@
         }
 
         function enrichCardForStandardSearch(card) {
-            // Catalog responses deliberately stay small.  The detail response
-            // contains `other_titles`, including romanised and Japanese names,
-            // which TMDB indexes more reliably than a single localised title.
+            // Only the title details carry `other_titles` (romanised, Japanese).
             var id = getYummyId(card);
             if (!id || !LampaYaniApi || !LampaYaniApi.detail) return Promise.resolve(card);
 
@@ -81,8 +79,7 @@
                 if (!card.release_date) card.release_date = detailed.release_date || '';
                 return card;
             }).catch(function (error) {
-                // A temporary YummyAnime detail failure must not prevent the
-                // existing list-card title from being looked up in Lampa.
+                // The names already on the card will do.
                 console.warn('[YummyAnime] Could not enrich title aliases', error);
                 return card;
             });
@@ -127,11 +124,34 @@
             Lampa.Activity.push = guardedPush;
         }
 
-            var standardNativeCacheStorageKey = 'yani_standard_native_matches_v3';
+            var standardNativeCacheStorageKey = 'yani_standard_native_matches_v4';
         var standardNativeCacheLimit = 60;
         var standardNativePositiveTtl = 30 * 24 * 60 * 60 * 1000;
         var standardNativeCache = null;
         var standardNativePending = {};
+
+        // Several cards fit by name and year: the viewer picks, and the pick is
+        // remembered for this title.
+        function chooseStandardCard(card, choices, open) {
+            showSelect({
+                title: t('lampa_card_choose'),
+                items: choices.map(function (match) {
+                    var found = match.card;
+                    var title = found.title || found.name || '';
+                    var original = found.original_title || found.original_name || '';
+                    return {
+                        title: title || original,
+                        subtitle: [releaseYear(found) || '', t(match.method === 'movie' ? 'media_type_movie' : 'media_type_series'), original !== title ? original : ''].filter(Boolean).join(' · '),
+                        match: match
+                    };
+                }),
+                onSelect: function (item) {
+                    rememberStandardNativeMatch(standardNativeLookupKey(card), item.match);
+                    // After the focus went back to the page, or it would leave the card.
+                    setTimeout(function () { open(item.match); }, 60);
+                }
+            });
+        }
 
         function standardNativeLookupKey(card) {
             var id = getYummyId(card);
@@ -191,9 +211,7 @@
 
         function rememberStandardNativeMatch(key, match) {
             var compact = compactStandardNativeMatch(match);
-            // A miss must not be stored. The title-page button used to cache an
-            // empty result after a slow TMDB proxy lookup and then keep saying
-            // the Lampa card was missing.
+            // A miss is not stored: it may come from a slow TMDB proxy.
             if (!compact) return null;
             var now = Date.now();
             loadStandardNativeCache()[key] = {
@@ -207,12 +225,8 @@
         }
 
         function findStandardLampaCard(card) {
-            // Use the same public resolver as Lampa's own search screen. Calling
-            // individual API endpoints skipped parts of the active TMDB source
-            // configuration on some builds, so YummyAnime titles never matched.
-            // Online plugins which work with Cub TMDB Proxy use this source. The
-            // proxy may decorate it while leaving Lampa.TMDB untouched, so prefer
-            // it and retain the public object as a fallback for newer builds.
+            // Proxies patch Lampa's own TMDB source and may leave Lampa.TMDB
+            // alone, so the source goes first.
             var cacheKey = standardNativeLookupKey(card);
             var cached = cachedStandardNativeMatch(cacheKey);
             if (cached.hit) {
@@ -228,10 +242,9 @@
             });
             console.info('[YummyAnime] Native TMDB resolve started', {yaniId: getYummyId(card), titles: titles});
 
+            var searched = [];
             function resolveTitles(searchTitles) {
-                // Search aliases in small batches. Eight aliases multiplied by
-                // movie and TV endpoints created a large simultaneous request
-                // burst that could terminate low-memory Android WebViews.
+                // Two names at a time: a burst of requests killed weak WebViews.
                 var titlesToSearch = (searchTitles || []).slice(0, 6);
                 var collected = [];
                 function next(offset) {
@@ -240,6 +253,7 @@
                         return searchTmdbTitle(tmdb, title).catch(function () { return []; });
                     })).then(function (rows) {
                         rows.forEach(function (row) { collected = collected.concat(Array.isArray(row) ? row : []); });
+                        searched = searched.concat.apply(searched, rows.filter(Array.isArray));
                         var match = bestStandardCard(collected, card);
                         return match || next(offset + 2);
                     });
@@ -247,7 +261,15 @@
                 return next(0);
             }
 
-            standardNativePending[cacheKey] = resolveTitles(titles).then(function (match) {
+            var idMap = null;
+            var idsAnswered = false;
+            standardNativePending[cacheKey] = standardIdMap(card).then(function (answer) {
+                idsAnswered = Boolean(answer);
+                idMap = answer && answer.map;
+                return findStandardCardById(tmdb, card, idMap);
+            }).then(function (match) {
+                return match || resolveTitles(titles);
+            }).then(function (match) {
                 if (match) return match;
                 var remoteIds = card.yani_remote_ids || {};
                 var malId = remoteIds.myanimelist_id || remoteIds.mal_id;
@@ -257,8 +279,7 @@
                     card.yani_titles = known.concat(malTitles || []).filter(function (title, index, list) {
                         return title && list.indexOf(title) === index;
                     });
-                    // Retry only newly acquired names. Otherwise a long Yummy
-                    // alias list could consume the eight-query budget first.
+                    // Only the new names: the others were tried already.
                     var retryTitles = (malTitles || []).filter(function (title, index, list) {
                         return title && known.indexOf(title) < 0 && list.indexOf(title) === index;
                     });
@@ -267,6 +288,10 @@
                     console.warn('[YummyAnime] Could not load MyAnimeList title aliases', error);
                     return null;
                 });
+            }).then(function (match) {
+                return match || findParentSeries(tmdb, card, idMap);
+            }).then(function (match) {
+                return match || doubtfulStandardCards(searched, card);
             }).then(function (match) {
                 if (match) {
                     console.info('[YummyAnime] Native TMDB match found', {
@@ -278,6 +303,10 @@
                 } else {
                     console.warn('[YummyAnime] Native TMDB resolver found no matching card', {yaniId: getYummyId(card), titles: titles});
                 }
+                if (match && match.choices) return match;
+                // Found by titles while the ids were out of reach: good enough to
+                // open now, not to keep for a month.
+                if (!idsAnswered) return compactStandardNativeMatch(match);
                 return rememberStandardNativeMatch(cacheKey, match);
             }).then(function (match) {
                 delete standardNativePending[cacheKey];
@@ -289,16 +318,119 @@
             return standardNativePending[cacheKey];
         }
 
+        function within(promise, ms) {
+            return new Promise(function (resolve) {
+                var timer = setTimeout(function () { resolve(null); }, ms);
+                promise.then(function (value) {
+                    clearTimeout(timer);
+                    resolve(value);
+                }, function () {
+                    clearTimeout(timer);
+                    resolve(null);
+                });
+            });
+        }
+
+        // {map}, or null when Wikidata did not answer.
+        function standardIdMap(card) {
+            if (!window.LampaYaniWikidataIds) return Promise.resolve({map: null});
+            return LampaYaniWikidataIds.ids(card.yani_remote_ids).then(function (map) {
+                return {map: map};
+            }, function (error) {
+                console.warn('[YummyAnime] Wikidata ids lookup failed', error);
+                return null;
+            });
+        }
+
+        function knownTitle(card, found) {
+            return LampaYaniUiUtils.scoreTitleMatch(LampaYaniUiUtils.standardSearchTitles(card), String(card.release_date || '').slice(0, 4), found) >= 70;
+        }
+
+        function nativeMatch(found, method) {
+            found.source = found.source || 'tmdb';
+            return {card: found, method: method};
+        }
+
+        function releaseYear(card) {
+            return Number(String(card && (card.release_date || card.first_air_date) || '').slice(0, 4)) || 0;
+        }
+
+        // Anyone may edit Wikidata, so its number is checked: a series has to be
+        // anime (a later season has another year), a film also of the same year.
+        function cardByTmdbId(tmdb, card, method, id) {
+            return within(new Promise(function (resolve, reject) {
+                try { tmdb.get(method + '/' + id, {}, resolve, reject); } catch (error) { reject(error); }
+            }), 4000).then(function (found) {
+                if (!found || String(found.id) !== String(id)) return null;
+                if (knownTitle(card, found)) return nativeMatch(found, method);
+                if (!LampaYaniUiUtils.isAnimeTmdbCard(found)) return null;
+                var year = releaseYear(card);
+                if (method === 'movie' && !(year && Math.abs(year - releaseYear(found)) <= 1)) return null;
+                return nativeMatch(found, method);
+            });
+        }
+
+        // An IMDb id may lead to several cards (the BLAME! series also brings
+        // its film), so the year or the title has to agree.
+        function cardByImdbId(tmdb, card, imdb) {
+            if (!imdb) return Promise.resolve(null);
+            return within(new Promise(function (resolve, reject) {
+                try { tmdb.get('find/' + imdb + '?external_source=imdb_id', {}, resolve, reject); } catch (error) { reject(error); }
+            }), 4000).then(function (answer) {
+                var year = Number(String(card.release_date || '').slice(0, 4));
+                var match = null;
+                [['movie', answer && answer.movie_results], ['tv', answer && answer.tv_results]].forEach(function (group) {
+                    (Array.isArray(group[1]) ? group[1] : []).forEach(function (found) {
+                        if (match || !found || !isValidNativeId(found.id) || !LampaYaniUiUtils.isAnimeTmdbCard(found)) return;
+                        var foundYear = Number(String(found.release_date || found.first_air_date || '').slice(0, 4));
+                        var sameYear = year > 0 && foundYear > 0 && Math.abs(year - foundYear) <= 1;
+                        if (sameYear || (!year || !foundYear) && knownTitle(card, found)) match = nativeMatch(found, group[0]);
+                    });
+                });
+                return match;
+            });
+        }
+
+        // The first lookup that gives a card; two ids of a kind are enough.
+        function firstCard(ids, lookup) {
+            return (ids || []).slice(0, 2).reduce(function (previous, id) {
+                return previous.then(function (match) { return match || lookup(id); });
+            }, Promise.resolve(null));
+        }
+
+        function isSeriesTitle(card) {
+            var type = card && card.yani_type;
+            var alias = String(type && typeof type === 'object' ? type.alias || '' : type || '').toLowerCase();
+            return !alias || /^(?:tv|short-tv|ona)$/.test(alias);
+        }
+
+        // A series id found for a film, OVA or special names the series it
+        // belongs to, so that one waits for findParentSeries.
+        function findStandardCardById(tmdb, card, map) {
+            if (!map || !tmdb.get) return Promise.resolve(null);
+            var series = isSeriesTitle(card);
+            function byNumber(method) {
+                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id); });
+            }
+            return byNumber(series ? 'tv' : 'movie').then(function (match) {
+                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id); });
+            }).then(function (match) {
+                return match || (series ? byNumber('movie') : null);
+            });
+        }
+
+        // Nothing of its own: an extra opens the series it belongs to.
+        function findParentSeries(tmdb, card, map) {
+            if (!map || !tmdb.get || isSeriesTitle(card)) return Promise.resolve(null);
+            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id); });
+        }
+
         function searchTmdbTitle(tmdb, title) {
             if (!title) return Promise.resolve([]);
-            // Lampa.TMDB.search waits for movie, TV and person requests together.
-            // Some proxy configurations fail only the person request and never
-            // reach that aggregate callback.  Resolve the two card endpoints
-            // directly first, through the same Lampa TMDB client and credentials.
+            // tmdb.search also asks for people; when a proxy fails that part, it
+            // never answers. Films and series are asked for directly.
             if (tmdb.get) {
                 return searchTmdbCardEndpoints(tmdb, title).then(function (result) {
-                    // An empty but successful movie/TV response is authoritative.
-                    // Repeating it through aggregate search doubled every miss.
                     return result.usable ? result.items : searchTmdbAggregate(tmdb, title);
                 });
             }
@@ -377,44 +509,54 @@
                 String(id).match(/^\d+$/) !== null;
         }
 
-        function bestStandardCard(items, yaniCard) {
+        // Cards whose name fits, the best first and each once.
+        function fittingCards(items, yaniCard) {
             var expectedTitles = LampaYaniUiUtils.standardSearchTitles(yaniCard);
             var expectedYear = String(yaniCard.release_date || '').slice(0, 4);
+            var seen = {};
             items.forEach(function (entry) {
                 entry.score = LampaYaniUiUtils.scoreTitleMatch(expectedTitles, expectedYear, entry.card || {});
             });
-            items.sort(function (a, b) { return b.score - a.score; });
-
-            var animeMatches = [];
-            var exactMatches = [];
-            for (var index = 0; index < items.length; index++) {
-                var entry = items[index];
-                if (!entry || entry.score < 70 || !isValidNativeId(entry.card && entry.card.id)) continue;
-                if (!LampaYaniUiUtils.isSafeTmdbSeasonMatch(yaniCard, entry.card)) {
-                    console.warn('[YummyAnime] Skipping parent TMDB series for a later YummyAnime season', {
-                        yaniId: getYummyId(yaniCard),
-                        yaniTitle: yaniCard && yaniCard.title,
-                        yaniYear: yaniCard && yaniCard.release_date,
-                        tmdbTitle: entry.card.name || entry.card.title || '',
-                        tmdbYear: entry.card.first_air_date || entry.card.release_date || ''
-                    });
-                    continue;
-                }
+            return items.slice().sort(function (a, b) { return b.score - a.score; }).filter(function (entry) {
+                if (entry.score < 70 || !isValidNativeId(entry.card && entry.card.id)) return false;
+                var key = entry.method + '/' + entry.card.id;
+                if (seen[key]) return false;
+                seen[key] = true;
                 entry.card.source = entry.card.source || 'tmdb';
-                if (LampaYaniUiUtils.isAnimeTmdbCard(entry.card)) animeMatches.push(entry);
-                else if (entry.score >= 100) exactMatches.push(entry);
-                else {
-                    console.warn('[YummyAnime] Skipping non-anime TMDB near-match', {
-                        yaniId: getYummyId(yaniCard),
-                        yaniTitle: yaniCard && yaniCard.title,
-                        tmdbTitle: entry.card.name || entry.card.title || '',
-                        score: entry.score
-                    });
-                }
-            }
+                return true;
+            });
+        }
+
+        // Opened without asking: the name and the year (give or take one) agree.
+        // Several equal ones come back in `choices`.
+        function bestStandardCard(items, yaniCard) {
+            var year = releaseYear(yaniCard);
+            var fitting = fittingCards(items, yaniCard).filter(function (entry) {
+                var found = releaseYear(entry.card);
+                return year && found && Math.abs(year - found) <= 1;
+            });
+            var anime = fitting.filter(function (entry) { return LampaYaniUiUtils.isAnimeTmdbCard(entry.card); });
             // Prefer animation/Japanese titles. Exact non-anime matches remain a
             // last resort for rare one-to-one localizations without genre metadata.
-            return animeMatches[0] || exactMatches[0] || null;
+            var matches = anime.length ? anime : fitting.filter(function (entry) { return entry.score >= 120; });
+            if (!matches.length) return null;
+            // A full match of the name beats a similar one.
+            if (matches[0].score >= 120) matches = matches.filter(function (entry) { return entry.score >= 120; });
+            var kind = yummyKind(yaniCard);
+            var sameKind = matches.filter(function (entry) { return entry.method === kind; });
+            if (sameKind.length) matches = sameKind;
+            return matches.length > 1 ? askAbout(matches) : matches[0];
+        }
+
+        // The year differs or is unknown: a namesake, or the first season of the
+        // same series. Only the viewer can tell.
+        function doubtfulStandardCards(items, yaniCard) {
+            var matches = fittingCards(items, yaniCard).filter(function (entry) { return LampaYaniUiUtils.isAnimeTmdbCard(entry.card); });
+            return matches.length ? askAbout(matches) : null;
+        }
+
+        function askAbout(matches) {
+            return {card: matches[0].card, method: matches[0].method, choices: matches.slice(0, 10)};
         }
 
         var nativeMatchCache = {};
@@ -422,7 +564,7 @@
         var nativeMatchOrder = [];
 
         function nativeMatchKey(movie) {
-            return [movie && (movie.source || ''), movie && (movie.id || ''), movie && (movie.title || movie.name || ''), movie && (movie.release_date || movie.first_air_date || '')].join('|').toLowerCase();
+            return [movie && (movie.source || ''), movie && (movie.id || ''), movie && (movie.imdb_id || ''), movie && (movie.title || movie.name || ''), movie && (movie.release_date || movie.first_air_date || '')].join('|').toLowerCase();
         }
 
         function rememberNativeMatch(key, cards) {
@@ -510,9 +652,8 @@
             };
         }
 
-        // Candidates with the same id as the native card. YummyAnime search
-        // has no id filter, so ids only confirm what the title search found -
-        // but a confirmed id settles it, whatever the titles say.
+        // Candidates with the same id as the native card: a confirmed id
+        // settles the match, whatever the titles say.
         function idMatches(movie, cards) {
             var ids = nativeIds(movie);
             if (!ids.kp && !ids.shikimori && !ids.mal) return [];
@@ -619,6 +760,80 @@
             });
         }
 
+        // Only these sources number their cards as TMDB does.
+        function nativeTmdbId(movie) {
+            var source = String(movie.source || '').toLowerCase();
+            if (source && source !== 'tmdb' && source !== 'cub') return positiveId(movie.tmdb_id);
+            return positiveId(movie.tmdb_id || movie.id);
+        }
+
+        function cardMalId(card) {
+            var remote = card && card.yani_remote_ids || {};
+            // Shikimori uses MyAnimeList's numbers.
+            return positiveId(remote.myanimelist_id || remote.mal_id || remote.shikimori_id);
+        }
+
+        // One Kinopoisk id covers all seasons of a series, so its year has to
+        // agree. Equal candidates are all returned and the viewer chooses.
+        function pickByYear(movie, cards) {
+            var year = yearOf(movie.release_date || movie.first_air_date || movie.year);
+            if (!year || nativeKind(movie) === 'movie' && cards.length === 1) return cards;
+            function near(distance) {
+                return cards.filter(function (card) {
+                    var candidateYear = yearOf(card.release_date || card.yani_year);
+                    return candidateYear > 0 && Math.abs(candidateYear - year) <= distance;
+                });
+            }
+            var exact = near(0);
+            return exact.length ? exact : near(1);
+        }
+
+        // A plain Lampa card carries no anime id, only its TMDB number and
+        // sometimes the IMDb id. Wikidata turns them into MyAnimeList and
+        // Kinopoisk ids, which YummyAnime filters by.
+        function findByDatabaseIds(movie, lookup) {
+            var kind = nativeKind(movie);
+            if (!kind || !window.LampaYaniWikidataIds || !window.LampaYaniApi || !LampaYaniApi.catalog) return Promise.resolve([]);
+
+            function ask(filter, ids, cardId) {
+                if (!ids.length) return Promise.resolve([]);
+                var params = {limit: 20};
+                params[filter] = ids.join(',');
+                return LampaYaniApi.catalog(params).then(function (payload) {
+                    var cards = pickByYear(movie, LampaYaniApi.normalize(payload).map(toCard).filter(function (card) {
+                        return ids.indexOf(String(cardId(card))) >= 0;
+                    }));
+                    // Recaps and OVAs share the Kinopoisk id of their series.
+                    var sameKind = cards.filter(function (card) { return yummyKind(card) === kind; });
+                    return (sameKind.length ? sameKind : cards).slice(0, 5);
+                });
+            }
+
+            return LampaYaniWikidataIds.animeIds(kind, nativeTmdbId(movie), movie.imdb_id).then(function (found) {
+                if (!found) return [];
+                if (found.mal.length) lookup.malIds = found.mal.map(Number);
+                return ask('mal_ids', found.mal, cardMalId).then(function (cards) {
+                    return cards.length ? cards : ask('kp_ids', found.kp, function (card) {
+                        return positiveId((card.yani_remote_ids || {}).kp_id);
+                    });
+                });
+            }).catch(function () {
+                lookup.failed = true;
+                return [];
+            });
+        }
+
+        // A film is one MyAnimeList entry: a namesake with another id is not
+        // it, whatever the titles say. A series may have more seasons than
+        // Wikidata lists, so there the titles still count.
+        function withoutOtherIds(movie, cards, lookup) {
+            if (!lookup.malIds || nativeKind(movie) !== 'movie') return cards;
+            return cards.filter(function (card) {
+                var malId = cardMalId(card);
+                return !malId || lookup.malIds.indexOf(malId) >= 0;
+            });
+        }
+
         var NATIVE_ALTERNATIVE_QUERIES = 2;
 
         // TMDB's alternative titles worth a second search: Latin-script ones,
@@ -713,8 +928,12 @@
 
             var lookup = {failed: false};
             nativeMatchPending[cacheKey] = findByIds(movie, lookup).then(function (byId) {
+                return byId.length ? byId : findByDatabaseIds(movie, lookup);
+            }).then(function (byId) {
                 if (byId.length) return byId;
-                return findByTitles(movie, title, lookup);
+                return findByTitles(movie, title, lookup).then(function (cards) {
+                    return withoutOtherIds(movie, cards, lookup);
+                });
             }).then(function (cards) {
                 delete nativeMatchPending[cacheKey];
                 // A lookup that lost a request to the network proves nothing:

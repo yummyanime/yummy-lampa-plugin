@@ -41,11 +41,11 @@ This is the technical documentation. For installation and everyday use, see the 
 - blocking Alloha in media players when no direct stream is available, with a clear Lampac warning;
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
 - self-hosted resolver service in `server/` that serves Alloha as a plain HLS stream;
-- opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip, TheIntroDB, IntroDB (it answers Lampa on Android, or a browser through your own CORS proxy) and IntroHater (offered as a button only);
+- opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip;
 - a trust setting for automatic skipping (all marks; confirmed ones - YummyAnime's own, or marks two sources agree on or at least three people voted for; or only YummyAnime's own; the others are then offered as a button), the opening and ending drawn as bands on the player timeline, and a diagnostics screen showing what each source answered;
 - separate delays for skipping openings and endings, counting down on the skip button; Back cancels the skip;
-- recaps of the previous episode and previews of the next one skipped along with openings and endings when a marks source knows them (a setting; always on in marathon mode);
-- skip statistics on the diagnostics screen: openings, endings, recaps and previews skipped and the time saved, with a reset;
+- recaps of the previous episode skipped along with openings and endings when AniSkip knows them (a setting; always on in marathon mode);
+- skip statistics on the diagnostics screen: openings, endings and recaps skipped and the time saved, with a reset;
 - works next to the [Anime4K plugin for Lampa](https://github.com/k1gs/lampa--anime4k-plugin), which upscales the internal player's picture without interfering with skipping or auto-next;
 - marathon mode: episodes back to back with openings and endings skipped at once; in an external Android player the next episode opens when the previous one was played to the end;
 - YummyAnime in the “Watch” menu of a regular Lampa anime card, next to the other sources, opening the YummyAnime title page;

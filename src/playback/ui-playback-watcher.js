@@ -60,19 +60,16 @@
             return value === 'op' || value === 'ed' || value === 'op_ed' || value === 'suggest' ? value : 'off';
         }
 
-        // How far the marks are trusted for an automatic skip: 'all' sources;
-        // 'confirmed' - YummyAnime's marks, or community marks another source
-        // agrees with or enough people voted for; 'own' - only YummyAnime's
-        // marks on this very video. Marks below the threshold are offered as
-        // a button instead.
+        // Which marks skip on their own: 'all', or 'own' - only YummyAnime's
+        // marks on this very video. The others are offered as a button.
         function skipTrust() {
             var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_skip_trust', 'all') : 'all';
-            return value === 'own' || value === 'confirmed' ? value : 'all';
+            // 'confirmed' was a choice up to 0.64.19.
+            return value === 'own' || value === 'confirmed' ? 'own' : 'all';
         }
 
         function trustedSegment(trust, segment) {
             if (trust === 'own') return segment.source === 'own';
-            if (trust === 'confirmed') return segment.source === 'own' || segment.source === 'borrowed' || Boolean(segment.interval.confirmed);
             return true;
         }
 
@@ -81,8 +78,8 @@
         var SKIP_DELAYS = [0, 3, 5, 10];
         function skipDelay(type) {
             if (marathonEnabled() || !Lampa.Storage || !Lampa.Storage.get) return 0;
-            // A recap waits like an opening, a preview like an ending.
-            var value = Number(Lampa.Storage.get(type === 'ed' || type === 'preview' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
+            // A recap waits like an opening.
+            var value = Number(Lampa.Storage.get(type === 'ed' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
             return SKIP_DELAYS.indexOf(value) >= 0 ? value : 0;
         }
 
@@ -94,10 +91,10 @@
 
         // Each interval remembers where it came from: 'own', 'borrowed'
         // (another dubbing of the same cut) or 'aniskip'.
-        var SEGMENT_TYPES = ['op', 'ed', 'recap', 'preview'];
+        var SEGMENT_TYPES = ['op', 'ed', 'recap'];
 
-        // Recaps and next-episode previews go with the openings and endings
-        // unless the viewer turned them off; marathon always skips them.
+        // Recaps go with the openings and endings unless the viewer turned
+        // them off; marathon always skips them.
         function skipExtrasEnabled() {
             if (marathonEnabled()) return true;
             if (!Lampa.Storage || !Lampa.Storage.get) return true;
@@ -118,16 +115,14 @@
             return {
                 op: mode === 'op' || mode === 'op_ed' || mode === 'suggest',
                 ed: mode === 'ed' || mode === 'op_ed' || mode === 'suggest',
-                recap: extras,
-                preview: extras
+                recap: extras
             };
         }
 
         var SKIP_LABELS = {
             op: {done: 'aniskip_opening_skipped', button: 'aniskip_skip_opening', countdown: 'skip_opening_in'},
             ed: {done: 'aniskip_ending_skipped', button: 'aniskip_skip_ending', countdown: 'skip_ending_in'},
-            recap: {done: 'skip_recap_skipped', button: 'skip_recap', countdown: 'skip_recap_in'},
-            preview: {done: 'skip_preview_skipped', button: 'skip_preview', countdown: 'skip_preview_in'}
+            recap: {done: 'skip_recap_skipped', button: 'skip_recap', countdown: 'skip_recap_in'}
         };
 
         function autoNextEnabled() {
@@ -316,8 +311,6 @@
                     length: length
                 }, intervals) : null;
                 if (complete(intervals) || !malId || !episode) return intervals;
-                // All community sources together: each fills what
-                // the others miss and confirms what they agree on.
                 var lookup = sources
                     ? sources.community(malId, episode, length, report)
                     : skip.times(malId, episode, length).then(function (aniskip) { return tagSource(aniskip, 'aniskip'); });
@@ -346,7 +339,7 @@
                 segments.forEach(function (segment) {
                     segment.source = segment.interval.source || 'aniskip';
                     // Below the trust threshold an automatic mode asks instead.
-                    segment.prompt = mode === 'suggest' || Boolean(segment.interval.buttonOnly) || !trustedSegment(trust, segment);
+                    segment.prompt = mode === 'suggest' || !trustedSegment(trust, segment);
                     segment.delay = segment.prompt ? 0 : skipDelay(segment.type);
                 });
                 state.segments = segments;

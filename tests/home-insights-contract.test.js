@@ -24,7 +24,6 @@ assert.match(css, /\.yani-home__count--visible/);
 assert.match(css, /\.yani-home__item\.focus \.yani-home__count/);
 assert.match(css, /\.yani-home__item-insight-title/);
 assert.match(css, /\.yani-home__episode-timeline/);
-assert.match(css, /\.yani-home__episode-stage--waiting/);
 
 const context = {window: {}};
 vm.runInNewContext(source, context);

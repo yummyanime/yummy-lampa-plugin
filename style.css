@@ -439,10 +439,6 @@
     transition: border-color .12s ease;
 }
 
-.yani-home[data-yani-section="episode_flow"] .yani-home__panel--active { border-color: rgba(98,184,255,.38); box-shadow: inset 0 .08em 0 rgba(255,255,255,.08), 0 .75em 2.2em rgba(38,119,190,.11); }
-.yani-home[data-yani-section="library"] .yani-home__panel--active { border-color: rgba(85,215,149,.36); box-shadow: inset 0 .08em 0 rgba(255,255,255,.08), 0 .75em 2.2em rgba(42,160,105,.1); }
-.yani-home[data-yani-section="discover"] .yani-home__panel--active { border-color: rgba(191,114,233,.37); box-shadow: inset 0 .08em 0 rgba(255,255,255,.08), 0 .75em 2.2em rgba(142,67,184,.11); }
-.yani-home[data-yani-section="service"] .yani-home__panel--active { border-color: rgba(236,176,85,.34); box-shadow: inset 0 .08em 0 rgba(255,255,255,.08), 0 .75em 2.2em rgba(177,118,42,.09); }
 .yani-home__panel-head { display: flex; align-items: center; gap: .6em; min-height: 1.7em; margin: 0 .25em .75em; padding-bottom: .45em; border-bottom: .28em solid #f66; }
 .yani-home__chapter-state { flex: 0 0 auto; display: none; max-width: 10em; align-items: center; gap: .34em; padding: .25em .46em; border: .07em solid rgba(255,255,255,.1); border-radius: 99em; background: rgba(10,12,19,.2); color: rgba(255,255,255,.55); }
 .yani-home__chapter-state i { flex: 0 0 .42em; width: .42em; height: .42em; border-radius: 50%; background: currentColor; }
@@ -534,15 +530,12 @@
     position: static;
 }
 
-.yani-home__episode-flow-live { margin-left: auto; display: none; align-items: center; justify-content: center; gap: .38em; max-width: 54%; padding: .32em .52em; border: .07em solid rgba(239,100,112,.35); border-radius: 999px; background: rgba(239,100,112,.1); }
+.yani-home__episode-flow-live { margin-left: auto; display: none; align-items: center; justify-content: center; gap: .38em; max-width: 54%; padding: .32em .52em; border-radius: .4em; background: #414141; }
 .yani-home__episode-flow-live--visible { display: flex; }
 .yani-home__episode-flow-live i { width: .48em; height: .48em; border-radius: 50%; background: #ef6470; }
 .yani-home__episode-flow-live b { overflow: hidden; color: rgba(255,255,255,.76); font-size: .58em; font-weight: 650; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
-.yani-home__episode-flow-live--upcoming { border-color: rgba(98,184,255,.34); background: rgba(98,184,255,.1); }
 .yani-home__episode-flow-live--upcoming i { background: #62b8ff; }
-.yani-home__episode-flow-live--aired { border-color: rgba(85,215,149,.34); background: rgba(85,215,149,.1); }
 .yani-home__episode-flow-live--aired i { background: #55d795; }
-.yani-home--motion .yani-home__episode-flow-live i { animation: yani-home-flow-pulse 2.4s ease-in-out infinite; }
 
 .yani-home__episode-flow-items {
     position: relative;
@@ -589,9 +582,6 @@
 }
 
 .yani-home__episode-stage-marker svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.yani-home__episode-stage--scheduled .yani-home__episode-stage-marker { border-color: rgba(75,184,225,.42); background: rgba(75,184,225,.14); color: #7bd8f0; }
-.yani-home__episode-stage--waiting .yani-home__episode-stage-marker { border-color: rgba(244,176,76,.48); background: rgba(244,176,76,.14); color: #ffc568; }
-.yani-home__episode-stage--ready .yani-home__episode-stage-marker { border-color: rgba(68,202,146,.48); background: rgba(68,202,146,.14); color: #6ee0ad; }
 .yani-home__episode-stage-copy { min-width: 0; }
 .yani-home__episode-stage-label { color: rgba(255,255,255,.48); font-size: .58em; font-weight: 750; letter-spacing: .04em; line-height: 1.15; text-transform: uppercase; }
 .yani-home__episode-stage-title { overflow: hidden; margin-top: .22em; color: rgba(255,255,255,.88); font-size: .72em; font-weight: 650; line-height: 1.16; text-overflow: ellipsis; white-space: nowrap; }
@@ -602,7 +592,6 @@
 .yani-home__episode-stage.selector.focus .yani-home__episode-stage-marker { border-color: #fff; box-shadow: none; }
 .yani-home__episode-stage-link { position: absolute; top: 50%; left: -.74em; width: .74em; height: .15em; background: rgba(255,255,255,.14); transform: translateY(-50%); }
 .yani-home__episode-stage-link i { position: absolute; right: -.02em; top: 50%; width: .3em; height: .3em; border-top: .08em solid rgba(255,255,255,.4); border-right: .08em solid rgba(255,255,255,.4); transform: translateY(-50%) rotate(45deg); }
-.yani-home--motion .yani-home__episode-stage--waiting .yani-home__episode-stage-marker { animation: yani-home-stage-wait 2.8s ease-in-out infinite; }
 
 .yani-home__discover {
     position: relative;
@@ -643,16 +632,6 @@
 .yani-home__discover .yani-home__icon svg { width: 1.4em; height: 1.4em; }
 .yani-home__discover .yani-home__title { font-size: 1.02em; }
 .yani-home__discover .yani-home__arrow { font-size: 1.55em; }
-
-@keyframes yani-home-flow-pulse {
-    0%, 100% { opacity: .55; transform: scale(.8); }
-    50% { opacity: 1; transform: scale(1.3); }
-}
-
-@keyframes yani-home-stage-wait {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(244,176,76,0); }
-    50% { box-shadow: 0 0 0 .28em rgba(244,176,76,.10); }
-}
 
 .yani-home__item > * { position: relative; z-index: 1; }
 .yani-home__item > .yani-home__item-art {
@@ -841,7 +820,6 @@
 .yani-home--reduced-motion .yani-home__item,
 .yani-home--reduced-motion .yani-home__icon,
 .yani-home--reduced-motion .yani-home__arrow { animation: none; transition: none; }
-.yani-home--reduced-motion .yani-home__episode-stage-marker { animation: none; }
 .yani-home--reduced-motion .yani-home__item-art { display: none; }
 .yani-home--reduced-motion .yani-home__chapter-state i { animation: none; }
 
@@ -849,7 +827,6 @@
     .yani-home__item,
     .yani-home__icon,
     .yani-home__arrow { animation: none !important; transition: none !important; }
-    .yani-home__episode-stage-marker { animation: none !important; }
 }
 
 .yani-policy-layer {
@@ -869,7 +846,6 @@
 .player-panel__timeline .yani-skip-mark { position: absolute; top: 0; height: 100%; border-radius: 5em; background-color: rgba(110, 219, 255, .5); pointer-events: none; }
 .player-panel__timeline .yani-skip-mark--ed { background-color: rgba(255, 104, 113, .55); }
 .player-panel__timeline .yani-skip-mark--recap { background-color: rgba(255, 210, 122, .5); }
-.player-panel__timeline .yani-skip-mark--preview { background-color: rgba(190, 150, 255, .5); }
 
 .yani-policy-layer .yani-policy { margin: 0; max-height: calc(100vh - 4em); overflow-y: auto; }
 
@@ -1422,9 +1398,9 @@ body.yani-player-open .head--simple {
 .yani-schedule { color: #f4f7fb !important; opacity: 1 !important; filter: none !important; }
 
 .yani-schedule__shortcut-badge,
-.yani-user-list-card__shortcut { position: absolute; z-index: 5; top: .42em; right: .42em; display: inline-flex; align-items: center; justify-content: center; gap: .25em; min-width: 1.4em; height: 1.4em; padding: 0 .38em; border: .07em solid rgba(255,255,255,.16); border-radius: .52em; color: #fff; background: rgba(11,14,22,.68); box-shadow: inset 0 .06em 0 rgba(255,255,255,.08), 0 .25em .65em rgba(0,0,0,.22); pointer-events: none; }
+.yani-user-list-card__shortcut { position: absolute; z-index: 5; top: .42em; right: .42em; display: inline-flex; align-items: center; justify-content: center; gap: .25em; min-width: 1.4em; height: 1.4em; padding: 0 .38em; border: .07em solid rgba(255,255,255,.16); border-radius: .52em; color: #fff; background: rgba(11,14,22,.68); pointer-events: none; }
 .yani-schedule__shortcut-color,
-.yani-user-list-card__shortcut-color { display: block; width: .58em; height: .58em; border-radius: 50%; box-shadow: 0 0 .52em currentColor; }
+.yani-user-list-card__shortcut-color { display: block; width: .58em; height: .58em; border-radius: 50%; }
 .yani-schedule__shortcut-color--red, .yani-user-list-card__shortcut-color--red { color: #ff7180; background: #ef6470; }
 .yani-schedule__shortcut-color--green, .yani-user-list-card__shortcut-color--green { color: #62dda0; background: #55d795; }
 .yani-schedule__shortcut-color--yellow, .yani-user-list-card__shortcut-color--yellow { color: #f4ce66; background: #efc35b; }
@@ -2544,8 +2520,7 @@ body.yani-player-open .head--simple {
     border: .08em solid rgba(255,255,255,.14);
     border-radius: 1em;
     background: rgba(255,255,255,.055);
-    box-shadow: 0 .65em 1.6em rgba(0,0,0,.22), inset 0 .06em 0 rgba(255,255,255,.08);
-    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    transition: transform .18s ease, border-color .18s ease;
 }
 .yani-tile-catalog .card__img,
 .yani-tile-catalog .card__view img {

@@ -89,6 +89,7 @@
         getYummyId: function (card) { return getYummyId(card); },
         hasYummyCardData: function (value) { return hasYummyCardData(value); },
         openYummyDetail: function (card, notifyFallback) { return openYummyDetail(card, notifyFallback); },
+        showSelect: function (params) { return showYummySelect(params); },
         toCard: function (item) { return toCard(item); },
         formatRating: formatRating
     });

@@ -254,6 +254,8 @@
     // older versions left behind.
     function cleanStoredCache() {
         LampaYaniStorage.drop(OLD_MUTATION_QUEUE_KEY);
+        // Found by titles only; since 0.64.20 the card is looked up by id first.
+        LampaYaniStorage.drop('yani_standard_native_matches_v3');
         return LampaYaniStorage.sweep(CACHE_PREFIX, readCacheIndex().map(function (item) { return item.key; }).concat(CACHE_INDEX_KEY));
     }
 

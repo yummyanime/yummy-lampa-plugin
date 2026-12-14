@@ -7,19 +7,10 @@ server/node_modules/
 
 *lampa-yani-known-hosts
 
-# Development-only artifacts
+# Development only
 dist/smoke.js
 src/ui-detail-sections.js
 
 .history/
-.codex/
-.claude/
-.cursor/
-.aider/
-.aider.chat.history.md
-.aider.input.history
 
 .tmp-video-frames/
-
-CLAUDE.local.md
-/20261129-yummyanime-lampa-project-summary.md

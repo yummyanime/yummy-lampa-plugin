@@ -2,7 +2,7 @@
     'use strict';
 
     // A CORS proxy of the viewer's own choosing, for third-party services that
-    // do not let a browser read their answers (IntroDB). Lampa on Android
+    // do not let a browser read their answers (Kodik's pages). Lampa on Android
     // reads them natively and never needs it. The YummyAnime API itself is
     // never sent through it: that would hand the account token to the proxy.
 

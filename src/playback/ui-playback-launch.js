@@ -65,7 +65,7 @@
             lampaHistoryPending[key] = Promise.resolve().then(function () {
                 return findStandardLampaCard(card);
             }).then(function (match) {
-                if (!lampaHistoryEnabled() || !match || !match.card || !match.card.id) return;
+                if (!lampaHistoryEnabled() || !match || !match.card || !match.card.id || match.choices) return;
                 var nativeCard = Object.assign({}, match.card);
                 nativeCard.source = nativeCard.source || 'tmdb';
                 Lampa.Favorite.add('history', nativeCard);

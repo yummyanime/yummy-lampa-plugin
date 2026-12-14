@@ -107,18 +107,6 @@ assert.ok(utils.scoreTitleMatch(
 assert.strictEqual(utils.parseSeasonHint('Grand Blue 2'), 2);
 assert.strictEqual(utils.parseSeasonHint('Grand Blue Season 2'), 2);
 assert.strictEqual(utils.parseSeasonHint('Mob Psycho 100'), 0);
-assert.strictEqual(utils.isSafeTmdbSeasonMatch(
-    {title: 'Grand Blue 2', release_date: '2025', yani_titles: ['Grand Blue 2']},
-    {name: 'Grand Blue Dreaming', first_air_date: '2018-07-14'}
-), false, 'must not open the 2018 TMDB series as if it were season 2');
-assert.strictEqual(utils.isSafeTmdbSeasonMatch(
-    {title: 'Grand Blue', release_date: '2018', yani_titles: ['Grand Blue']},
-    {name: 'Grand Blue Dreaming', first_air_date: '2018-07-14'}
-), true);
-assert.strictEqual(utils.isSafeTmdbSeasonMatch(
-    {title: 'Grand Blue 2', release_date: '2025', yani_titles: ['Grand Blue Season 2']},
-    {name: 'Grand Blue Season 2', first_air_date: '2025-07-07'}
-), true);
 assert.ok(utils.scoreTitleMatch(
     ['Grand Blue 2'],
     '2025',

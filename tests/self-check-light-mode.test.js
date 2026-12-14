@@ -55,7 +55,7 @@ const context = {
     clearTimeout: clearTimeout,
     navigator: {deviceMemory: 4, hardwareConcurrency: 4},
     fetch: function (url) {
-        if (url.indexOf('theintrodb') >= 0) return Promise.resolve({ok: false, status: 404, text: function () { return Promise.resolve('{}'); }});
+        if (url.indexOf('aniskip') >= 0) return Promise.resolve({ok: false, status: 404, text: function () { return Promise.resolve('{}'); }});
         return Promise.resolve({ok: true, status: 200, text: function () { return Promise.resolve('{}'); }});
     },
     Lampa: {
@@ -87,7 +87,7 @@ assert.strictEqual(SelfCheck.compareVersions('1.10.0', '1.4.0'), 1);
 const signedOut = SelfCheck.run().then(function (rows) {
     const byId = {};
     rows.forEach(function (row) { byId[row.id] = row; });
-    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,yummystatus,aniliberty,animevost,skip_sources,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
+    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,yummystatus,aniliberty,animevost,skip_sources,wikidata,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
     assert.strictEqual(byId.device.status, 'info');
     assert.strictEqual(byId.device.parts.join(' '), 'Lampa 3.4.8 webos memory_gb:4 cores:4');
     assert.strictEqual(byId.api.status, 'ok');
@@ -97,7 +97,7 @@ const signedOut = SelfCheck.run().then(function (rows) {
     assert.strictEqual(byId.aniliberty.value, 2);
     assert.strictEqual(byId.animevost.status, 'fail');
     assert.strictEqual(byId.animevost.error, 'AnimeVost API: 503');
-    assert.strictEqual(byId.skip_sources.status, 'ok', 'a 404 from TheIntroDB still means it answers');
+    assert.strictEqual(byId.skip_sources.status, 'ok', 'a 404 from AniSkip still means it answers');
     assert.strictEqual(byId.resolver.status, 'warn');
     assert.strictEqual(byId.resolver.note, 'resolver_old');
     assert.strictEqual(byId.cors_proxy.status, 'off');
@@ -122,9 +122,9 @@ const settingsSource = settings;
 assert.match(settingsSource, /if \(!window\.LampaYaniSelfCheck \|\| selfCheckRunning\) return;/, 'one run at a time');
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 ['ru', 'en', 'uk'].forEach(function (lang) {
-    ['device', 'api', 'account', 'yummystatus', 'aniliberty', 'animevost', 'skip_sources', 'resolver', 'cors_proxy', 'live', 'kodik_frames',
+    ['device', 'api', 'account', 'yummystatus', 'aniliberty', 'animevost', 'skip_sources', 'wikidata', 'resolver', 'cors_proxy', 'live', 'kodik_frames',
         'signed_out', 'not_set', 'resolver_old', 'disabled', 'live_connected', 'live_connecting', 'live_denied', 'live_off', 'frames_need', 'light_mode',
-        'via_android', 'via_resolver', 'via_proxy', 'theintrodb', 'status_up', 'status_degraded', 'status_down', 'memory_gb', 'cores',
+        'via_android', 'via_resolver', 'via_proxy', 'status_up', 'status_degraded', 'status_down', 'memory_gb', 'cores',
         'reason_memory', 'reason_cores', 'reason_reduced_motion', 'reason_lampa_lite'].forEach(function (key) {
         assert.ok(i18n.indexOf('messages.' + lang + '.self_check_' + key + ' = ') >= 0, lang + ' self_check_' + key);
     });
