@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.22',
-        build: {hash: '777c337592', date: '2026-12-14', type: 'test'},
+        version: '0.64.23',
+        build: {hash: '54586731a4', date: '2026-12-14', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -946,7 +946,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.ru.catalog_filter_all = 'Все';
     messages.ru.catalog_filter_type = 'Тип';
     messages.ru.catalog_filter_status = 'Статус выхода';
-    messages.ru.catalog_filter_year = 'Период выхода';
+    messages.ru.catalog_filter_year = 'Год выхода';
+    messages.ru.catalog_filter_season = 'Сезон выхода';
     messages.ru.catalog_filter_tv = 'Сериал';
     messages.ru.catalog_filter_movie = 'Фильм';
     messages.ru.catalog_filter_shortfilm = 'Короткометражный фильм';
@@ -959,6 +960,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.ru.catalog_filter_last_5_years = 'Последние 5 лет';
     messages.ru.catalog_filter_from_2020 = 'С 2020 года';
     messages.ru.catalog_filter_from_2010 = 'С 2010 года';
+    messages.ru.catalog_filter_older = 'До {year} года';
     messages.ru.media_type_series = 'Сериал';
     messages.ru.media_type_series_short = 'TV';
     messages.ru.media_type_movie = 'Фильм';
@@ -999,7 +1001,8 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.catalog_filter_all = 'All';
     messages.en.catalog_filter_type = 'Type';
     messages.en.catalog_filter_status = 'Release status';
-    messages.en.catalog_filter_year = 'Release period';
+    messages.en.catalog_filter_year = 'Release year';
+    messages.en.catalog_filter_season = 'Release season';
     messages.en.catalog_filter_tv = 'TV series';
     messages.en.catalog_filter_movie = 'Movie';
     messages.en.catalog_filter_shortfilm = 'Short film';
@@ -1012,6 +1015,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.catalog_filter_last_5_years = 'Last 5 years';
     messages.en.catalog_filter_from_2020 = 'Since 2020';
     messages.en.catalog_filter_from_2010 = 'Since 2010';
+    messages.en.catalog_filter_older = 'Before {year}';
     messages.en.media_type_series = 'Series';
     messages.en.media_type_series_short = 'TV';
     messages.en.media_type_movie = 'Film';
@@ -1462,7 +1466,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.catalog_filter_all = 'Усі';
     messages.uk.catalog_filter_type = 'Тип';
     messages.uk.catalog_filter_status = 'Статус виходу';
-    messages.uk.catalog_filter_year = 'Період виходу';
+    messages.uk.catalog_filter_year = 'Рік виходу';
+    messages.uk.catalog_filter_season = 'Сезон виходу';
     messages.uk.catalog_filter_tv = 'Серіал';
     messages.uk.catalog_filter_movie = 'Фільм';
     messages.uk.catalog_filter_shortfilm = 'Короткометражний фільм';
@@ -1475,6 +1480,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.catalog_filter_last_5_years = 'Останні 5 років';
     messages.uk.catalog_filter_from_2020 = 'З 2020 року';
     messages.uk.catalog_filter_from_2010 = 'З 2010 року';
+    messages.uk.catalog_filter_older = 'До {year} року';
     messages.uk.media_type_series = 'Серіал';
     messages.uk.media_type_series_short = 'TV';
     messages.uk.media_type_movie = 'Фільм';
@@ -10500,6 +10506,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 (function (window) {
     'use strict';
 
+    var FIRST_YEAR = 1960;
+
+    // Next year is there for announced titles. The oldest ones are few and share
+    // an entry; its lower bound keeps titles without a year out.
+    function singleYears(t, currentYear) {
+        var result = [];
+        for (var year = currentYear + 1; year >= FIRST_YEAR; year--) {
+            result.push({key: 'year' + year, title: String(year), value: {from_year: year, to_year: year}});
+        }
+        result.push({key: 'older', title: t('catalog_filter_older').replace('{year}', FIRST_YEAR), value: {from_year: 1900, to_year: FIRST_YEAR - 1}});
+        return result;
+    }
+
     function definitions(t, currentYear) {
         currentYear = Number(currentYear) || new Date().getFullYear();
         return [
@@ -10532,11 +10551,21 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 title: t('catalog_filter_year'),
                 values: [
                     {key: 'all', title: t('catalog_filter_all'), value: null},
-                    {key: 'current', title: String(currentYear), value: {from_year: currentYear, to_year: currentYear}},
                     {key: 'last3', title: t('catalog_filter_last_3_years'), value: {from_year: currentYear - 2, to_year: currentYear}},
                     {key: 'last5', title: t('catalog_filter_last_5_years'), value: {from_year: currentYear - 4, to_year: currentYear}},
                     {key: 'from2020', title: t('catalog_filter_from_2020'), value: {from_year: 2020}},
                     {key: 'from2010', title: t('catalog_filter_from_2010'), value: {from_year: 2010}}
+                ].concat(singleYears(t, currentYear))
+            },
+            {
+                key: 'season',
+                title: t('catalog_filter_season'),
+                values: [
+                    {key: 'all', title: t('catalog_filter_all'), value: ''},
+                    {key: 'winter', title: t('season_1'), value: '1'},
+                    {key: 'spring', title: t('season_2'), value: '2'},
+                    {key: 'summer', title: t('season_3'), value: '3'},
+                    {key: 'fall', title: t('season_4'), value: '4'}
                 ]
             }
         ];
@@ -10550,6 +10579,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         params = params || {};
         if (field.key === 'type') return String(params.types || '');
         if (field.key === 'status') return String(params.status || '');
+        if (field.key === 'season') return String(params.season || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -10576,6 +10606,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         } else if (field.key === 'status') {
             if (value) result.status = value;
             else delete result.status;
+        } else if (field.key === 'season') {
+            if (value) result.season = value;
+            else delete result.season;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -10589,19 +10622,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         params = params || {};
         return (isSet(params.types) ? 1 : 0) +
             (isSet(params.status) ? 1 : 0) +
+            (isSet(params.season) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
 
     function signature(params) {
         params = params || {};
-        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any'].join('-');
+        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-');
     }
 
     window.LampaYani = window.LampaYani || {};

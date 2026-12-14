@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.23] - 2026-12-14
+
+### Added
+
+- Release season in the catalogue filters: winter, spring, summer or fall
+- A choice of a single release year in the catalogue filters
+
 ## [0.64.22] - 2026-12-14
 
 ### Fixed

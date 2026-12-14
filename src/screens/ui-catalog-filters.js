@@ -1,6 +1,19 @@
 (function (window) {
     'use strict';
 
+    var FIRST_YEAR = 1960;
+
+    // Next year is there for announced titles. The oldest ones are few and share
+    // an entry; its lower bound keeps titles without a year out.
+    function singleYears(t, currentYear) {
+        var result = [];
+        for (var year = currentYear + 1; year >= FIRST_YEAR; year--) {
+            result.push({key: 'year' + year, title: String(year), value: {from_year: year, to_year: year}});
+        }
+        result.push({key: 'older', title: t('catalog_filter_older').replace('{year}', FIRST_YEAR), value: {from_year: 1900, to_year: FIRST_YEAR - 1}});
+        return result;
+    }
+
     function definitions(t, currentYear) {
         currentYear = Number(currentYear) || new Date().getFullYear();
         return [
@@ -33,11 +46,21 @@
                 title: t('catalog_filter_year'),
                 values: [
                     {key: 'all', title: t('catalog_filter_all'), value: null},
-                    {key: 'current', title: String(currentYear), value: {from_year: currentYear, to_year: currentYear}},
                     {key: 'last3', title: t('catalog_filter_last_3_years'), value: {from_year: currentYear - 2, to_year: currentYear}},
                     {key: 'last5', title: t('catalog_filter_last_5_years'), value: {from_year: currentYear - 4, to_year: currentYear}},
                     {key: 'from2020', title: t('catalog_filter_from_2020'), value: {from_year: 2020}},
                     {key: 'from2010', title: t('catalog_filter_from_2010'), value: {from_year: 2010}}
+                ].concat(singleYears(t, currentYear))
+            },
+            {
+                key: 'season',
+                title: t('catalog_filter_season'),
+                values: [
+                    {key: 'all', title: t('catalog_filter_all'), value: ''},
+                    {key: 'winter', title: t('season_1'), value: '1'},
+                    {key: 'spring', title: t('season_2'), value: '2'},
+                    {key: 'summer', title: t('season_3'), value: '3'},
+                    {key: 'fall', title: t('season_4'), value: '4'}
                 ]
             }
         ];
@@ -51,6 +74,7 @@
         params = params || {};
         if (field.key === 'type') return String(params.types || '');
         if (field.key === 'status') return String(params.status || '');
+        if (field.key === 'season') return String(params.season || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -77,6 +101,9 @@
         } else if (field.key === 'status') {
             if (value) result.status = value;
             else delete result.status;
+        } else if (field.key === 'season') {
+            if (value) result.season = value;
+            else delete result.season;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -90,19 +117,20 @@
         params = params || {};
         return (isSet(params.types) ? 1 : 0) +
             (isSet(params.status) ? 1 : 0) +
+            (isSet(params.season) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
 
     function signature(params) {
         params = params || {};
-        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any'].join('-');
+        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-');
     }
 
     window.LampaYani = window.LampaYani || {};
