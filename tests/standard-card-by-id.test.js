@@ -25,15 +25,20 @@ function context(extra) {
 }
 const run = (target, files) => files.forEach((file) => vm.runInContext(fs.readFileSync(file, 'utf8'), target));
 
-function load(map, searchResults) {
+function load(map, searchResults, lost) {
     const calls = [];
     const saved = [];
+    const pushed = [];
+    const loading = {stopped: 0};
     const target = context({Lampa: {
         Storage: {get: (key, fallback) => fallback, set: (key) => saved.push(key)},
         Listener: {follow() {}},
+        Loading: {start: (cancel) => { loading.cancel = cancel; }, stop: () => { loading.stopped += 1; }},
+        Activity: {push: (activity) => pushed.push(activity.id)},
         Api: {sources: {tmdb: {
             get(path, params, done, fail) {
                 calls.push(path);
+                if (lost && lost.includes(path)) return fail({status: 0});
                 if (path.startsWith('search/')) return done({results: path === 'search/tv' ? searchResults || [{id: 7, name: params.query, genre_ids: [16], first_air_date: '2017-01-01'}] : []});
                 return tmdb[path] ? done(Object.assign({}, tmdb[path])) : fail({status: 404});
             }
@@ -42,8 +47,8 @@ function load(map, searchResults) {
     run(target, ['src/core/storage.js', 'src/ui/ui-utils.js', 'src/cards/ui-standard-card.js']);
     target.LampaYaniApi = {};
     target.LampaYaniWikidataIds = {ids: () => map instanceof Error ? Promise.reject(map) : Promise.resolve(map && Object.assign({movie: [], tv: [], imdb: [], item: []}, map))};
-    const standard = target.LampaYaniStandardCard.create({getYummyId: (card) => card.yani_id});
-    return {calls, saved, find: (card) => standard.findStandardLampaCard(card)};
+    const standard = target.LampaYaniStandardCard.create({getYummyId: (card) => card.yani_id, openYummyDetail: () => pushed.push('detail')});
+    return {calls, saved, pushed, loading, open: (card) => standard.openStandardLampaCard(card), find: (card) => standard.findStandardLampaCard(card)};
 }
 
 const card = (type, year) => ({yani_id: 1, title: 'Some Title', original_title: 'Some Title', yani_type: {alias: type}, release_date: year, yani_remote_ids: {myanimelist_id: 5}});
@@ -79,6 +84,30 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
         assert.strictEqual(name(await test.find(card('tv', '2017'))), 'tv/7', 'titles as before');
         assert.strictEqual(test.saved.length, map ? 0 : 1, 'a guess made without the ids is not kept');
     }
+
+    // TMDB lost the request for the card the ids name: the one found by titles
+    // opens, but is not kept. A card TMDB does not have (404) is an answer.
+    test = load({tv: ['100']}, null, ['tv/100']);
+    assert.strictEqual(name(await test.find(card('tv', '2017'))), 'tv/7');
+    assert.strictEqual(test.saved.length, 0);
+    test = load({item: ['Q1']}, null, ['find/Q1?external_source=wikidata_id']);
+    await test.find(card('tv', '2017'));
+    assert.strictEqual(test.saved.length, 0);
+    test = load({tv: ['404']});
+    assert.strictEqual(name(await test.find(card('tv', '2017'))), 'tv/7');
+    assert.strictEqual(test.saved.length, 1);
+
+    // Back during the search stays on the page and lets the viewer ask again.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    test = load({tv: ['100']});
+    test.open(card('tv', '2020'));
+    test.loading.cancel();
+    await settle();
+    assert.strictEqual(test.pushed.join(), '');
+    assert.strictEqual(test.loading.stopped, 1);
+    test.open(card('tv', '2020'));
+    await settle();
+    assert.strictEqual(test.pushed.join(), '100');
 
     // BLAME! (2003) used to open an American drama of 2018 with the same name.
     const drama = (year) => [{id: 9, name: 'Some Title', genre_ids: [18], first_air_date: year}];
@@ -125,4 +154,6 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     await assert.rejects(() => wikidata.ids({kp_id: 5}), (error) => error.paused === true);
     assert.strictEqual(urls.length, asked, 'no request while paused');
     console.log('standard card by id checks passed');
+    // The 20-second guard of an opened card would keep the process waiting.
+    process.exit(0);
 })().catch((error) => { console.error(error); process.exit(1); });

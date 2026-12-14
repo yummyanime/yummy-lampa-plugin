@@ -11,7 +11,7 @@ assert.match(card, /var responses = 0/);
 assert.match(card, /responses\+\+/);
 assert.match(card, /resolve\(\{items: items, usable: responses > 0\}\)/);
 assert.match(card, /var timeout = setTimeout\(finish, 3000\)/);
-assert.match(card, /var standardNativeCacheStorageKey = 'yani_standard_native_matches_v4'/);
+assert.match(card, /var standardNativeCacheStorageKey = 'yani_standard_native_matches_v5'/);
 assert.match(card, /LampaYaniUiUtils\.isAnimeTmdbCard/);
 assert.match(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), /function titlesCloselyRelated/);
 assert.match(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), /function isAnimeTmdbCard/);

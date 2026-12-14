@@ -87,9 +87,16 @@
             });
         }
 
+        // 'confirmed' was a choice up to 0.64.19 and has no name in the list now.
+        function migrateSkipTrust() {
+            if (!Lampa.Storage || !Lampa.Storage.get) return;
+            if (Lampa.Storage.get('yani_skip_trust', 'all') === 'confirmed') Lampa.Storage.set('yani_skip_trust', 'own');
+        }
+
         function addSettings() {
             if (!Lampa.SettingsApi || !Lampa.SettingsApi.addComponent) return;
             migrateLegacyPlayerPreference();
+            migrateSkipTrust();
 
             Lampa.SettingsApi.addComponent({
                 component: 'yani',

@@ -22,14 +22,19 @@
             if (standardCardOpening) return;
             standardCardOpening = true;
             var settled = false;
-            if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
+            // Back on the remote gives up and stays on the page.
+            if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start(release);
 
-            function finish(match) {
-                if (settled) return;
+            function release() {
+                if (settled) return false;
                 settled = true;
                 standardCardOpening = false;
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
+                return true;
+            }
 
+            function finish(match) {
+                if (!release()) return;
                 if (!match || !match.card || !isValidNativeId(match.card.id) || !match.method) {
                     openYummyDetail(card, true);
                     return;
@@ -124,7 +129,7 @@
             Lampa.Activity.push = guardedPush;
         }
 
-            var standardNativeCacheStorageKey = 'yani_standard_native_matches_v4';
+        var standardNativeCacheStorageKey = 'yani_standard_native_matches_v5';
         var standardNativeCacheLimit = 60;
         var standardNativePositiveTtl = 30 * 24 * 60 * 60 * 1000;
         var standardNativeCache = null;
@@ -264,10 +269,11 @@
 
             var idMap = null;
             var idsAnswered = false;
+            var lookup = {failed: false};
             standardNativePending[cacheKey] = standardIdMap(card).then(function (answer) {
                 idsAnswered = answer.answered;
                 idMap = answer.map;
-                return findStandardCardById(tmdb, card, idMap);
+                return findStandardCardById(tmdb, card, idMap, lookup);
             }).then(function (match) {
                 return match || resolveTitles(titles);
             }).then(function (match) {
@@ -290,7 +296,7 @@
                     return null;
                 });
             }).then(function (match) {
-                return match || findParentSeries(tmdb, card, idMap);
+                return match || findParentSeries(tmdb, card, idMap, lookup);
             }).then(function (match) {
                 return match || doubtfulStandardCards(searched, card);
             }).then(function (match) {
@@ -305,9 +311,9 @@
                     console.warn('[YummyAnime] Native TMDB resolver found no matching card', {yaniId: getYummyId(card), titles: titles});
                 }
                 if (match && match.choices) return match;
-                // Found by titles while the ids were out of reach: good enough to
-                // open now, not to keep for a month.
-                if (!idsAnswered) return compactStandardNativeMatch(match);
+                // Found while Wikidata or the card named by an id was out of
+                // reach: good enough to open now, not to keep for a month.
+                if (!idsAnswered || lookup.failed) return compactStandardNativeMatch(match);
                 return rememberStandardNativeMatch(cacheKey, match);
             }).then(function (match) {
                 delete standardNativePending[cacheKey];
@@ -362,12 +368,26 @@
             return Number(String(card && (card.release_date || card.first_air_date) || '').slice(0, 4)) || 0;
         }
 
+        // An empty object when TMDB has no such record. Null when it did not
+        // answer, and then `lookup.failed` is set.
+        function askTmdb(tmdb, path, lookup) {
+            return within(new Promise(function (resolve, reject) {
+                try {
+                    tmdb.get(path, {}, resolve, function (error) {
+                        if (error && Number(error.status) === 404) resolve({});
+                        else reject(error);
+                    });
+                } catch (error) { reject(error); }
+            }), 4000).then(function (answer) {
+                if (!answer) lookup.failed = true;
+                return answer;
+            });
+        }
+
         // Anyone may edit Wikidata, so its number is checked: a series has to be
         // anime (a later season has another year), a film also of the same year.
-        function cardByTmdbId(tmdb, card, method, id, trusted) {
-            return within(new Promise(function (resolve, reject) {
-                try { tmdb.get(method + '/' + id, {}, resolve, reject); } catch (error) { reject(error); }
-            }), 4000).then(function (found) {
+        function cardByTmdbId(tmdb, card, method, id, lookup, trusted) {
+            return askTmdb(tmdb, method + '/' + id, lookup).then(function (found) {
                 if (!found || String(found.id) !== String(id)) return null;
                 if (trusted || knownTitle(card, found)) return nativeMatch(found, method);
                 if (!LampaYaniUiUtils.isAnimeTmdbCard(found)) return null;
@@ -379,21 +399,19 @@
 
         // An IMDb id may lead to several cards (the BLAME! series also brings
         // its film), so the year or the title has to agree.
-        function cardByImdbId(tmdb, card, imdb) {
-            return cardByExternalId(tmdb, card, 'imdb_id', imdb);
+        function cardByImdbId(tmdb, card, imdb, lookup) {
+            return cardByExternalId(tmdb, card, 'imdb_id', imdb, lookup);
         }
 
         // TMDB knows Wikidata items too. An item is one title, so a series found
         // by it needs no year: the title may be a later season.
-        function cardByWikidataItem(tmdb, card, item) {
-            return cardByExternalId(tmdb, card, 'wikidata_id', item, isSeriesTitle(card));
+        function cardByWikidataItem(tmdb, card, item, lookup) {
+            return cardByExternalId(tmdb, card, 'wikidata_id', item, lookup, isSeriesTitle(card));
         }
 
-        function cardByExternalId(tmdb, card, source, id, trustSeries) {
+        function cardByExternalId(tmdb, card, source, id, lookup, trustSeries) {
             if (!id) return Promise.resolve(null);
-            return within(new Promise(function (resolve, reject) {
-                try { tmdb.get('find/' + id + '?external_source=' + source, {}, resolve, reject); } catch (error) { reject(error); }
-            }), 4000).then(function (answer) {
+            return askTmdb(tmdb, 'find/' + id + '?external_source=' + source, lookup).then(function (answer) {
                 var year = Number(String(card.release_date || '').slice(0, 4));
                 var match = null;
                 [['movie', answer && answer.movie_results], ['tv', answer && answer.tv_results]].forEach(function (group) {
@@ -411,7 +429,7 @@
                     var seasonYear = Number(String(item && item.air_date || '').slice(0, 4));
                     return item && isValidNativeId(item.show_id) && (!year || !seasonYear || Math.abs(year - seasonYear) <= 1);
                 })[0];
-                return season ? cardByTmdbId(tmdb, card, 'tv', season.show_id) : null;
+                return season ? cardByTmdbId(tmdb, card, 'tv', season.show_id, lookup) : null;
             });
         }
 
@@ -430,26 +448,26 @@
 
         // A series id found for a film, OVA or special names the series it
         // belongs to, so that one waits for findParentSeries.
-        function findStandardCardById(tmdb, card, map) {
+        function findStandardCardById(tmdb, card, map, lookup) {
             if (!map || !tmdb.get) return Promise.resolve(null);
             // A card set by hand is final, whatever its kind.
             var series = map.manual ? map.tv.length > 0 : isSeriesTitle(card);
             function byNumber(method) {
-                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, map.manual); });
+                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, lookup, map.manual); });
             }
             return byNumber(series ? 'tv' : 'movie').then(function (match) {
-                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id); });
+                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id, lookup); });
             }).then(function (match) {
                 return match || (series ? byNumber('movie') : null);
             }).then(function (match) {
-                return match || firstCard(map.item, function (id) { return cardByWikidataItem(tmdb, card, id); });
+                return match || firstCard(map.item, function (id) { return cardByWikidataItem(tmdb, card, id, lookup); });
             });
         }
 
         // Nothing of its own: an extra opens the series it belongs to.
-        function findParentSeries(tmdb, card, map) {
+        function findParentSeries(tmdb, card, map, lookup) {
             if (!map || !tmdb.get || isSeriesTitle(card)) return Promise.resolve(null);
-            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id); });
+            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id, lookup); });
         }
 
         function searchTmdbTitle(tmdb, title) {
@@ -861,8 +879,9 @@
                         return ids.indexOf(String(cardId(card))) >= 0;
                     });
                     var trusted = kind === 'movie' ? trustedFilms(movie, named) : named;
-                    // The link itself is wrong, so it must not rule out others.
-                    if (named.length && !trusted.length) lookup.malIds = null;
+                    // The link itself is wrong, so it must not rule out others. A
+                    // wrong Kinopoisk one says nothing about the MyAnimeList ids.
+                    if (filter === 'mal_ids' && named.length && !trusted.length) lookup.malIds = null;
                     var cards = pickByYear(movie, trusted);
                     // Recaps and OVAs share the Kinopoisk id of their series.
                     var sameKind = cards.filter(function (card) { return yummyKind(card) === kind; });

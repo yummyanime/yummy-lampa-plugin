@@ -29,4 +29,14 @@ const api = context.window.LampaYaniSettings.create({});
     assert.strictEqual(typeof api[name], 'function', name + ' must be exported');
 });
 
+// The removed "confirmed" choice becomes "own" instead of showing as a raw key.
+const saved = {yani_skip_trust: 'confirmed'};
+context.Lampa = {
+    Storage: {get: (key, fallback) => key in saved ? saved[key] : fallback, set: (key, value) => { saved[key] = value; }},
+    SettingsApi: {addComponent: () => { throw new Error('far enough'); }}
+};
+const settings = context.window.LampaYaniSettings.create({migrateLegacyPlayerPreference: () => {}});
+assert.throws(() => settings.addSettings(), /far enough/);
+assert.strictEqual(saved.yani_skip_trust, 'own');
+
 console.log('settings module contract checks passed');

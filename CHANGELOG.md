@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.22] - 2026-12-14
+
+### Fixed
+
+- A wrong Lampa card being remembered for a month after one lost request to TMDB
+- The YA rating and button on a film leading to its namesake when the Kinopoisk link is wrong
+- The search for a Lampa card not stopping on Back
+- The word "confirmed" shown as the value of Automatic skip by marks
+- Outdated texts: CVH in the LG system player, and TMDB, Wikidata and GitHub Pages missing from the usage policy
+
 ## [0.64.21] - 2026-12-14
 
 ### Changed

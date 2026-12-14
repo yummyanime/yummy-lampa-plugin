@@ -35,14 +35,14 @@ This is the technical documentation. For installation and everyday use, see the 
 - live updates of the open title page: a list, favourite or rating changed on the website or another device shows at once over the same connection;
 - Kodik frames as episode previews when nothing else has one: read directly on Android, elsewhere through the resolver server (1.4.0) or your own CORS proxy;
 - viewing comments, with spoilers hidden until a comment is selected and replies shown as a tree;
-- dubbing and source selection, then playback in the internal Lampa player or an external Android player;
+- dubbing and source selection, then playback in the internal Lampa player, an external Android player or the LG system player;
 - per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;
-- preferred-player setting on Android: ask every time, internal Lampa player, or external Android player (system app chooser); locked to internal Lampa outside Android;
+- preferred-player setting: ask every time, internal Lampa player, or an external one (the app chooser on Android, the system player on LG webOS); locked to internal Lampa on other platforms;
 - blocking Alloha in media players when no direct stream is available, with a clear Lampac warning;
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
 - self-hosted resolver service in `server/` that serves Alloha as a plain HLS stream;
 - opening and ending skipping in the internal player: YummyAnime's own marks on the video first, then the marks of another dubbing with the same runtime, then AniSkip;
-- a trust setting for automatic skipping (all marks; confirmed ones - YummyAnime's own, or marks two sources agree on or at least three people voted for; or only YummyAnime's own; the others are then offered as a button), the opening and ending drawn as bands on the player timeline, and a diagnostics screen showing what each source answered;
+- a trust setting for automatic skipping (all marks, or only YummyAnime's own; the others are then offered as a button), the opening and ending drawn as bands on the player timeline, and a diagnostics screen showing what each source answered;
 - separate delays for skipping openings and endings, counting down on the skip button; Back cancels the skip;
 - recaps of the previous episode skipped along with openings and endings when AniSkip knows them (a setting; always on in marathon mode);
 - skip statistics on the diagnostics screen: openings, endings and recaps skipped and the time saved, with a reset;
@@ -166,16 +166,16 @@ The extension treats two different things separately:
 | Concept | Meaning | Examples |
 | --- | --- | --- |
 | **Source** | Video service / aggregator that provides the stream or embed | Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst, AnimeOn |
-| **Player** | Where the direct stream is actually played | Internal Lampa player, external Android player |
+| **Player** | Where the direct stream is actually played | Internal Lampa player, external Android player, LG system player |
 
 In settings:
 
 1. **Show sources** — toggles for Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn. VK is enabled by default and supported wrapper pages are resolved into direct MP4/HLS streams. CVH is resolved into direct MP4 qualities and defaults to enabled on Android, Android TV and LG WebOS; other platforms keep it opt-in because its API has no CORS access. Alloha remains disabled by default. AniLiberty is enabled by default and appears only for titles that have its release. Disabled sources are omitted from the dubbing list when you press Watch.
-2. **Preferred player** — ask every time, internal Lampa player, or external Android player.
+2. **Preferred player** — ask every time, internal Lampa player, or an external one: an Android app or the LG system player.
 
-On Android, the preferred-player setting is fully editable. On every other platform the setting is inactive, locked to the internal Lampa player, and external playback is never offered.
+The preferred-player setting can be changed on Android and LG webOS. On every other platform it is locked to the internal Lampa player, and external playback is never offered. In the LG system player auto-next, opening skipping and progress recording do not work, and VK always opens in the internal player.
 
-The external option opens Android’s installed-app chooser. Lampa does not expose a list of installed packages to the extension, so individual apps such as MX Player or VLC cannot be enumerated in settings.
+On Android the external option opens the system’s installed-app chooser. Lampa does not expose a list of installed packages to the extension, so individual apps such as MX Player or VLC cannot be enumerated in settings.
 
 When watching, the voice menu is titled **Choose dubbing and source**. Each row shows the dubbing team and the source name.
 
@@ -193,7 +193,7 @@ The extension handles Alloha in this order:
 
 1. **Resolver server** (`Settings → YummyAnime → YummyAnime resolver server`) — the service in [`server/`](../server/README.md) keeps the required player session and proxies the selected episode and dubbing as a direct HLS stream.
 2. **Lampac server** (`Settings → YummyAnime → Lampac server`) — looks the title up again by its external IDs and returns a direct stream when a match exists. Anime matching is not guaranteed.
-3. **Source web player** — the `Alloha: source web player` switch, disabled by default. It opens the original Alloha web player inside Lampa without a companion app. This mode does not provide Lampa's native timeline, reliable progress tracking, or external-player handoff.
+3. **Source web player** — the `Alloha: source web player` switch, disabled by default. It opens the original Alloha web player inside Lampa without a companion app. This mode has no Lampa timeline or external-player handoff, and progress is tracked only on LG webOS and Samsung Tizen (see below).
 
 On LG webOS and Samsung Tizen the embedded Kodik and Alloha players are driven with the remote (`src/playback/embedded-remote.js`): OK pauses, Left and Right seek, Back leaves. They report their position back, so progress is saved and auto-next works there too. Other platforms keep the source page's own controls.
 

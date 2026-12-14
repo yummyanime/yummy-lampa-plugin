@@ -20,7 +20,8 @@ const all = [
     anime(81, 'Близнец А', 2020, 'tv', 801),
     anime(82, 'Близнец Б', 2020, 'tv', 802),
     anime(90, 'Старый фильм', 1990, 'movie', 900),
-    anime(91, 'Верный фильм', 2016, 'movie', 910)
+    anime(91, 'Верный фильм', 2016, 'movie', 910),
+    anime(92, 'Чужой фильм', 1990, 'movie', 920, 77)
 ];
 const wikidata = {
     'P4983 "1429"': [{mal: 16498}],
@@ -29,7 +30,8 @@ const wikidata = {
     'P4947 "500"': [{mal: 999}],
     'P4983 "800"': [{mal: 801}, {mal: 802}],
     'P345 "tt6574146"': [{mal: 32086}],
-    'P4947 "600"': [{mal: 900}]
+    'P4947 "600"': [{mal: 900}],
+    'P4947 "700"': [{mal: 999, kp: 77}]
 };
 const items = {'wd:Q94936 ': [{mal: 16498}]};
 // What TMDB itself says about a card.
@@ -107,6 +109,9 @@ function load(offline) {
     assert.strictEqual(await run.find({id: 600, title: 'Other Name', release_date: '2016-01-01'}), '');
     assert.strictEqual(await run.find({id: 600, title: 'Верный фильм', release_date: '2016-01-01'}), '91');
     assert.strictEqual(await run.find({id: 600, title: 'Старый фильм'}), '90', 'a shared title is enough');
+
+    // A wrong Kinopoisk link does not let a namesake with another MyAnimeList id in.
+    assert.strictEqual(await run.find({id: 700, title: 'Тёзка', release_date: '2016-01-01'}), '');
 
     // Wikidata does not list the number, TMDB names the item or the IMDb id.
     assert.strictEqual(await run.find({id: 94936, name: 'Other Name', first_air_date: '2013-04-07'}), '45');

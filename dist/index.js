@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.21',
-        build: {hash: '5487da6360', date: '2026-12-14', type: 'test'},
+        version: '0.64.22',
+        build: {hash: '777c337592', date: '2026-12-14', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -554,7 +554,7 @@ function pluginYummyAnime() {
     messages.ru.watch_in_yummytv_description = 'Открыть тайтл в установленном приложении YummyTV';
     messages.ru.choose_playback = 'Выберите плеер';
     messages.ru.playback_target_webos = 'Плеер webOS';
-    messages.ru.player_preference_webos_description = 'Где воспроизводить прямые видеопотоки: спрашивать каждый раз, внутренний плеер Lampa или системный плеер телевизора LG. В плеере webOS не работают автопереход, пропуск опенинга и запись прогресса; CVH и VK всегда открываются во внутреннем плеере';
+    messages.ru.player_preference_webos_description = 'Где воспроизводить прямые видеопотоки: спрашивать каждый раз, внутренний плеер Lampa или системный плеер телевизора LG. В плеере webOS не работают автопереход, пропуск опенинга и запись прогресса; VK всегда открывается во внутреннем плеере';
     messages.ru.watch_webos_player = 'Плеер webOS';
     messages.ru.watch_webos_player_description = 'Системный плеер телевизора LG. Без автоперехода, пропуска опенинга и записи прогресса';
     messages.ru.webos_player_internal_only = 'VK не открывается в плеере webOS — запускаю во внутреннем плеере';
@@ -633,7 +633,7 @@ function pluginYummyAnime() {
     messages.ru.sibnet_source_description = 'Открывать официальный веб-плеер Sibnet внутри Lampa. Он необходим, потому что прямой MP4 Sibnet проверяет адрес страницы плеера';
     messages.ru.cvh_stream_unavailable = 'Не удалось получить прямой поток CVH. Выберите другую озвучку или источник';
 messages.ru.cvh_region_blocked = 'Видео CVH недоступно в вашем регионе. Выберите другой источник';
-    messages.ru.cvh_source_description = 'Прямой MP4-поток. На Android и Android TV доступен внутренний плеер Lampa в режиме совместимости, а также внешний плеер; на LG WebOS доступен внутренний плеер';
+    messages.ru.cvh_source_description = 'Прямой MP4-поток. На Android и Android TV доступен внутренний плеер Lampa в режиме совместимости, а также внешний плеер; на LG webOS — внутренний плеер и системный плеер телевизора';
     messages.ru.cvh_source_warning = 'Для CVH на Android и Android TV расширение использует совместимый режим внутреннего плеера. Если конкретный поток не поддерживается устройством, выберите внешний плеер.';
     messages.ru.detail_load_error = 'Не удалось загрузить данные YummyAnime';
     messages.ru.internal_player_headers_warning = 'Этот источник требует внешний плеер. Во внутреннем воспроизведение не гарантируется';
@@ -724,7 +724,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.ru.usage_policy_data_account = 'Для входа используются логин и пароль YummyAnime. Пароль не сохраняется: на устройстве хранится только токен доступа, который выдаёт YummyAnime.';
     messages.ru.usage_policy_data_progress = 'История просмотра, позиция в серии, оценки и списки хранятся на этом устройстве, а после входа — в вашем аккаунте YummyAnime. Прогресс серий из сторонних источников (AniLiberty, AnimeVost, сайты студий) остаётся только на устройстве.';
     messages.ru.usage_policy_services_title = 'Сторонние сервисы';
-    messages.ru.usage_policy_services = 'Расширение обращается к API YummyAnime, к плеерам озвучек, к сервисам меток опенингов и сведений о сериях (AniSkip, Jikan, AniList, Shikimori), к источникам AniLiberty и AnimeVost и к странице статуса YummyStatus. Им передаётся только то, что нужно для поиска: название, год или идентификатор тайтла и номер серии. Данные аккаунта им не передаются. Сайты студий открывает ваш собственный сервер, если вы его настроили.';
+    messages.ru.usage_policy_services = 'Расширение обращается к API YummyAnime, к плеерам озвучек, к сервисам меток опенингов и сведений о сериях (AniSkip, Jikan, AniList, Shikimori), к источникам AniLiberty и AnimeVost, а для поиска карточек Lampa — к TMDB и Wikidata. Статус YummyStatus и таблица карточек загружаются с GitHub Pages. Им передаётся только то, что нужно для поиска: название, год или идентификатор тайтла и номер серии. Данные аккаунта им не передаются. Сайты студий открывает ваш собственный сервер, если вы его настроили.';
     messages.ru.usage_policy_age_title = 'Возрастные ограничения';
     messages.ru.usage_policy_age = 'Каталог YummyAnime содержит тайтлы с возрастной маркировкой. Материалы 18+ открываются по настройкам вашего аккаунта на сайте. Родители могут ограничить доступ средствами аккаунта и устройства.';
     messages.ru.usage_policy_delete_title = 'Удаление данных';
@@ -743,7 +743,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.en.watch_in_yummytv_description = 'Open the title in the installed YummyTV app';
     messages.en.choose_playback = 'Choose a player';
     messages.en.playback_target_webos = 'webOS player';
-    messages.en.player_preference_webos_description = 'Where to play direct video streams: ask every time, internal Lampa player, or the LG TV system player. Auto-next, intro skipping and progress recording do not work in the webOS player; CVH and VK always open in the internal player';
+    messages.en.player_preference_webos_description = 'Where to play direct video streams: ask every time, internal Lampa player, or the LG TV system player. Auto-next, intro skipping and progress recording do not work in the webOS player; VK always opens in the internal player';
     messages.en.watch_webos_player = 'webOS player';
     messages.en.watch_webos_player_description = 'The LG TV system player. No auto-next, intro skipping or progress recording';
     messages.en.webos_player_internal_only = 'VK cannot open in the webOS player — starting the internal player';
@@ -822,7 +822,7 @@ messages.ru.cvh_region_blocked = 'Видео CVH недоступно в ваш�
     messages.en.sibnet_source_description = 'Open the official Sibnet web player inside Lampa. It is required because the direct Sibnet MP4 checks the player page address';
     messages.en.cvh_stream_unavailable = 'Could not obtain a direct CVH stream. Choose another dubbing or source';
 messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choose another source';
-    messages.en.cvh_source_description = 'Direct MP4 stream. Android and Android TV can use Lampa\'s internal player in compatibility mode or an external player; LG WebOS supports the internal player';
+    messages.en.cvh_source_description = 'Direct MP4 stream. Android and Android TV can use Lampa\'s internal player in compatibility mode or an external player; LG webOS can use the internal player or the TV system player';
     messages.en.cvh_source_warning = 'For CVH on Android and Android TV, the extension uses a compatible internal-player mode. If the device cannot decode a particular stream, choose an external player.';
     messages.en.detail_load_error = 'Failed to load YummyAnime details';
     messages.en.internal_player_headers_warning = 'This source needs an external player. Playback in the internal one is not guaranteed';
@@ -913,7 +913,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.en.usage_policy_data_account = 'You sign in with your YummyAnime login and password. The password is not saved: the device keeps only the access token YummyAnime issues.';
     messages.en.usage_policy_data_progress = 'Watch history, the position in an episode, ratings and lists are kept on this device and, once you sign in, in your YummyAnime account. Progress of episodes from outside sources (AniLiberty, AnimeVost, studio sites) stays on the device only.';
     messages.en.usage_policy_services_title = 'Third-party services';
-    messages.en.usage_policy_services = 'The extension talks to the YummyAnime API, to the dubbing players, to services for opening marks and episode details (AniSkip, Jikan, AniList, Shikimori), to the AniLiberty and AnimeVost sources and to the YummyStatus status page. They receive only what a lookup needs: a title name, year or id and an episode number. No account data is sent to them. Studio sites are opened by your own server, if you set one up.';
+    messages.en.usage_policy_services = 'The extension talks to the YummyAnime API, to the dubbing players, to services for opening marks and episode details (AniSkip, Jikan, AniList, Shikimori), to the AniLiberty and AnimeVost sources and, to find Lampa cards, to TMDB and Wikidata. The YummyStatus data and the card table are loaded from GitHub Pages. They receive only what a lookup needs: a title name, year or id and an episode number. No account data is sent to them. Studio sites are opened by your own server, if you set one up.';
     messages.en.usage_policy_age_title = 'Age restrictions';
     messages.en.usage_policy_age = 'The YummyAnime catalogue carries age ratings. 18+ material opens according to your account settings on the website. Parents can restrict access with account and device settings.';
     messages.en.usage_policy_delete_title = 'Deleting data';
@@ -1115,7 +1115,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.no_enabled_sources = 'Усі джерела приховано в налаштуваннях. Увімкніть хоча б одне в «Показувати джерела»';
     messages.uk.choose_playback = 'Виберіть плеєр';
     messages.uk.playback_target_webos = 'Плеєр webOS';
-    messages.uk.player_preference_webos_description = 'Де відтворювати прямі відеопотоки: запитувати щоразу, внутрішній плеєр Lampa або системний плеєр телевізора LG. У плеєрі webOS не працюють автоперехід, пропуск опенінгу та запис прогресу; CVH і VK завжди відкриваються у внутрішньому плеєрі';
+    messages.uk.player_preference_webos_description = 'Де відтворювати прямі відеопотоки: запитувати щоразу, внутрішній плеєр Lampa або системний плеєр телевізора LG. У плеєрі webOS не працюють автоперехід, пропуск опенінгу та запис прогресу; VK завжди відкривається у внутрішньому плеєрі';
     messages.uk.watch_webos_player = 'Плеєр webOS';
     messages.uk.watch_webos_player_description = 'Системний плеєр телевізора LG. Без автопереходу, пропуску опенінгу та запису прогресу';
     messages.uk.webos_player_internal_only = 'VK не відкривається у плеєрі webOS — запускаю у внутрішньому плеєрі';
@@ -1338,7 +1338,7 @@ messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choos
     messages.uk.sibnet_source_description = 'Відкривати офіційний вебплеєр Sibnet усередині Lampa. Він потрібен, оскільки прямий MP4 Sibnet перевіряє адресу сторінки плеєра';
     messages.uk.cvh_stream_unavailable = 'Не вдалося отримати прямий потік CVH. Виберіть інше озвучення або джерело';
 messages.uk.cvh_region_blocked = 'Відео CVH недоступне у вашому регіоні. Виберіть інше джерело';
-    messages.uk.cvh_source_description = 'Прямий MP4-потік. На Android та Android TV доступний внутрішній плеєр Lampa в режимі сумісності, а також зовнішній плеєр; на LG WebOS доступний внутрішній плеєр';
+    messages.uk.cvh_source_description = 'Прямий MP4-потік. На Android та Android TV доступний внутрішній плеєр Lampa в режимі сумісності, а також зовнішній плеєр; на LG webOS — внутрішній плеєр і системний плеєр телевізора';
     messages.uk.cvh_source_warning = 'Для CVH на Android та Android TV розширення використовує сумісний режим внутрішнього плеєра. Якщо пристрій не підтримує конкретний потік, виберіть зовнішній плеєр.';
     messages.uk.detail_load_error = 'Не вдалося завантажити дані YummyAnime';
     messages.uk.internal_player_headers_warning = 'Це джерело потребує зовнішній плеєр. У внутрішньому відтворення не гарантується';
@@ -1429,7 +1429,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     messages.uk.usage_policy_data_account = 'Для входу використовуються логін і пароль YummyAnime. Пароль не зберігається: на пристрої зберігається лише токен доступу, який видає YummyAnime.';
     messages.uk.usage_policy_data_progress = 'Історія перегляду, позиція в серії, оцінки та списки зберігаються на цьому пристрої, а після входу — у вашому обліковому записі YummyAnime. Прогрес серій зі сторонніх джерел (AniLiberty, AnimeVost, сайти студій) лишається лише на пристрої.';
     messages.uk.usage_policy_services_title = 'Сторонні сервіси';
-    messages.uk.usage_policy_services = 'Розширення звертається до API YummyAnime, до плеєрів озвучень, до сервісів позначок опенінгів і відомостей про серії (AniSkip, Jikan, AniList, Shikimori), до джерел AniLiberty та AnimeVost і до сторінки статусу YummyStatus. Їм передається лише те, що потрібно для пошуку: назва, рік або ідентифікатор тайтлу та номер серії. Дані облікового запису їм не передаються. Сайти студій відкриває ваш власний сервер, якщо ви його налаштували.';
+    messages.uk.usage_policy_services = 'Розширення звертається до API YummyAnime, до плеєрів озвучень, до сервісів позначок опенінгів і відомостей про серії (AniSkip, Jikan, AniList, Shikimori), до джерел AniLiberty та AnimeVost, а для пошуку карток Lampa — до TMDB і Wikidata. Статус YummyStatus і таблиця карток завантажуються з GitHub Pages. Їм передається лише те, що потрібно для пошуку: назва, рік або ідентифікатор тайтлу та номер серії. Дані облікового запису їм не передаються. Сайти студій відкриває ваш власний сервер, якщо ви його налаштували.';
     messages.uk.usage_policy_age_title = 'Вікові обмеження';
     messages.uk.usage_policy_age = 'Каталог YummyAnime містить тайтли з віковим маркуванням. Матеріали 18+ відкриваються відповідно до налаштувань вашого облікового запису на сайті. Батьки можуть обмежити доступ засобами облікового запису та пристрою.';
     messages.uk.usage_policy_delete_title = 'Видалення даних';
@@ -3032,8 +3032,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     // older versions left behind.
     function cleanStoredCache() {
         LampaYaniStorage.drop(OLD_MUTATION_QUEUE_KEY);
-        // Found by titles only; since 0.64.20 the card is looked up by id first.
+        // Lampa cards found by titles only (v3) or after a lost request (v4).
         LampaYaniStorage.drop('yani_standard_native_matches_v3');
+        LampaYaniStorage.drop('yani_standard_native_matches_v4');
         return LampaYaniStorage.sweep(CACHE_PREFIX, readCacheIndex().map(function (item) { return item.key; }).concat(CACHE_INDEX_KEY));
     }
 
@@ -9464,9 +9465,16 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             });
         }
 
+        // 'confirmed' was a choice up to 0.64.19 and has no name in the list now.
+        function migrateSkipTrust() {
+            if (!Lampa.Storage || !Lampa.Storage.get) return;
+            if (Lampa.Storage.get('yani_skip_trust', 'all') === 'confirmed') Lampa.Storage.set('yani_skip_trust', 'own');
+        }
+
         function addSettings() {
             if (!Lampa.SettingsApi || !Lampa.SettingsApi.addComponent) return;
             migrateLegacyPlayerPreference();
+            migrateSkipTrust();
 
             Lampa.SettingsApi.addComponent({
                 component: 'yani',
@@ -18984,14 +18992,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             if (standardCardOpening) return;
             standardCardOpening = true;
             var settled = false;
-            if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
+            // Back on the remote gives up and stays on the page.
+            if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start(release);
 
-            function finish(match) {
-                if (settled) return;
+            function release() {
+                if (settled) return false;
                 settled = true;
                 standardCardOpening = false;
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
+                return true;
+            }
 
+            function finish(match) {
+                if (!release()) return;
                 if (!match || !match.card || !isValidNativeId(match.card.id) || !match.method) {
                     openYummyDetail(card, true);
                     return;
@@ -19086,7 +19099,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             Lampa.Activity.push = guardedPush;
         }
 
-            var standardNativeCacheStorageKey = 'yani_standard_native_matches_v4';
+        var standardNativeCacheStorageKey = 'yani_standard_native_matches_v5';
         var standardNativeCacheLimit = 60;
         var standardNativePositiveTtl = 30 * 24 * 60 * 60 * 1000;
         var standardNativeCache = null;
@@ -19226,10 +19239,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
             var idMap = null;
             var idsAnswered = false;
+            var lookup = {failed: false};
             standardNativePending[cacheKey] = standardIdMap(card).then(function (answer) {
                 idsAnswered = answer.answered;
                 idMap = answer.map;
-                return findStandardCardById(tmdb, card, idMap);
+                return findStandardCardById(tmdb, card, idMap, lookup);
             }).then(function (match) {
                 return match || resolveTitles(titles);
             }).then(function (match) {
@@ -19252,7 +19266,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     return null;
                 });
             }).then(function (match) {
-                return match || findParentSeries(tmdb, card, idMap);
+                return match || findParentSeries(tmdb, card, idMap, lookup);
             }).then(function (match) {
                 return match || doubtfulStandardCards(searched, card);
             }).then(function (match) {
@@ -19267,9 +19281,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     console.warn('[YummyAnime] Native TMDB resolver found no matching card', {yaniId: getYummyId(card), titles: titles});
                 }
                 if (match && match.choices) return match;
-                // Found by titles while the ids were out of reach: good enough to
-                // open now, not to keep for a month.
-                if (!idsAnswered) return compactStandardNativeMatch(match);
+                // Found while Wikidata or the card named by an id was out of
+                // reach: good enough to open now, not to keep for a month.
+                if (!idsAnswered || lookup.failed) return compactStandardNativeMatch(match);
                 return rememberStandardNativeMatch(cacheKey, match);
             }).then(function (match) {
                 delete standardNativePending[cacheKey];
@@ -19324,12 +19338,26 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return Number(String(card && (card.release_date || card.first_air_date) || '').slice(0, 4)) || 0;
         }
 
+        // An empty object when TMDB has no such record. Null when it did not
+        // answer, and then `lookup.failed` is set.
+        function askTmdb(tmdb, path, lookup) {
+            return within(new Promise(function (resolve, reject) {
+                try {
+                    tmdb.get(path, {}, resolve, function (error) {
+                        if (error && Number(error.status) === 404) resolve({});
+                        else reject(error);
+                    });
+                } catch (error) { reject(error); }
+            }), 4000).then(function (answer) {
+                if (!answer) lookup.failed = true;
+                return answer;
+            });
+        }
+
         // Anyone may edit Wikidata, so its number is checked: a series has to be
         // anime (a later season has another year), a film also of the same year.
-        function cardByTmdbId(tmdb, card, method, id, trusted) {
-            return within(new Promise(function (resolve, reject) {
-                try { tmdb.get(method + '/' + id, {}, resolve, reject); } catch (error) { reject(error); }
-            }), 4000).then(function (found) {
+        function cardByTmdbId(tmdb, card, method, id, lookup, trusted) {
+            return askTmdb(tmdb, method + '/' + id, lookup).then(function (found) {
                 if (!found || String(found.id) !== String(id)) return null;
                 if (trusted || knownTitle(card, found)) return nativeMatch(found, method);
                 if (!LampaYaniUiUtils.isAnimeTmdbCard(found)) return null;
@@ -19341,21 +19369,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         // An IMDb id may lead to several cards (the BLAME! series also brings
         // its film), so the year or the title has to agree.
-        function cardByImdbId(tmdb, card, imdb) {
-            return cardByExternalId(tmdb, card, 'imdb_id', imdb);
+        function cardByImdbId(tmdb, card, imdb, lookup) {
+            return cardByExternalId(tmdb, card, 'imdb_id', imdb, lookup);
         }
 
         // TMDB knows Wikidata items too. An item is one title, so a series found
         // by it needs no year: the title may be a later season.
-        function cardByWikidataItem(tmdb, card, item) {
-            return cardByExternalId(tmdb, card, 'wikidata_id', item, isSeriesTitle(card));
+        function cardByWikidataItem(tmdb, card, item, lookup) {
+            return cardByExternalId(tmdb, card, 'wikidata_id', item, lookup, isSeriesTitle(card));
         }
 
-        function cardByExternalId(tmdb, card, source, id, trustSeries) {
+        function cardByExternalId(tmdb, card, source, id, lookup, trustSeries) {
             if (!id) return Promise.resolve(null);
-            return within(new Promise(function (resolve, reject) {
-                try { tmdb.get('find/' + id + '?external_source=' + source, {}, resolve, reject); } catch (error) { reject(error); }
-            }), 4000).then(function (answer) {
+            return askTmdb(tmdb, 'find/' + id + '?external_source=' + source, lookup).then(function (answer) {
                 var year = Number(String(card.release_date || '').slice(0, 4));
                 var match = null;
                 [['movie', answer && answer.movie_results], ['tv', answer && answer.tv_results]].forEach(function (group) {
@@ -19373,7 +19399,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     var seasonYear = Number(String(item && item.air_date || '').slice(0, 4));
                     return item && isValidNativeId(item.show_id) && (!year || !seasonYear || Math.abs(year - seasonYear) <= 1);
                 })[0];
-                return season ? cardByTmdbId(tmdb, card, 'tv', season.show_id) : null;
+                return season ? cardByTmdbId(tmdb, card, 'tv', season.show_id, lookup) : null;
             });
         }
 
@@ -19392,26 +19418,26 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         // A series id found for a film, OVA or special names the series it
         // belongs to, so that one waits for findParentSeries.
-        function findStandardCardById(tmdb, card, map) {
+        function findStandardCardById(tmdb, card, map, lookup) {
             if (!map || !tmdb.get) return Promise.resolve(null);
             // A card set by hand is final, whatever its kind.
             var series = map.manual ? map.tv.length > 0 : isSeriesTitle(card);
             function byNumber(method) {
-                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, map.manual); });
+                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, lookup, map.manual); });
             }
             return byNumber(series ? 'tv' : 'movie').then(function (match) {
-                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id); });
+                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id, lookup); });
             }).then(function (match) {
                 return match || (series ? byNumber('movie') : null);
             }).then(function (match) {
-                return match || firstCard(map.item, function (id) { return cardByWikidataItem(tmdb, card, id); });
+                return match || firstCard(map.item, function (id) { return cardByWikidataItem(tmdb, card, id, lookup); });
             });
         }
 
         // Nothing of its own: an extra opens the series it belongs to.
-        function findParentSeries(tmdb, card, map) {
+        function findParentSeries(tmdb, card, map, lookup) {
             if (!map || !tmdb.get || isSeriesTitle(card)) return Promise.resolve(null);
-            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id); });
+            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id, lookup); });
         }
 
         function searchTmdbTitle(tmdb, title) {
@@ -19823,8 +19849,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         return ids.indexOf(String(cardId(card))) >= 0;
                     });
                     var trusted = kind === 'movie' ? trustedFilms(movie, named) : named;
-                    // The link itself is wrong, so it must not rule out others.
-                    if (named.length && !trusted.length) lookup.malIds = null;
+                    // The link itself is wrong, so it must not rule out others. A
+                    // wrong Kinopoisk one says nothing about the MyAnimeList ids.
+                    if (filter === 'mal_ids' && named.length && !trusted.length) lookup.malIds = null;
                     var cards = pickByYear(movie, trusted);
                     // Recaps and OVAs share the Kinopoisk id of their series.
                     var sameKind = cards.filter(function (card) { return yummyKind(card) === kind; });
