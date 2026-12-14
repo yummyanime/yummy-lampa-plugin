@@ -1,0 +1,48 @@
+name: Update the id table
+
+# Collects which TMDB card belongs to which YummyAnime title. The result goes to
+# the cache, and the hourly Pages deploy publishes it; nothing is committed.
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: id-map
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # The previous table guards against a source that answers only in part.
+      - name: Take the previous table
+        uses: actions/cache/restore@v6
+        with:
+          path: id-map/id-map.json
+          key: id-map-latest
+          restore-keys: id-map-
+
+      - name: Collect ids
+        env:
+          ID_MAP_USER_AGENT: ${{ github.event.repository.name }}/1.0 (${{ github.server_url }}/${{ github.repository }})
+        run: node scripts/update-id-map.js
+
+      - name: Save the table
+        uses: actions/cache/save@v6
+        with:
+          path: id-map/id-map.json
+          key: id-map-${{ github.run_id }}-${{ github.run_attempt }}

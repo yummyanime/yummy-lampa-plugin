@@ -15,12 +15,14 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.20',
-        build: {hash: 'f2517b021c', date: '2026-12-14', type: 'test'},
+        version: '0.64.21',
+        build: {hash: '5487da6360', date: '2026-12-14', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
+        // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
+        idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
         // as the plugin itself. See embed/alloha.html for why it is needed.
         allohaEmbedUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/embed/alloha.html',
@@ -6435,6 +6437,29 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return /[a-zа-яぁ-ゖゝ-ゟァ-ヺー-ヿ㐀-䶿一-鿿가-힯]/.test(normalized) ? normalized : '';
     }
 
+    // "BLAME (ブラム!)" is two names in one: a Latin or Cyrillic one and its
+    // Japanese spelling. Other brackets hold notes ("(TV)", "(2011)", "[ТВ-2]")
+    // or a part of the name ("You Can (Not) Advance") and stay as they are.
+    function bracketNames(title) {
+        var match = String(title || '').match(/^([^()（）\[\]]+)[(（\[]([^()（）\[\]]+)[)）\]]\s*$/);
+        if (!match) return [];
+        var name = match[1].trim();
+        var japanese = match[2].trim();
+        if (!/[a-zа-яё]/i.test(name) || /[\u3040-\u30ff\u3400-\u9fff]/.test(name)) return [];
+        if (!/[ぁ-ゖァ-ヺ]{2}/.test(japanese) || /シーズン|シリーズ|テレビ/.test(japanese)) return [];
+        return [name, japanese];
+    }
+
+    function withBracketNames(titles) {
+        var result = [];
+        (titles || []).forEach(function (title) {
+            [title].concat(bracketNames(title)).forEach(function (value) {
+                if (value && result.indexOf(value) < 0) result.push(value);
+            });
+        });
+        return result;
+    }
+
     function isAndroidPlatform() {
         // Lampa stores the detected runtime in Platform. Android APK / Android TV
         // builds report 'android'; Tizen, WebOS, Orsay, browsers do not.
@@ -6624,7 +6649,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     function standardSearchTitles(card) {
         var result = [], values = titleValues(card || {});
         if (card && Array.isArray(card.yani_titles)) values = values.concat(card.yani_titles);
-        values.forEach(function (title) {
+        withBracketNames(values).forEach(function (title) {
             if (result.indexOf(title) < 0) result.push(title);
             var withoutYear = String(title).replace(/\s*[\(\[]?\s*\d{4}\s*[\)\]]?\s*$/i, '').trim();
             if (withoutYear && result.indexOf(withoutYear) < 0) result.push(withoutYear);
@@ -6641,13 +6666,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     }
 
     function scoreTitleMatch(expectedTitles, expectedYear, candidate) {
-        var expected = (expectedTitles || []).map(normalizeMatchTitle).filter(Boolean);
-        var titles = [
+        expectedTitles = withBracketNames(expectedTitles);
+        var expected = expectedTitles.map(normalizeMatchTitle).filter(Boolean);
+        var titles = withBracketNames([
             candidate && candidate.title,
             candidate && candidate.name,
             candidate && candidate.original_title,
             candidate && candidate.original_name
-        ].map(normalizeMatchTitle).filter(Boolean);
+        ]).map(normalizeMatchTitle).filter(Boolean);
         var expectedCores = titleMatchCores(expectedTitles);
         var candidateCores = titleMatchCores(titles);
         var exact = titles.some(function (title) { return expected.indexOf(title) >= 0; }) ||
@@ -7085,6 +7111,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         parseSeasonHint: parseSeasonHint,
         standardSearchTitles: standardSearchTitles,
         scoreTitleMatch: scoreTitleMatch,
+        withBracketNames: withBracketNames,
         titleTokenJaccard: titleTokenJaccard,
         titleEditSimilarity: titleEditSimilarity,
         isAnimeTmdbCard: isAnimeTmdbCard,
@@ -8214,6 +8241,14 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                     : item && (item.poster || item.image));
     }
 
+    // Shikimori gives a path on its own host, and a stub picture for a title
+    // without a poster; the next source may have a real one.
+    function usablePoster(poster, sourceUrl) {
+        poster = String(poster || '');
+        if (/\/missing_[a-z0-9]+\.\w+(?:\?|$)/i.test(poster)) return '';
+        return poster.charAt(0) === '/' && poster.charAt(1) !== '/' ? 'https://' + hostOf(sourceUrl) + poster : poster;
+    }
+
     function find(card) {
         var key = String(card && (card.yani_id || card.title) || '').toLowerCase();
         if (!key) return Promise.resolve('');
@@ -8226,7 +8261,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var shikimoriId = ids.shikimori_id || ids.shikimori;
         var urls = [];
         if (malId) urls.push({url: 'https://api.jikan.moe/v4/anime/' + encodeURIComponent(malId) + '/full'});
-        if (shikimoriId) urls.push({url: 'https://shikimori.one/api/animes/' + encodeURIComponent(shikimoriId) + '.json'});
+        if (shikimoriId) urls.push({url: 'https://shikimori.io/api/animes/' + encodeURIComponent(shikimoriId) + '.json'});
         titles(card).forEach(function (title) {
             urls.push({url: 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(title) + '&limit=1'});
             urls.push({url: 'https://graphql.anilist.co', query: title});
@@ -8237,7 +8272,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var source = urls[index];
             var aniList = source.url === 'https://graphql.anilist.co';
             return requestJson(source).then(function (payload) {
-                var poster = posterFromPayload(payload, aniList);
+                var poster = usablePoster(posterFromPayload(payload, aniList), source.url);
                 if (!poster) throw new Error('alternative poster is empty');
                 return poster;
             }).catch(function () { return load(index + 1); });
@@ -18653,6 +18688,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
     var URL = 'https://query.wikidata.org/sparql?format=json&query=';
     var TIMEOUT = 4000;
+    // Without an answer the titles are searched right away for a while, instead
+    // of every card waiting for the timeout. The service also bans clients that
+    // keep asking after a 429.
+    var PAUSE = 3 * 60 * 1000;
+    var THROTTLED_PAUSE = 10 * 60 * 1000;
+    var pausedUntil = 0;
 
     function digits(value) {
         var number = Number(value);
@@ -18663,7 +18704,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var sources = [];
         if (malId) sources.push('{ ?item wdt:P4086 "' + malId + '". BIND(1 AS ?rank) }');
         if (kpId) sources.push('{ ?item wdt:P2603 "' + kpId + '". BIND(2 AS ?rank) }');
-        return 'SELECT ?rank ?movie ?tv ?imdb WHERE { ' + sources.join(' UNION ') +
+        return 'SELECT ?rank ?item ?movie ?tv ?imdb WHERE { ' + sources.join(' UNION ') +
             ' OPTIONAL { ?item wdt:P4947 ?movie. }' +
             ' OPTIONAL { ?item wdt:P4983 ?tv. }' +
             ' OPTIONAL { ?item wdt:P345 ?imdb. }' +
@@ -18677,10 +18718,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         var found = {};
         var any = false;
         keys.forEach(function (key) {
-            var pattern = key === 'imdb' ? /^tt\d+$/ : /^[1-9]\d*$/;
+            var pattern = key === 'imdb' ? /^tt\d+$/ : key === 'item' ? /^Q[1-9]\d*$/ : /^[1-9]\d*$/;
             found[key] = [];
             rows.forEach(function (row) {
                 var value = row && row[key] && String(row[key].value || '');
+                // An item comes as its address.
+                if (value && key === 'item') value = value.split('/').pop();
                 if (value && pattern.test(value) && found[key].indexOf(value) < 0) found[key].push(value);
             });
             any = any || found[key].length > 0;
@@ -18688,22 +18731,35 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         return any ? found : null;
     }
 
+    function pausedError() {
+        var error = new Error('Wikidata is paused after a failure');
+        error.paused = true;
+        return error;
+    }
+
     function ask(query, keys) {
+        if (Date.now() < pausedUntil) return Promise.reject(pausedError());
         return new Promise(function (resolve, reject) {
             var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            function fail(error, pause) {
+                clearTimeout(timer);
+                pausedUntil = Math.max(pausedUntil, Date.now() + pause);
+                reject(error);
+            }
+            var throttled = false;
             var timer = setTimeout(function () {
+                fail(new Error('Wikidata timeout'), PAUSE);
                 if (controller) controller.abort();
-                reject(new Error('Wikidata timeout'));
             }, TIMEOUT);
             fetch(URL + encodeURIComponent(query), controller ? {signal: controller.signal} : {}).then(function (response) {
+                throttled = response.status === 429;
                 if (!response.ok) throw new Error('Wikidata ' + response.status);
                 return response.json();
             }).then(function (payload) { return parse(payload, keys); }).then(function (found) {
                 clearTimeout(timer);
                 resolve(found);
             }, function (error) {
-                clearTimeout(timer);
-                reject(error);
+                fail(error, throttled ? THROTTLED_PAUSE : PAUSE);
             });
         });
     }
@@ -18711,21 +18767,29 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     // Both lookups resolve null when Wikidata has nothing and reject when it
     // did not answer.
 
-    // {movie: [], tv: [], imdb: []}, the MyAnimeList item's ids first.
+    // {movie: [], tv: [], imdb: [], item: []}, the MyAnimeList item's ids first.
     function ids(remoteIds) {
         remoteIds = remoteIds || {};
         // Shikimori uses MyAnimeList's numbers.
         var malId = digits(remoteIds.myanimelist_id || remoteIds.mal_id || remoteIds.shikimori_id);
         var kpId = digits(remoteIds.kp_id);
         if (!malId && !kpId) return Promise.resolve(null);
-        return ask(queryFor(malId, kpId), ['movie', 'tv', 'imdb']);
+        return ask(queryFor(malId, kpId), ['movie', 'tv', 'imdb', 'item']);
     }
 
     // {mal: [], kp: []} of a Lampa card; `kind` is movie or tv.
     function animeIds(kind, tmdbId, imdbId) {
-        var sources = [];
         tmdbId = digits(tmdbId);
-        if (tmdbId) sources.push('{ ?item wdt:' + (kind === 'movie' ? 'P4947' : 'P4983') + ' "' + tmdbId + '". }');
+        return linkedAnime(tmdbId ? '{ ?item wdt:' + (kind === 'movie' ? 'P4947' : 'P4983') + ' "' + tmdbId + '". }' : '', imdbId);
+    }
+
+    // The same for the Wikidata item and the IMDb id TMDB itself names.
+    function animeIdsOfItem(item, imdbId) {
+        return linkedAnime(/^Q[1-9]\d*$/.test(String(item || '')) ? '{ VALUES ?item { wd:' + item + ' } }' : '', imdbId);
+    }
+
+    function linkedAnime(source, imdbId) {
+        var sources = source ? [source] : [];
         if (/^tt\d+$/.test(String(imdbId || ''))) sources.push('{ ?item wdt:P345 "' + imdbId + '". }');
         if (!sources.length) return Promise.resolve(null);
         return ask('SELECT ?mal ?kp WHERE { ' + sources.join(' UNION ') +
@@ -18735,7 +18799,165 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
     }
 
     window.LampaYani = window.LampaYani || {};
-    window.LampaYani.WikidataIds = window.LampaYaniWikidataIds = {ids: ids, animeIds: animeIds};
+    window.LampaYani.WikidataIds = window.LampaYaniWikidataIds = {ids: ids, animeIds: animeIds, animeIdsOfItem: animeIdsOfItem};
+}(window));
+
+(function (window) {
+    'use strict';
+
+    // The table of TMDB cards for YummyAnime titles, built daily by
+    // scripts/update-id-map.js and served from the plugin's Pages site. It
+    // answers at once and without Wikidata, and id-map/overrides.json corrects
+    // a wrong card without a plugin release.
+    //
+    // A value is "t1429 m372058 i0388629": t = TMDB series, m = TMDB film,
+    // i = IMDb (without "tt").
+
+    var KEY = 'yani_id_map';
+    var TTL = 24 * 60 * 60 * 1000;
+    var RETRY = 10 * 60 * 1000;
+    var TIMEOUT = 4000;
+    // A long-running series has dozens of films and specials under one number.
+    var TITLES_PER_CARD = 50;
+
+    var table = null;
+    var savedAt = 0;
+    var byCard = null;
+    var pending = null;
+    var retryAt = 0;
+
+    function usable(value) {
+        return Boolean(value && value.version === 1 && value.titles && typeof value.titles === 'object' && value.manual && typeof value.manual === 'object');
+    }
+
+    function use(value, time) {
+        table = value;
+        savedAt = time;
+        byCard = null;
+    }
+
+    function restore() {
+        if (table || !window.LampaYaniStorage) return;
+        var saved = LampaYaniStorage.readLarge(KEY, null);
+        if (saved && usable(saved.table)) use(saved.table, Number(saved.time) || 0);
+    }
+
+    function save() {
+        try { Lampa.Storage.set(KEY, JSON.stringify({time: savedAt, table: table}), true); } catch (error) {
+            console.warn('[YummyAnime] Could not save the id table', error);
+        }
+    }
+
+    function download() {
+        var url = window.LampaYaniConfig && LampaYaniConfig.idMapUrl;
+        if (pending) return pending;
+        if (!url || Date.now() < retryAt) return Promise.resolve();
+        pending = new Promise(function (resolve, reject) {
+            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timer = setTimeout(function () {
+                reject(new Error('timeout'));
+                if (controller) controller.abort();
+            }, TIMEOUT);
+            fetch(url, controller ? {signal: controller.signal} : {}).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            }).then(function (value) {
+                clearTimeout(timer);
+                if (!usable(value)) throw new Error('unexpected answer');
+                resolve(value);
+            }).catch(function (error) {
+                clearTimeout(timer);
+                reject(error);
+            });
+        }).then(function (value) {
+            pending = null;
+            use(value, Date.now());
+            save();
+        }, function (error) {
+            pending = null;
+            retryAt = Date.now() + RETRY;
+            console.warn('[YummyAnime] The id table did not load', error);
+        });
+        return pending;
+    }
+
+    // A saved copy answers even when it is old; the new one loads meanwhile.
+    function load() {
+        restore();
+        var fresh = table && (window.LampaYaniConfig && LampaYaniConfig.isFresh ? LampaYaniConfig.isFresh(savedAt, TTL) : true);
+        if (fresh) return Promise.resolve(table);
+        var request = download();
+        return table ? Promise.resolve(table) : request.then(function () { return table; });
+    }
+
+    function own(map, id) {
+        return Object.prototype.hasOwnProperty.call(map, id) ? String(map[id]) : null;
+    }
+
+    function parse(value) {
+        var found = {movie: [], tv: [], imdb: [], item: []};
+        value.split(' ').forEach(function (token) {
+            var match = /^([mti])(\d+)$/.exec(token);
+            if (!match) return;
+            if (match[1] === 'i') found.imdb.push('tt' + match[2]);
+            else found[match[1] === 'm' ? 'movie' : 'tv'].push(match[2]);
+        });
+        return found;
+    }
+
+    // Ids of a title in the shape of LampaYaniWikidataIds.ids, plus `manual`.
+    // Null when the table does not have it or did not load.
+    function ids(yummyId) {
+        return load().then(function (map) {
+            if (!map) return null;
+            var manual = own(map.manual, yummyId);
+            var value = manual === null ? own(map.titles, yummyId) : manual;
+            if (value === null) return null;
+            var found = parse(value);
+            found.manual = manual !== null;
+            return found;
+        });
+    }
+
+    function index(map) {
+        var cards = {};
+        function add(id, value) {
+            value.split(' ').forEach(function (card) {
+                if (!/^[mt]\d+$/.test(card)) return;
+                (cards[card] = cards[card] || []).push(Number(id));
+            });
+        }
+        Object.keys(map.manual).forEach(function (id) { add(id, String(map.manual[id])); });
+        Object.keys(map.titles).forEach(function (id) {
+            if (own(map.manual, id) === null) add(id, String(map.titles[id]));
+        });
+        return cards;
+    }
+
+    // YummyAnime ids of a TMDB card: every season and extra filed under it.
+    function yummyIds(kind, tmdbId) {
+        if (!(Number(tmdbId) > 0)) return Promise.resolve([]);
+        return load().then(function (map) {
+            if (!map) return [];
+            if (!byCard) byCard = index(map);
+            return (byCard[(kind === 'movie' ? 'm' : 't') + Number(tmdbId)] || []).slice(0, TITLES_PER_CARD);
+        });
+    }
+
+    // Whether a card remembered earlier contradicts a correction made by hand.
+    function corrected(yummyId, method, tmdbId) {
+        restore();
+        var manual = table ? own(table.manual, yummyId) : null;
+        if (manual === null) return false;
+        var card = (method === 'movie' ? 'm' : 't') + tmdbId;
+        // "Search by title" rejects the card the table would have given, not
+        // the one found by title or picked by the viewer since.
+        if (!manual) return (own(table.titles, yummyId) || '').split(' ').indexOf(card) >= 0;
+        return manual !== card;
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.IdMap = window.LampaYaniIdMap = {ids: ids, yummyIds: yummyIds, corrected: corrected, load: load};
 }(window));
 
 (function (window) {
@@ -18969,6 +19191,7 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             // alone, so the source goes first.
             var cacheKey = standardNativeLookupKey(card);
             var cached = cachedStandardNativeMatch(cacheKey);
+            if (cached.hit && cached.match && window.LampaYaniIdMap && LampaYaniIdMap.corrected(getYummyId(card), cached.match.method, cached.match.card.id)) cached.hit = false;
             if (cached.hit) {
                 console.info('[YummyAnime] Native TMDB cache hit', {yaniId: getYummyId(card), matched: !!cached.match});
                 return Promise.resolve(cached.match);
@@ -19004,8 +19227,8 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var idMap = null;
             var idsAnswered = false;
             standardNativePending[cacheKey] = standardIdMap(card).then(function (answer) {
-                idsAnswered = Boolean(answer);
-                idMap = answer && answer.map;
+                idsAnswered = answer.answered;
+                idMap = answer.map;
                 return findStandardCardById(tmdb, card, idMap);
             }).then(function (match) {
                 return match || resolveTitles(titles);
@@ -19071,14 +19294,20 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             });
         }
 
-        // {map}, or null when Wikidata did not answer.
+        // The plugin's own table first, then Wikidata itself: it may know a
+        // title added since the table was built. `answered` is false when
+        // Wikidata was needed and did not answer.
         function standardIdMap(card) {
-            if (!window.LampaYaniWikidataIds) return Promise.resolve({map: null});
-            return LampaYaniWikidataIds.ids(card.yani_remote_ids).then(function (map) {
-                return {map: map};
-            }, function (error) {
-                console.warn('[YummyAnime] Wikidata ids lookup failed', error);
-                return null;
+            var table = window.LampaYaniIdMap ? LampaYaniIdMap.ids(getYummyId(card)) : Promise.resolve(null);
+            return table.then(function (known) {
+                if (known && (known.manual || known.movie.length || known.tv.length || known.imdb.length)) return {map: known, answered: true};
+                if (!window.LampaYaniWikidataIds) return {map: known, answered: true};
+                return LampaYaniWikidataIds.ids(card.yani_remote_ids).then(function (map) {
+                    return {map: map || known, answered: true};
+                }, function (error) {
+                    if (!error || !error.paused) console.warn('[YummyAnime] Wikidata ids lookup failed', error);
+                    return {map: known, answered: false};
+                });
             });
         }
 
@@ -19097,12 +19326,12 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
 
         // Anyone may edit Wikidata, so its number is checked: a series has to be
         // anime (a later season has another year), a film also of the same year.
-        function cardByTmdbId(tmdb, card, method, id) {
+        function cardByTmdbId(tmdb, card, method, id, trusted) {
             return within(new Promise(function (resolve, reject) {
                 try { tmdb.get(method + '/' + id, {}, resolve, reject); } catch (error) { reject(error); }
             }), 4000).then(function (found) {
                 if (!found || String(found.id) !== String(id)) return null;
-                if (knownTitle(card, found)) return nativeMatch(found, method);
+                if (trusted || knownTitle(card, found)) return nativeMatch(found, method);
                 if (!LampaYaniUiUtils.isAnimeTmdbCard(found)) return null;
                 var year = releaseYear(card);
                 if (method === 'movie' && !(year && Math.abs(year - releaseYear(found)) <= 1)) return null;
@@ -19113,9 +19342,19 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // An IMDb id may lead to several cards (the BLAME! series also brings
         // its film), so the year or the title has to agree.
         function cardByImdbId(tmdb, card, imdb) {
-            if (!imdb) return Promise.resolve(null);
+            return cardByExternalId(tmdb, card, 'imdb_id', imdb);
+        }
+
+        // TMDB knows Wikidata items too. An item is one title, so a series found
+        // by it needs no year: the title may be a later season.
+        function cardByWikidataItem(tmdb, card, item) {
+            return cardByExternalId(tmdb, card, 'wikidata_id', item, isSeriesTitle(card));
+        }
+
+        function cardByExternalId(tmdb, card, source, id, trustSeries) {
+            if (!id) return Promise.resolve(null);
             return within(new Promise(function (resolve, reject) {
-                try { tmdb.get('find/' + imdb + '?external_source=imdb_id', {}, resolve, reject); } catch (error) { reject(error); }
+                try { tmdb.get('find/' + id + '?external_source=' + source, {}, resolve, reject); } catch (error) { reject(error); }
             }), 4000).then(function (answer) {
                 var year = Number(String(card.release_date || '').slice(0, 4));
                 var match = null;
@@ -19124,10 +19363,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                         if (match || !found || !isValidNativeId(found.id) || !LampaYaniUiUtils.isAnimeTmdbCard(found)) return;
                         var foundYear = Number(String(found.release_date || found.first_air_date || '').slice(0, 4));
                         var sameYear = year > 0 && foundYear > 0 && Math.abs(year - foundYear) <= 1;
-                        if (sameYear || (!year || !foundYear) && knownTitle(card, found)) match = nativeMatch(found, group[0]);
+                        if (sameYear || trustSeries && group[0] === 'tv' || (!year || !foundYear) && knownTitle(card, found)) match = nativeMatch(found, group[0]);
                     });
                 });
-                return match;
+                if (match || !trustSeries) return match;
+                // A later season has an item of its own and TMDB answers with
+                // the season, which names its series.
+                var season = (answer && Array.isArray(answer.tv_season_results) ? answer.tv_season_results : []).filter(function (item) {
+                    var seasonYear = Number(String(item && item.air_date || '').slice(0, 4));
+                    return item && isValidNativeId(item.show_id) && (!year || !seasonYear || Math.abs(year - seasonYear) <= 1);
+                })[0];
+                return season ? cardByTmdbId(tmdb, card, 'tv', season.show_id) : null;
             });
         }
 
@@ -19148,14 +19394,17 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
         // belongs to, so that one waits for findParentSeries.
         function findStandardCardById(tmdb, card, map) {
             if (!map || !tmdb.get) return Promise.resolve(null);
-            var series = isSeriesTitle(card);
+            // A card set by hand is final, whatever its kind.
+            var series = map.manual ? map.tv.length > 0 : isSeriesTitle(card);
             function byNumber(method) {
-                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id); });
+                return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, map.manual); });
             }
             return byNumber(series ? 'tv' : 'movie').then(function (match) {
                 return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id); });
             }).then(function (match) {
                 return match || (series ? byNumber('movie') : null);
+            }).then(function (match) {
+                return match || firstCard(map.item, function (id) { return cardByWikidataItem(tmdb, card, id); });
             });
         }
 
@@ -19276,9 +19525,11 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
                 return year && found && Math.abs(year - found) <= 1;
             });
             var anime = fitting.filter(function (entry) { return LampaYaniUiUtils.isAnimeTmdbCard(entry.card); });
-            // Prefer animation/Japanese titles. Exact non-anime matches remain a
-            // last resort for rare one-to-one localizations without genre metadata.
-            var matches = anime.length ? anime : fitting.filter(function (entry) { return entry.score >= 120; });
+            // Prefer animation/Japanese titles. Others remain a last resort for
+            // cards without genre metadata, and only with the same name and the
+            // very same year (130): the film BLAME! (2017) has a namesake, an
+            // American drama of 2018.
+            var matches = anime.length ? anime : fitting.filter(function (entry) { return entry.score >= 130; });
             if (!matches.length) return null;
             // A full match of the name beats a similar one.
             if (matches[0].score >= 120) matches = matches.filter(function (entry) { return entry.score >= 120; });
@@ -19318,8 +19569,9 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             var normalize = window.LampaYaniUiUtils && window.LampaYaniUiUtils.normalizeMatchTitle
                 ? window.LampaYaniUiUtils.normalizeMatchTitle
                 : function (value) { return String(value || '').toLowerCase().trim(); };
+            var split = window.LampaYaniUiUtils && window.LampaYaniUiUtils.withBracketNames;
             var result = [];
-            (values || []).forEach(function (value) {
+            (split ? split(values) : values || []).forEach(function (value) {
                 var normalized = normalize(value);
                 // Titles in scripts the normalizer drops (Japanese, Korean)
                 // come back empty, and an empty string is "contained" in every
@@ -19528,38 +19780,83 @@ messages.uk.cvh_region_blocked = 'Відео CVH недоступне у ваш�
             return exact.length ? exact : near(1);
         }
 
+        // TMDB may name the Wikidata item when the item does not name TMDB, and
+        // it has the IMDb id a series card lacks.
+        function animeIdsThroughTmdb(movie, kind) {
+            var tmdbId = nativeTmdbId(movie);
+            var tmdb = Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb || Lampa.TMDB;
+            if (!tmdbId || !tmdb || !tmdb.get) return Promise.resolve(null);
+            return within(new Promise(function (resolve, reject) {
+                try { tmdb.get(kind + '/' + tmdbId + '/external_ids', {}, resolve, reject); } catch (error) { reject(error); }
+            }), 4000).then(function (external) {
+                if (!external) return null;
+                return LampaYaniWikidataIds.animeIdsOfItem(external.wikidata_id, external.imdb_id);
+            });
+        }
+
+        // Anyone may edit Wikidata, so a film it names has to be of the same
+        // year or share a title.
+        function trustedFilms(movie, cards) {
+            var year = yearOf(movie.release_date || movie.year);
+            var expected = normalizedTitles(nativeTitleValues(movie));
+            return cards.filter(function (card) {
+                var candidateYear = yearOf(card.release_date || card.yani_year);
+                if (year && candidateYear && Math.abs(year - candidateYear) <= 1) return true;
+                return normalizedTitles(card.yani_titles || [card.title]).some(function (value) { return expected.indexOf(value) >= 0; });
+            });
+        }
+
         // A plain Lampa card carries no anime id, only its TMDB number and
-        // sometimes the IMDb id. Wikidata turns them into MyAnimeList and
-        // Kinopoisk ids, which YummyAnime filters by.
+        // sometimes the IMDb id. The plugin's table names its titles; otherwise
+        // Wikidata turns the numbers into MyAnimeList and Kinopoisk ids, which
+        // YummyAnime filters by.
         function findByDatabaseIds(movie, lookup) {
             var kind = nativeKind(movie);
             if (!kind || !window.LampaYaniWikidataIds || !window.LampaYaniApi || !LampaYaniApi.catalog) return Promise.resolve([]);
 
             function ask(filter, ids, cardId) {
                 if (!ids.length) return Promise.resolve([]);
-                var params = {limit: 20};
+                var params = {limit: Math.max(20, ids.length)};
                 params[filter] = ids.join(',');
                 return LampaYaniApi.catalog(params).then(function (payload) {
-                    var cards = pickByYear(movie, LampaYaniApi.normalize(payload).map(toCard).filter(function (card) {
+                    var named = LampaYaniApi.normalize(payload).map(toCard).filter(function (card) {
                         return ids.indexOf(String(cardId(card))) >= 0;
-                    }));
+                    });
+                    var trusted = kind === 'movie' ? trustedFilms(movie, named) : named;
+                    // The link itself is wrong, so it must not rule out others.
+                    if (named.length && !trusted.length) lookup.malIds = null;
+                    var cards = pickByYear(movie, trusted);
                     // Recaps and OVAs share the Kinopoisk id of their series.
                     var sameKind = cards.filter(function (card) { return yummyKind(card) === kind; });
                     return (sameKind.length ? sameKind : cards).slice(0, 5);
                 });
             }
 
-            return LampaYaniWikidataIds.animeIds(kind, nativeTmdbId(movie), movie.imdb_id).then(function (found) {
-                if (!found) return [];
-                if (found.mal.length) lookup.malIds = found.mal.map(Number);
-                return ask('mal_ids', found.mal, cardMalId).then(function (cards) {
-                    return cards.length ? cards : ask('kp_ids', found.kp, function (card) {
-                        return positiveId((card.yani_remote_ids || {}).kp_id);
+            function throughWikidata() {
+                return LampaYaniWikidataIds.animeIds(kind, nativeTmdbId(movie), movie.imdb_id).then(function (found) {
+                    return found || animeIdsThroughTmdb(movie, kind);
+                }).then(function (found) {
+                    if (!found) return [];
+                    if (found.mal.length) lookup.malIds = found.mal.map(Number);
+                    return ask('mal_ids', found.mal, cardMalId).then(function (cards) {
+                        return cards.length ? cards : ask('kp_ids', found.kp, function (card) {
+                            return positiveId((card.yani_remote_ids || {}).kp_id);
+                        });
                     });
+                }).catch(function () {
+                    lookup.failed = true;
+                    return [];
                 });
+            }
+
+            var table = window.LampaYaniIdMap ? LampaYaniIdMap.yummyIds(kind, nativeTmdbId(movie)) : Promise.resolve([]);
+            return table.then(function (ids) {
+                return ask('ids', ids.map(String), function (card) { return card.yani_id; });
             }).catch(function () {
                 lookup.failed = true;
                 return [];
+            }).then(function (cards) {
+                return cards.length ? cards : throughWikidata();
             });
         }
 

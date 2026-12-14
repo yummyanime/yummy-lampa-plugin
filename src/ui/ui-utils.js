@@ -145,6 +145,29 @@
         return /[a-zа-яぁ-ゖゝ-ゟァ-ヺー-ヿ㐀-䶿一-鿿가-힯]/.test(normalized) ? normalized : '';
     }
 
+    // "BLAME (ブラム!)" is two names in one: a Latin or Cyrillic one and its
+    // Japanese spelling. Other brackets hold notes ("(TV)", "(2011)", "[ТВ-2]")
+    // or a part of the name ("You Can (Not) Advance") and stay as they are.
+    function bracketNames(title) {
+        var match = String(title || '').match(/^([^()（）\[\]]+)[(（\[]([^()（）\[\]]+)[)）\]]\s*$/);
+        if (!match) return [];
+        var name = match[1].trim();
+        var japanese = match[2].trim();
+        if (!/[a-zа-яё]/i.test(name) || /[\u3040-\u30ff\u3400-\u9fff]/.test(name)) return [];
+        if (!/[ぁ-ゖァ-ヺ]{2}/.test(japanese) || /シーズン|シリーズ|テレビ/.test(japanese)) return [];
+        return [name, japanese];
+    }
+
+    function withBracketNames(titles) {
+        var result = [];
+        (titles || []).forEach(function (title) {
+            [title].concat(bracketNames(title)).forEach(function (value) {
+                if (value && result.indexOf(value) < 0) result.push(value);
+            });
+        });
+        return result;
+    }
+
     function isAndroidPlatform() {
         // Lampa stores the detected runtime in Platform. Android APK / Android TV
         // builds report 'android'; Tizen, WebOS, Orsay, browsers do not.
@@ -334,7 +357,7 @@
     function standardSearchTitles(card) {
         var result = [], values = titleValues(card || {});
         if (card && Array.isArray(card.yani_titles)) values = values.concat(card.yani_titles);
-        values.forEach(function (title) {
+        withBracketNames(values).forEach(function (title) {
             if (result.indexOf(title) < 0) result.push(title);
             var withoutYear = String(title).replace(/\s*[\(\[]?\s*\d{4}\s*[\)\]]?\s*$/i, '').trim();
             if (withoutYear && result.indexOf(withoutYear) < 0) result.push(withoutYear);
@@ -351,13 +374,14 @@
     }
 
     function scoreTitleMatch(expectedTitles, expectedYear, candidate) {
-        var expected = (expectedTitles || []).map(normalizeMatchTitle).filter(Boolean);
-        var titles = [
+        expectedTitles = withBracketNames(expectedTitles);
+        var expected = expectedTitles.map(normalizeMatchTitle).filter(Boolean);
+        var titles = withBracketNames([
             candidate && candidate.title,
             candidate && candidate.name,
             candidate && candidate.original_title,
             candidate && candidate.original_name
-        ].map(normalizeMatchTitle).filter(Boolean);
+        ]).map(normalizeMatchTitle).filter(Boolean);
         var expectedCores = titleMatchCores(expectedTitles);
         var candidateCores = titleMatchCores(titles);
         var exact = titles.some(function (title) { return expected.indexOf(title) >= 0; }) ||
@@ -795,6 +819,7 @@
         parseSeasonHint: parseSeasonHint,
         standardSearchTitles: standardSearchTitles,
         scoreTitleMatch: scoreTitleMatch,
+        withBracketNames: withBracketNames,
         titleTokenJaccard: titleTokenJaccard,
         titleEditSimilarity: titleEditSimilarity,
         isAnimeTmdbCard: isAnimeTmdbCard,

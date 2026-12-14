@@ -119,6 +119,14 @@
                     : item && (item.poster || item.image));
     }
 
+    // Shikimori gives a path on its own host, and a stub picture for a title
+    // without a poster; the next source may have a real one.
+    function usablePoster(poster, sourceUrl) {
+        poster = String(poster || '');
+        if (/\/missing_[a-z0-9]+\.\w+(?:\?|$)/i.test(poster)) return '';
+        return poster.charAt(0) === '/' && poster.charAt(1) !== '/' ? 'https://' + hostOf(sourceUrl) + poster : poster;
+    }
+
     function find(card) {
         var key = String(card && (card.yani_id || card.title) || '').toLowerCase();
         if (!key) return Promise.resolve('');
@@ -131,7 +139,7 @@
         var shikimoriId = ids.shikimori_id || ids.shikimori;
         var urls = [];
         if (malId) urls.push({url: 'https://api.jikan.moe/v4/anime/' + encodeURIComponent(malId) + '/full'});
-        if (shikimoriId) urls.push({url: 'https://shikimori.one/api/animes/' + encodeURIComponent(shikimoriId) + '.json'});
+        if (shikimoriId) urls.push({url: 'https://shikimori.io/api/animes/' + encodeURIComponent(shikimoriId) + '.json'});
         titles(card).forEach(function (title) {
             urls.push({url: 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(title) + '&limit=1'});
             urls.push({url: 'https://graphql.anilist.co', query: title});
@@ -142,7 +150,7 @@
             var source = urls[index];
             var aniList = source.url === 'https://graphql.anilist.co';
             return requestJson(source).then(function (payload) {
-                var poster = posterFromPayload(payload, aniList);
+                var poster = usablePoster(posterFromPayload(payload, aniList), source.url);
                 if (!poster) throw new Error('alternative poster is empty');
                 return poster;
             }).catch(function () { return load(index + 1); });

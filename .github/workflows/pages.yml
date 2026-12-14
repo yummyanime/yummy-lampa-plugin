@@ -76,6 +76,17 @@ jobs:
         if: steps.yummy_status.outcome == 'failure'
         run: echo "::warning::YummyStatus snapshot update failed; continuing Pages deploy with the existing status files."
 
+      # Built once a day by id-map.yml; without it the committed copy is served.
+      - name: Take the latest id table
+        uses: actions/cache/restore@v6
+        with:
+          path: id-map/id-map.json
+          key: id-map-latest
+          restore-keys: id-map-
+
+      - name: Apply manual corrections to the id table
+        run: node scripts/update-id-map.js --manual
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
@@ -85,7 +96,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p _pages
-          cp -R dist assets status _pages/
+          cp -R dist assets status id-map _pages/
           cp index.js style.css README.md _pages/
           if [ -d embed ]; then cp -R embed _pages/embed; fi
           if [ -d guide ]; then cp -R guide _pages/guide; fi

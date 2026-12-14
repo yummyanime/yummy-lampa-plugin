@@ -9,6 +9,9 @@ const vm = require('vm');
 const anime = [{id: 16, name: 'мультфильм'}];
 const tmdb = {
     'find/tt0000001?external_source=imdb_id': {tv_results: [], movie_results: [{id: 400, title: 'Блам!', genre_ids: [16], release_date: '2017-05-20'}]},
+    'find/Q1?external_source=wikidata_id': {movie_results: [], tv_results: [{id: 500, name: 'Другое имя', genre_ids: [16], first_air_date: '2015-01-01'}]},
+    'find/Q2?external_source=wikidata_id': {movie_results: [{id: 600, title: 'Другой', genre_ids: [16], release_date: '1990-01-01'}], tv_results: []},
+    'find/Q3?external_source=wikidata_id': {movie_results: [], tv_results: [], tv_season_results: [{id: 9, season_number: 2, show_id: 100, air_date: '2022-01-01'}]},
     'tv/100': {id: 100, name: 'Совсем другое имя', original_name: 'Betsu', genres: anime, first_air_date: '2020-01-01'},
     'movie/200': {id: 200, title: 'Cooking Show', genres: [{id: 99, name: 'документальный'}], release_date: '2017-01-01'},
     'movie/300': {id: 300, title: 'Другой фильм', genres: anime, release_date: '2017-01-01'}
@@ -38,7 +41,7 @@ function load(map, searchResults) {
     }});
     run(target, ['src/core/storage.js', 'src/ui/ui-utils.js', 'src/cards/ui-standard-card.js']);
     target.LampaYaniApi = {};
-    target.LampaYaniWikidataIds = {ids: () => map instanceof Error ? Promise.reject(map) : Promise.resolve(map && Object.assign({movie: [], tv: [], imdb: []}, map))};
+    target.LampaYaniWikidataIds = {ids: () => map instanceof Error ? Promise.reject(map) : Promise.resolve(map && Object.assign({movie: [], tv: [], imdb: [], item: []}, map))};
     const standard = target.LampaYaniStandardCard.create({getYummyId: (card) => card.yani_id});
     return {calls, saved, find: (card) => standard.findStandardLampaCard(card)};
 }
@@ -57,6 +60,15 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     assert.strictEqual(name(await load({movie: ['300']}).find(card('movie', '2001'))), 'ask tv/7', 'a film of another year is not trusted');
     assert.strictEqual(name(await load({movie: ['200']}).find(card('movie', '2017'))), 'tv/7', 'nor one that is not anime');
 
+    // Wikidata has the item without a TMDB number: TMDB finds it by the item.
+    assert.strictEqual(name(await load({item: ['Q1']}).find(card('tv', '2017'))), 'tv/500', 'a later season as well');
+    assert.strictEqual(name(await load({item: ['Q2']}).find(card('movie', '2017'))), 'tv/7', 'a film of another year is not trusted');
+    assert.strictEqual(name(await load({item: ['Q3']}).find(card('tv', '2022'))), 'tv/100', 'a season names its series');
+    assert.strictEqual(name(await load({item: ['Q3']}).find(card('tv', '2017'))), 'tv/7', 'a season of another year does not');
+    test = load({tv: ['100'], item: ['Q1']});
+    await test.find(card('tv', '2020'));
+    assert.strictEqual(test.calls.join(), 'tv/100', 'no extra request when the number is known');
+
     // An extra without a card of its own opens its series, after the titles.
     test = load({tv: ['100']}, []);
     assert.strictEqual(name(await test.find(card('special', '2021'))), 'tv/100');
@@ -72,6 +84,9 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     const drama = (year) => [{id: 9, name: 'Some Title', genre_ids: [18], first_air_date: year}];
     assert.strictEqual(name(await load(null, drama('2018-01-01')).find(card('ona', '2003'))), '');
     assert.strictEqual(name(await load(null, drama('2003-01-01')).find(card('ona', '2003'))), 'tv/9');
+    for (const year of ['2002', '2004']) {
+        assert.strictEqual(name(await load(null, drama(year + '-01-01')).find(card('ona', '2003'))), '', 'a namesake that is not anime needs the very same year');
+    }
 
     // Several cards of the same name and year, or only ones of another year
     // (a namesake or the first season): the viewer is asked, nothing is stored.
@@ -81,16 +96,22 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     assert.strictEqual(test.saved.length, 0);
     assert.strictEqual(name(await load(null, [found(3, '1999-01-01'), found(4, '')]).find(card('ona', '2003'))), 'ask tv/3,tv/4');
 
+    // TMDB has the BLAME! series of 2003 only as "ブラム!", YummyAnime as "BLAME (ブラム!)".
+    const blame = Object.assign(card('ona', '2003'), {title: 'Блейм!', original_title: '', yani_titles: ['Блейм!', 'BLAME (ブラム!)', 'Blame!']});
+    const listed = [{id: 8, name: 'Вина', original_name: 'The Blame', genre_ids: [18], first_air_date: '2026-09-20'},
+        {id: 94936, name: 'ブラム!', original_name: 'ブラム!', genre_ids: [16], first_air_date: '2003-10-24'}];
+    assert.strictEqual(name(await load(null, listed).find(blame)), 'tv/94936');
+
     // The Wikidata request itself.
     const urls = [];
     let answer = {ok: true, json: () => Promise.resolve({results: {bindings: [
-        {rank: {value: '1'}, movie: {value: '409421'}, imdb: {value: 'tt6574146'}},
+        {rank: {value: '1'}, item: {value: 'http://www.wikidata.org/entity/Q30609898'}, movie: {value: '409421'}, imdb: {value: 'tt6574146'}},
         {rank: {value: '2'}, movie: {value: '409421'}, tv: {value: 'x1'}, imdb: {value: 'nm1'}}
     ]}})};
     const target = context({fetch: (url) => { urls.push(decodeURIComponent(url)); return Promise.resolve(answer); }});
     run(target, ['src/cards/wikidata-ids.js']);
     const wikidata = target.LampaYaniWikidataIds;
-    assert.strictEqual(JSON.stringify(await wikidata.ids({myanimelist_id: 32086, kp_id: 1042658})), '{"movie":["409421"],"tv":[],"imdb":["tt6574146"]}');
+    assert.strictEqual(JSON.stringify(await wikidata.ids({myanimelist_id: 32086, kp_id: 1042658})), '{"movie":["409421"],"tv":[],"imdb":["tt6574146"],"item":["Q30609898"]}');
     assert.ok(urls[0].includes('wdt:P4086 "32086"') && urls[0].includes('wdt:P2603 "1042658"'), 'both ids in one request');
     await wikidata.ids({myanimelist_id: 0, shikimori_id: 6});
     assert.ok(urls[1].includes('wdt:P4086 "6"') && !urls[1].includes('P2603'), 'Shikimori has the same numbers');
@@ -99,6 +120,9 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     answer = {ok: true, json: () => Promise.resolve({results: {bindings: []}})};
     assert.strictEqual(await wikidata.ids({kp_id: 5}), null);
     answer = {ok: false, status: 429};
-    await assert.rejects(() => wikidata.ids({kp_id: 5}));
+    await assert.rejects(() => wikidata.ids({kp_id: 5}), /429/);
+    const asked = urls.length;
+    await assert.rejects(() => wikidata.ids({kp_id: 5}), (error) => error.paused === true);
+    assert.strictEqual(urls.length, asked, 'no request while paused');
     console.log('standard card by id checks passed');
 })().catch((error) => { console.error(error); process.exit(1); });

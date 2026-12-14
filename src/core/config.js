@@ -5,12 +5,14 @@
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.20',
+        version: '0.64.21',
         build: {hash: 'source', date: '', type: 'source'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
+        // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
+        idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',
         // Referrer bridge for the Alloha player, served from the same Pages site
         // as the plugin itself. See embed/alloha.html for why it is needed.
         allohaEmbedUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/embed/alloha.html',

@@ -9,6 +9,21 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.21] - 2026-12-14
+
+### Changed
+
+- Lampa cards and YummyAnime titles are matched at once by a table built daily from Wikidata, with Wikidata itself and a search by names next
+- Titles whose Wikidata item has no TMDB number are also matched through TMDB's own link to Wikidata, which finds the Lampa card of more later seasons
+
+### Fixed
+
+- A wrong film taken from a mistaken Wikidata link
+- The Lampa card not found when a name has its Japanese spelling in brackets, such as BLAME! (2003)
+- An unrelated film of the same name and a neighbouring year opening instead of the anime while Wikidata is unavailable
+- The spare poster from Shikimori not loading
+- Every card waiting up to 4 seconds while Wikidata is unavailable: after a failure the titles are searched at once for a few minutes
+
 ## [0.64.20] - 2026-12-14
 
 ### Added

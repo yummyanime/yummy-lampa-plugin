@@ -104,6 +104,15 @@ assert.ok(utils.scoreTitleMatch(
     '2025',
     {name: 'Grand Blue Dreaming', first_air_date: '2018-07-14'}
 ) >= 70, 'YummyAnime season titles must still match the parent TMDB series');
+// A Japanese spelling in brackets is a name of its own, a note is not.
+const split = (title) => Array.from(utils.withBracketNames([title])).join('|');
+assert.strictEqual(split('BLAME (ブラム!)'), 'BLAME (ブラム!)|BLAME|ブラム!');
+assert.strictEqual(split('HUNTER×HUNTER（ハンター×ハンター）'), 'HUNTER×HUNTER（ハンター×ハンター）|HUNTER×HUNTER|ハンター×ハンター');
+assert.strictEqual(split('Hellsing [ヘルシング]'), 'Hellsing [ヘルシング]|Hellsing|ヘルシング');
+['Hunter x Hunter (2011)', 'Наруто [ТВ-2]', 'Hashire Melos (Movie)', 'You Can (Not) Advance', '緋弾のアリアAA（ダブルエー）',
+    '劇場版『ONE PIECE STAMPEDE』（スタンピード）', '[Oshi no Ko] 3rd Season', 'フランダースの犬 (1997)', 'Anime (シーズン2)', 'Anime (劇場版)']
+    .forEach((title) => assert.strictEqual(split(title), title, title));
+assert.strictEqual(utils.scoreTitleMatch(['Блейм!', 'BLAME (ブラム!)'], '2003', {name: 'ブラム!', first_air_date: '2003-10-24'}), 130);
 assert.strictEqual(utils.parseSeasonHint('Grand Blue 2'), 2);
 assert.strictEqual(utils.parseSeasonHint('Grand Blue Season 2'), 2);
 assert.strictEqual(utils.parseSeasonHint('Mob Psycho 100'), 0);

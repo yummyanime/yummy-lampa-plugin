@@ -18,7 +18,9 @@ const all = [
     anime(70, 'Тёзка', 2016, 'movie', 700),
     anime(71, 'Без номера', 2016, 'movie', 0),
     anime(81, 'Близнец А', 2020, 'tv', 801),
-    anime(82, 'Близнец Б', 2020, 'tv', 802)
+    anime(82, 'Близнец Б', 2020, 'tv', 802),
+    anime(90, 'Старый фильм', 1990, 'movie', 900),
+    anime(91, 'Верный фильм', 2016, 'movie', 910)
 ];
 const wikidata = {
     'P4983 "1429"': [{mal: 16498}],
@@ -26,19 +28,29 @@ const wikidata = {
     'P4947 "372058"': [{mal: 32281, kp: 958722}],
     'P4947 "500"': [{mal: 999}],
     'P4983 "800"': [{mal: 801}, {mal: 802}],
-    'P345 "tt6574146"': [{mal: 32086}]
+    'P345 "tt6574146"': [{mal: 32086}],
+    'P4947 "600"': [{mal: 900}]
 };
+const items = {'wd:Q94936 ': [{mal: 16498}]};
+// What TMDB itself says about a card.
+const external = {'tv/94936/external_ids': {wikidata_id: 'Q94936', imdb_id: ''}, 'tv/94937/external_ids': {wikidata_id: null, imdb_id: 'tt6574146'}};
 
 function load(offline) {
     const requests = [];
-    const context = {console, Promise, setTimeout, clearTimeout, Date};
+    const clock = class extends Date { static now() { return Date.now() + (offline.later || 0); } };
+    const context = {console, Promise, setTimeout, clearTimeout, Date: clock};
     context.window = context;
-    context.Lampa = {Storage: {get: (key, fallback) => fallback, set() {}}, Listener: {follow() {}}};
+    context.Lampa = {Storage: {get: (key, fallback) => fallback, set() {}}, Listener: {follow() {}}, Api: {sources: {tmdb: {get(path, params, done, fail) {
+        requests.push(path);
+        return external[path] ? done(external[path]) : fail({status: 404});
+    }}}}};
     context.fetch = (url) => {
         const query = decodeURIComponent(url);
         requests.push('wikidata');
+        if (offline.status) return Promise.resolve({ok: false, status: offline.status});
         if (offline.wikidata) return Promise.reject(new Error('offline'));
-        const rows = [].concat(...Object.keys(wikidata).filter((key) => query.includes('wdt:' + key)).map((key) => wikidata[key]));
+        const rows = [].concat(...Object.keys(wikidata).filter((key) => query.includes('wdt:' + key)).map((key) => wikidata[key]),
+            ...Object.keys(items).filter((key) => query.includes(key)).map((key) => items[key]));
         return Promise.resolve({ok: true, json: () => Promise.resolve({results: {bindings: rows.map((row) =>
             Object.fromEntries(Object.entries(row).map(([key, value]) => [key, {value: String(value)}])))}})});
     };
@@ -90,6 +102,17 @@ function load(offline) {
 
     assert.strictEqual(await run.find({id: 901, title: 'Other Name', release_date: '2017-05-20', imdb_id: 'tt6574146'}), '7865', 'the IMDb id does as well');
 
+    // Anyone may edit Wikidata: a film of another year and name is not taken,
+    // and the wrong link does not hide the right film either.
+    assert.strictEqual(await run.find({id: 600, title: 'Other Name', release_date: '2016-01-01'}), '');
+    assert.strictEqual(await run.find({id: 600, title: 'Верный фильм', release_date: '2016-01-01'}), '91');
+    assert.strictEqual(await run.find({id: 600, title: 'Старый фильм'}), '90', 'a shared title is enough');
+
+    // Wikidata does not list the number, TMDB names the item or the IMDb id.
+    assert.strictEqual(await run.find({id: 94936, name: 'Other Name', first_air_date: '2013-04-07'}), '45');
+    assert.strictEqual(run.requests.join(' '), 'wikidata tv/94936/external_ids wikidata mal:16498');
+    assert.strictEqual(await run.find({id: 94937, name: 'Other Name', first_air_date: '2017-04-07'}), '7865');
+
     // Wikidata does not know the number: titles as before.
     assert.strictEqual(await run.find({id: 900, title: 'Тёзка', release_date: '2016-01-01'}), '70');
     // Numbers of other sources are not TMDB's.
@@ -102,7 +125,21 @@ function load(offline) {
     assert.strictEqual(await second.find({id: 900, title: 'Тёзка', release_date: '2016-01-01'}), '70');
     const film = {id: 372058, title: 'Other Name', release_date: '2016-08-26'};
     assert.strictEqual(await second.find(film), '');
+    assert.ok(!second.requests.includes('wikidata'), 'after a failure the titles are searched at once');
     down.wikidata = false;
+    assert.strictEqual(await second.find(film), '', 'still paused');
+    down.later = 3 * 60 * 1000 + 1000;
     assert.strictEqual(await second.find(film), '1463');
+
+    // Told to slow down, the plugin stays away for longer.
+    const busy = {status: 429};
+    const third = load(busy);
+    assert.strictEqual(await third.find(film), '');
+    busy.status = 0;
+    busy.later = 4 * 60 * 1000;
+    assert.strictEqual(await third.find(film), '');
+    assert.ok(!third.requests.includes('wikidata'));
+    busy.later = 10 * 60 * 1000 + 1000;
+    assert.strictEqual(await third.find(film), '1463');
     console.log('native card by TMDB id checks passed');
 })().catch((error) => { console.error(error); process.exit(1); });
