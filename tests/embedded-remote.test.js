@@ -37,6 +37,8 @@ assert.strictEqual(Remote.kindOf('https://kodikplayer.com/season/1/abc/720p?epis
 assert.strictEqual(Remote.kindOf('//kodik.info/seria/1/abc/720p'), 'kodik');
 assert.strictEqual(Remote.kindOf('https://alloha.yani.tv/?token=1'), 'alloha');
 assert.strictEqual(Remote.kindOf('https://yummyanime.github.io/yummy-lampa-plugin/embed/alloha.html?url=x'), 'alloha');
+assert.strictEqual(Remote.kindOf('//ru.yummyani.me/iframeCVH.html?dubbing_code=AniLibria&anime_id=55749&episode=4'), 'cvh');
+assert.strictEqual(Remote.kindOf('https://evil.example/iframeCVH.html?x=yummyani.me'), '');
 assert.strictEqual(Remote.kindOf('https://video.sibnet.ru/shell.php?videoid=1'), '');
 assert.strictEqual(Remote.kindOf('https://evil.example/?u=https://kodikplayer.com/'), '');
 assert.strictEqual(Remote.create({kind: ''}), null);
@@ -59,6 +61,25 @@ function start(kind, resume) {
 }
 const kodik = (name, value) => ({key: 'kodik_player_' + name, value});
 const alloha = (event, time) => JSON.stringify({event, time});
+
+// CVH: the page of the YummyAnime site.
+{
+    const cvh = (name, value) => ({key: 'player_' + name, value});
+    const {remote, log} = start('cvh', 300);
+    pass(1100);
+    assert.strictEqual(log.sent.pop(), '{"method":"play"}');
+    remote.receive(cvh('duration_update', 1435));
+    remote.receive(cvh('play'));
+    remote.receive(cvh('time_update', 1));
+    assert.strictEqual(log.sent.pop(), '{"method":"seek","seconds":300}');
+    remote.receive(cvh('time_update', 301));
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"method":"pause"}');
+    remote.receive(cvh('pause'));
+    assert.strictEqual(log.progress.pop(), '301,1435,true');
+    remote.receive(cvh('video_ended'));
+    assert.strictEqual(log.ended, 1);
+}
 
 // Kodik: asked to play until it does, then left alone.
 {

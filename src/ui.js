@@ -1556,10 +1556,10 @@
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {
-        // CVH exposes direct MP4 streams but its JSON endpoints have no CORS
-        // headers. The Android internal player uses a source-specific video
-        // element while WebOS can play the stream directly; other platforms
-        // keep the source opt-in.
+        // CVH exposes direct MP4 streams, which the Android internal player
+        // plays in a source-specific video element. Lampa's own address is
+        // refused, so WebOS gets the CVH page of the YummyAnime site; other
+        // platforms keep the source opt-in.
         if (sourceId === 'cvh') return isAndroidPlatform() || isWebOsPlatform();
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }

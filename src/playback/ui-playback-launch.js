@@ -117,7 +117,10 @@
                         restorePlaybackInteraction();
                         return;
                     }
-                    if (isCvhPlaybackSource(url, group)) {
+                    // CVH names its streams only to pages of the YummyAnime site
+                    // and answers 403 to a browser on any other address, so the
+                    // site's own CVH page opens instead.
+                    if (isCvhPlaybackSource(url, group) && Number(error && error.status) !== 403) {
                         Lampa.Noty.show(t(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable'));
                         restorePlaybackInteraction();
                         return;

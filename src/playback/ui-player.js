@@ -182,10 +182,11 @@
             reclaimTimer = null;
         }
 
-        // Kodik and Alloha obey messages, so where the keys stay with Lampa they
+        // Kodik, Alloha and CVH obey messages, so where the keys stay with Lampa they
         // are turned into commands for the page. See embedded-remote.js.
         var session = deps.session && deps.session(object) || null;
         var remote = null;
+        var remoteKind = '';
         var panel = null;
 
         function postToPage(message) {
@@ -220,7 +221,12 @@
 
         function playNext() {
             var next = !closing && session && session.next ? session.next() : null;
-            if (!next || !next.url) return;
+            if (!next || !next.url) {
+                // CVH's page goes on to the next episode by itself, and its
+                // position would be saved as the one that has just ended.
+                if (!closing && remoteKind === 'cvh') close();
+                return;
+            }
             if (panel) panel.title.text(next.title || '');
             remote.open({resume: next.resume, replaced: true});
             iframe.attr('src', next.url);
@@ -229,8 +235,9 @@
         function startRemote(url) {
             var api = window.LampaYaniEmbeddedRemote;
             if (!reclaimFocus || !api) return;
+            remoteKind = api.kindOf(url);
             remote = api.create({
-                kind: api.kindOf(url),
+                kind: remoteKind,
                 send: postToPage,
                 view: drawPanel,
                 progress: function (position, duration, final) {

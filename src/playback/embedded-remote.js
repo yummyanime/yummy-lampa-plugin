@@ -1,9 +1,9 @@
 (function (window) {
     'use strict';
 
-    // Remote control of an embedded Kodik or Alloha page.
+    // Remote control of an embedded Kodik, Alloha or CVH page.
     //
-    // A cross-origin frame accepts no key presses from this page, but both
+    // A cross-origin frame accepts no key presses from this page, but these
     // players read messages and report back through them: play, pause, seek,
     // position and the end of the episode. So the keys stay with Lampa and the
     // player still obeys the remote, keeps the progress and can go on to the
@@ -11,6 +11,9 @@
 
     var KODIK = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:kodikplayer\.com|kodik\.(?:info|biz|cc|site|com|tv)|aniqit\.com)(?::\d+)?\//i;
     var ALLOHA = /^https?:\/\/(?:(?:[a-z0-9-]+\.)*alloha\.yani\.tv(?::\d+)?\/|[^?#]*\/embed\/alloha\.html\?)/i;
+
+    // CVH's own player inside the page of the YummyAnime site.
+    var CVH = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:yummyani\.me|yani\.tv)(?::\d+)?\/iframeCVH\.html(?:[?#]|$)/i;
 
     var SEEK_STEP = 10;
     var SEEK_DELAY = 450;
@@ -70,6 +73,22 @@
                 if (event === 'pause') return {type: 'pause', value: positive(data.time)};
                 return null;
             }
+        },
+        cvh: {
+            autoplayDelay: 1000,
+            command: function (name, value) {
+                if (name === 'duration') return null;
+                return name === 'seek' ? {method: name, seconds: value} : {method: name};
+            },
+            read: function (data) {
+                var key = data && data.key;
+                if (key === 'player_time_update') return {type: 'time', value: positive(data.value)};
+                if (key === 'player_duration_update') return {type: 'duration', value: positive(data.value)};
+                if (key === 'player_play') return {type: 'play'};
+                if (key === 'player_pause') return {type: 'pause'};
+                if (key === 'player_video_ended') return {type: 'ended'};
+                return null;
+            }
         }
     };
 
@@ -77,6 +96,7 @@
         url = String(url || '').replace(/^\/\//, 'https://');
         if (KODIK.test(url)) return 'kodik';
         if (ALLOHA.test(url)) return 'alloha';
+        if (CVH.test(url)) return 'cvh';
         return '';
     }
 
@@ -95,7 +115,7 @@
 
     /**
      * @param {object} deps
-     * @param {string} deps.kind - 'kodik' or 'alloha'
+     * @param {string} deps.kind - 'kodik', 'alloha' or 'cvh'
      * @param {function} deps.send - posts a message to the embedded page
      * @param {function} deps.view - draws {playing, position, duration, hint, visible}
      * @param {function} deps.progress - (position, duration, final)

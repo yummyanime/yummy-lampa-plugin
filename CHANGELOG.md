@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.24] - 2026-12-15
+
+### Fixed
+
+- CVH episodes not opening on LG webOS: the CVH player of the YummyAnime site opens and obeys the remote
+
 ## [0.64.23] - 2026-12-14
 
 ### Added

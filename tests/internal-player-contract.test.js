@@ -48,7 +48,9 @@ assert.match(playbackLaunch, /function resolveInternalStream\(video\) \{[\s\S]{0
     'resolved streams without a filename extension must remain playable in the internal playlist');
 assert.ok(playbackLaunch.includes('isExternalPlayableUrl(current && current.url, current && current.source)'), 'the internal player must accept a resolver-confirmed CVH stream');
 assert.match(playbackLaunch, /isCvhPlaybackSource\(url, group\)[\s\S]{0,260}cvh_stream_unavailable/,
-    'a failed CVH resolution must show a source-specific error instead of opening an iframe');
+    'a failed CVH resolution must show a source-specific error');
+assert.match(playbackLaunch, /isCvhPlaybackSource\(url, group\) && Number\(error && error\.status\) !== 403\)/,
+    'a CVH refusal must fall through to the embedded page of the site');
 assert.ok(!playbackLaunch.includes("playInternalPlayer(current, playlist) || openExternalPlayer(current, playlist, card)"), 'internal mode must not silently fall back to an external player');
 assert.doesNotMatch(source, /yani_player_preference', 'last'\) === 'lampa'\) return 'internal'/);
 assert.match(source, /function migrateLegacyPlayerPreference/);
