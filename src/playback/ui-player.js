@@ -197,12 +197,15 @@
 
         // A page that never says a word - its script failed on an old TV
         // browser, or the frame was refused - leaves a black screen at 0:00.
-        // CVH's page reports within seconds, during the ad as well.
+        // CVH's page reports within seconds, during the ad as well. The player
+        // closes first: it covers Lampa's notices.
         var silenceTimer = null;
         function watchSilence() {
             silenceTimer = setTimeout(function () {
                 silenceTimer = null;
-                if (!closing) Lampa.Noty.show(t('cvh_page_silent'));
+                if (closing) return;
+                close();
+                Lampa.Noty.show(t('cvh_page_silent'));
             }, 25000);
         }
         function stopSilenceWatch() {

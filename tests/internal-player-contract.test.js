@@ -159,6 +159,10 @@ assert.match(watcher, /function recoverInternalPlayback\([\s\S]{0,320}endedWithE
     // CVH's player script needs `??`: old TV browsers get a message, not a black page.
     assert.match(launchSource, /new Function\('var a = null; return a \?\? 1;'\)/);
     assert.match(launchSource, /error\.name === 'SyntaxError'/);
+    // The site's page refuses frames of file:// pages (the LG webOS app).
+    assert.match(launchSource, /window\.location\.protocol === 'file:'\) return \(cvhPageSupport = false\)/);
+    // The player covers Lampa's notices, so it closes before the message.
+    assert.match(playerSource, /close\(\);\s*Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);
     assert.match(launchSource, /!cvhPagePlayable\(\)\) \{\s*Lampa\.Noty\.show\(t\('cvh_device_unsupported'\)\)/);
     assert.match(playerSource, /if \(remoteKind === 'cvh'\) watchSilence\(\);/);
     assert.match(playerSource, /Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);

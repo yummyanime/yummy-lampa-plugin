@@ -9,11 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.26] - 2026-12-15
+
+### Fixed
+
+- CVH in the LG webOS app: no more black screen at 0:00, CVH is off there by default and says it cannot open
+
 ## [0.64.25] - 2026-12-15
 
 ### Fixed
 
-- - Black screen at 0:00 when CVH opens on older LG TVs: a message now says CVH does not work there
+- Black screen at 0:00 when CVH opens on older LG TVs: a message now says CVH does not work there
 
 ## [0.64.24] - 2026-12-15
 

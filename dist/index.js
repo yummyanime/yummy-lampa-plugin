@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.25',
-        build: {hash: 'ca3ac8de72', date: '2026-12-15', type: 'test'},
+        version: '0.64.26',
+        build: {hash: '9a91dc30fc', date: '2026-12-15', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -633,8 +633,8 @@ function pluginYummyAnime() {
     messages.ru.sibnet_source_description = 'Открывать официальный веб-плеер Sibnet внутри Lampa. Он необходим, потому что прямой MP4 Sibnet проверяет адрес страницы плеера';
     messages.ru.cvh_stream_unavailable = 'Не удалось получить прямой поток CVH. Выберите другую озвучку или источник';
 messages.ru.cvh_region_blocked = 'Видео CVH недоступно в вашем регионе. Выберите другой источник';
-messages.ru.cvh_device_unsupported = 'Плеер CVH не работает на этом устройстве: браузер телевизора слишком старый. Выберите другой источник';
-messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Нажмите «Назад» и выберите другой источник';
+messages.ru.cvh_device_unsupported = 'CVH не открывается в Lampa на этом устройстве. Выберите другой источник';
+messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выберите другой источник';
     messages.ru.cvh_source_description = 'Прямой MP4-поток. На Android и Android TV доступен внутренний плеер Lampa в режиме совместимости, а также внешний плеер; в остальных случаях — плеер CVH со страницы YummyAnime (перед серией может быть реклама)';
     messages.ru.cvh_source_warning = 'Для CVH на Android и Android TV расширение использует совместимый режим внутреннего плеера. Если конкретный поток не поддерживается устройством, выберите внешний плеер.';
     messages.ru.detail_load_error = 'Не удалось загрузить данные YummyAnime';
@@ -824,8 +824,8 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Наж�
     messages.en.sibnet_source_description = 'Open the official Sibnet web player inside Lampa. It is required because the direct Sibnet MP4 checks the player page address';
     messages.en.cvh_stream_unavailable = 'Could not obtain a direct CVH stream. Choose another dubbing or source';
 messages.en.cvh_region_blocked = 'CVH video is unavailable in your region. Choose another source';
-messages.en.cvh_device_unsupported = 'The CVH player does not work on this device: the TV browser is too old. Choose another source';
-messages.en.cvh_page_silent = 'The CVH player did not start. Press Back and choose another source';
+messages.en.cvh_device_unsupported = 'CVH does not open in Lampa on this device. Choose another source';
+messages.en.cvh_page_silent = 'The CVH player did not start. Choose another source';
     messages.en.cvh_source_description = 'Direct MP4 stream. Android and Android TV can use Lampa\'s internal player in compatibility mode or an external player; elsewhere CVH\'s own player opens from the YummyAnime page (an ad may come first)';
     messages.en.cvh_source_warning = 'For CVH on Android and Android TV, the extension uses a compatible internal-player mode. If the device cannot decode a particular stream, choose an external player.';
     messages.en.detail_load_error = 'Failed to load YummyAnime details';
@@ -1346,8 +1346,8 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Press Back and choo
     messages.uk.sibnet_source_description = 'Відкривати офіційний вебплеєр Sibnet усередині Lampa. Він потрібен, оскільки прямий MP4 Sibnet перевіряє адресу сторінки плеєра';
     messages.uk.cvh_stream_unavailable = 'Не вдалося отримати прямий потік CVH. Виберіть інше озвучення або джерело';
 messages.uk.cvh_region_blocked = 'Відео CVH недоступне у вашому регіоні. Виберіть інше джерело';
-messages.uk.cvh_device_unsupported = 'Плеєр CVH не працює на цьому пристрої: браузер телевізора застарий. Виберіть інше джерело';
-messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Натисніть «Назад» і виберіть інше джерело';
+messages.uk.cvh_device_unsupported = 'CVH не відкривається в Lampa на цьому пристрої. Виберіть інше джерело';
+messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виберіть інше джерело';
     messages.uk.cvh_source_description = 'Прямий MP4-потік. На Android та Android TV доступний внутрішній плеєр Lampa в режимі сумісності, а також зовнішній плеєр; в інших випадках — плеєр CVH зі сторінки YummyAnime (перед серією може бути реклама)';
     messages.uk.cvh_source_warning = 'Для CVH на Android та Android TV розширення використовує сумісний режим внутрішнього плеєра. Якщо пристрій не підтримує конкретний потік, виберіть зовнішній плеєр.';
     messages.uk.detail_load_error = 'Не вдалося завантажити дані YummyAnime';
@@ -17858,14 +17858,18 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Нат�
         var ALLOHA_RESOLVED_SOURCES = ['lampac-alloha', 'yani-resolver'];
         var lampaHistoryPending = {};
 
-        // CVH's player script uses `??`, which needs Chromium 80: on older TV
-        // browsers (LG webOS 6 and earlier among them) it does not even parse,
-        // and the page stays black at 0:00. A refusal to evaluate code at all
-        // (a content policy) says nothing about the syntax, so only a
-        // SyntaxError counts against the device.
+        // Where the site's CVH page cannot work, it would only stay black at 0:00:
+        // - Lampa started from a file:// page (the LG webOS app): the site
+        //   allows its page in frames of web pages only (frame-ancestors *,
+        //   which does not cover file:), so the frame is refused;
+        // - a browser older than Chromium 80: CVH's player script uses `??`
+        //   and does not even parse. A refusal to evaluate code at all (a
+        //   content policy) says nothing about the syntax, so only a
+        //   SyntaxError counts against the device.
         var cvhPageSupport = null;
         function cvhPagePlayable() {
             if (cvhPageSupport !== null) return cvhPageSupport;
+            if (window.location && window.location.protocol === 'file:') return (cvhPageSupport = false);
             try {
                 (new Function('var a = null; return a ?? 1;'))();
                 cvhPageSupport = true;
@@ -23583,12 +23587,15 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Нат�
 
         // A page that never says a word - its script failed on an old TV
         // browser, or the frame was refused - leaves a black screen at 0:00.
-        // CVH's page reports within seconds, during the ad as well.
+        // CVH's page reports within seconds, during the ad as well. The player
+        // closes first: it covers Lampa's notices.
         var silenceTimer = null;
         function watchSilence() {
             silenceTimer = setTimeout(function () {
                 silenceTimer = null;
-                if (!closing) Lampa.Noty.show(t('cvh_page_silent'));
+                if (closing) return;
+                close();
+                Lampa.Noty.show(t('cvh_page_silent'));
             }, 25000);
         }
         function stopSilenceWatch() {
@@ -33449,9 +33456,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Нат�
     function playbackSourceDefaultEnabled(sourceId) {
         // CVH exposes direct MP4 streams, which the Android internal player
         // plays in a source-specific video element. Lampa's own address is
-        // refused, so WebOS gets the CVH page of the YummyAnime site; other
-        // platforms keep the source opt-in.
-        if (sourceId === 'cvh') return isAndroidPlatform() || isWebOsPlatform();
+        // refused, so WebOS gets the CVH page of the YummyAnime site - except
+        // the LG app, which runs from file:// where the site's page is refused
+        // as a frame too. Other platforms keep the source opt-in.
+        if (sourceId === 'cvh') {
+            var fromFile = Boolean(window.location && window.location.protocol === 'file:');
+            return isAndroidPlatform() || (isWebOsPlatform() && !fromFile);
+        }
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
 

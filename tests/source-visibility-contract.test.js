@@ -12,7 +12,7 @@ assert.match(ui, /function playbackSourceId\(group\)/);
 assert.match(settingsSource, /yani_display_sources_title/);
 assert.match(ui, /vk: 'VK'/);
 assert.match(playbackLaunch, /isVkPlaybackSource\(url, group\)[\s\S]{0,200}vk_stream_unavailable/);
-assert.match(ui, /if \(sourceId === 'cvh'\) return isAndroidPlatform\(\)/);
+assert.match(ui, /if \(sourceId === 'cvh'\) \{[\s\S]{0,160}return isAndroidPlatform\(\)/);
 assert.match(playbackLaunch, /isCvhPlaybackSource\(url, group\)[\s\S]{0,260}cvh_stream_unavailable/);
 assert.match(i18n, /messages\.ru\.vk_stream_unavailable/);
 assert.match(i18n, /messages\.en\.vk_stream_unavailable/);

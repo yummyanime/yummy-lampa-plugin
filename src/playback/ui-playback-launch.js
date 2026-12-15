@@ -48,14 +48,18 @@
         var ALLOHA_RESOLVED_SOURCES = ['lampac-alloha', 'yani-resolver'];
         var lampaHistoryPending = {};
 
-        // CVH's player script uses `??`, which needs Chromium 80: on older TV
-        // browsers (LG webOS 6 and earlier among them) it does not even parse,
-        // and the page stays black at 0:00. A refusal to evaluate code at all
-        // (a content policy) says nothing about the syntax, so only a
-        // SyntaxError counts against the device.
+        // Where the site's CVH page cannot work, it would only stay black at 0:00:
+        // - Lampa started from a file:// page (the LG webOS app): the site
+        //   allows its page in frames of web pages only (frame-ancestors *,
+        //   which does not cover file:), so the frame is refused;
+        // - a browser older than Chromium 80: CVH's player script uses `??`
+        //   and does not even parse. A refusal to evaluate code at all (a
+        //   content policy) says nothing about the syntax, so only a
+        //   SyntaxError counts against the device.
         var cvhPageSupport = null;
         function cvhPagePlayable() {
             if (cvhPageSupport !== null) return cvhPageSupport;
+            if (window.location && window.location.protocol === 'file:') return (cvhPageSupport = false);
             try {
                 (new Function('var a = null; return a ?? 1;'))();
                 cvhPageSupport = true;

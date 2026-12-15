@@ -1558,9 +1558,13 @@
     function playbackSourceDefaultEnabled(sourceId) {
         // CVH exposes direct MP4 streams, which the Android internal player
         // plays in a source-specific video element. Lampa's own address is
-        // refused, so WebOS gets the CVH page of the YummyAnime site; other
-        // platforms keep the source opt-in.
-        if (sourceId === 'cvh') return isAndroidPlatform() || isWebOsPlatform();
+        // refused, so WebOS gets the CVH page of the YummyAnime site - except
+        // the LG app, which runs from file:// where the site's page is refused
+        // as a frame too. Other platforms keep the source opt-in.
+        if (sourceId === 'cvh') {
+            var fromFile = Boolean(window.location && window.location.protocol === 'file:');
+            return isAndroidPlatform() || (isWebOsPlatform() && !fromFile);
+        }
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
 
