@@ -195,8 +195,25 @@
             } catch (error) {}
         }
 
+        // A page that never says a word - its script failed on an old TV
+        // browser, or the frame was refused - leaves a black screen at 0:00.
+        // CVH's page reports within seconds, during the ad as well.
+        var silenceTimer = null;
+        function watchSilence() {
+            silenceTimer = setTimeout(function () {
+                silenceTimer = null;
+                if (!closing) Lampa.Noty.show(t('cvh_page_silent'));
+            }, 25000);
+        }
+        function stopSilenceWatch() {
+            if (silenceTimer) clearTimeout(silenceTimer);
+            silenceTimer = null;
+        }
+
         function onPageMessage(event) {
-            if (remote && iframe[0] && event && event.source && event.source === iframe[0].contentWindow) remote.receive(event.data);
+            if (!remote || !iframe[0] || !event || !event.source || event.source !== iframe[0].contentWindow) return;
+            stopSilenceWatch();
+            remote.receive(event.data);
         }
 
         function buildPanel() {
@@ -230,6 +247,7 @@
             if (panel) panel.title.text(next.title || '');
             remote.open({resume: next.resume, replaced: true});
             iframe.attr('src', next.url);
+            if (remoteKind === 'cvh') { stopSilenceWatch(); watchSilence(); }
         }
 
         function startRemote(url) {
@@ -249,10 +267,12 @@
             buildPanel();
             if (window.addEventListener) window.addEventListener('message', onPageMessage);
             remote.open({resume: session && session.resume});
+            if (remoteKind === 'cvh') watchSilence();
         }
 
         // Saves the position, so it runs before the previous screen is back.
         function stopRemote() {
+            stopSilenceWatch();
             if (remote) remote.destroy();
             remote = null;
             if (window.removeEventListener) window.removeEventListener('message', onPageMessage);

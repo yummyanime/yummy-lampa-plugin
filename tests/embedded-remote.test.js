@@ -211,7 +211,7 @@ assert.match(ui, /reclaimFocus: LampaYaniUiUtils\.usesEmbeddedRemote\(\)/);
 assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote control starts on TVs with a key Back only');
 assert.match(launch, /if \(!usesEmbeddedRemote\(\) \|\| !card \|\| !selected\) return;/,
     'progress and auto-next of the embedded player are for webOS and Tizen only');
-assert.match(player, /event\.source === iframe\[0\]\.contentWindow/, 'messages of other frames must be ignored');
+assert.match(player, /event\.source !== iframe\[0\]\.contentWindow\) return;/, 'messages of other frames must be ignored');
 
 // The bridge passes on only known messages, between its own frame and Lampa.
 const bridge = read('embed/alloha.html');

@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.25] - 2026-12-15
+
+### Fixed
+
+- - Black screen at 0:00 when CVH opens on older LG TVs: a message now says CVH does not work there
+
 ## [0.64.24] - 2026-12-15
 
 ### Fixed

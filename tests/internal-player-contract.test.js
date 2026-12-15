@@ -152,3 +152,15 @@ assert.ok(!/function needsRequestHeaders\(item\)[\s\S]{0,400}Object\.keys\(heade
 assert.match(watcher, /var END_ERROR_SECONDS = 2;/);
 assert.match(watcher, /function recoverInternalPlayback\([\s\S]{0,320}endedWithError\(generation, context, state, event\)\) return;[\s\S]{0,200}INTERNAL_PLAYBACK_RECOVERY_LIMIT/,
     'the end of the episode is checked before a recovery is counted');
+
+{
+    const launchSource = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'playback', 'ui-playback-launch.js'), 'utf8');
+    const playerSource = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'playback', 'ui-player.js'), 'utf8');
+    // CVH's player script needs `??`: old TV browsers get a message, not a black page.
+    assert.match(launchSource, /new Function\('var a = null; return a \?\? 1;'\)/);
+    assert.match(launchSource, /error\.name === 'SyntaxError'/);
+    assert.match(launchSource, /!cvhPagePlayable\(\)\) \{\s*Lampa\.Noty\.show\(t\('cvh_device_unsupported'\)\)/);
+    assert.match(playerSource, /if \(remoteKind === 'cvh'\) watchSilence\(\);/);
+    assert.match(playerSource, /Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);
+    assert.match(playerSource, /function onPageMessage[\s\S]{0,200}stopSilenceWatch\(\);/);
+}

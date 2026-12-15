@@ -48,6 +48,23 @@
         var ALLOHA_RESOLVED_SOURCES = ['lampac-alloha', 'yani-resolver'];
         var lampaHistoryPending = {};
 
+        // CVH's player script uses `??`, which needs Chromium 80: on older TV
+        // browsers (LG webOS 6 and earlier among them) it does not even parse,
+        // and the page stays black at 0:00. A refusal to evaluate code at all
+        // (a content policy) says nothing about the syntax, so only a
+        // SyntaxError counts against the device.
+        var cvhPageSupport = null;
+        function cvhPagePlayable() {
+            if (cvhPageSupport !== null) return cvhPageSupport;
+            try {
+                (new Function('var a = null; return a ?? 1;'))();
+                cvhPageSupport = true;
+            } catch (error) {
+                cvhPageSupport = !(error && error.name === 'SyntaxError');
+            }
+            return cvhPageSupport;
+        }
+
         function lampaHistoryEnabled() {
             if (!Lampa.Storage || !Lampa.Storage.get) return true;
             var value = Lampa.Storage.get('yani_add_to_lampa_history', true);
@@ -117,11 +134,15 @@
                         restorePlaybackInteraction();
                         return;
                     }
-                    // CVH names its streams only to pages of the YummyAnime site
-                    // and answers 403 to a browser on any other address, so the
-                    // site's own CVH page opens instead.
+                    // CVH refuses Lampa's own address (403), so the site's own CVH
+                    // page opens instead - where its player script can run at all.
                     if (isCvhPlaybackSource(url, group) && Number(error && error.status) !== 403) {
                         Lampa.Noty.show(t(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable'));
+                        restorePlaybackInteraction();
+                        return;
+                    }
+                    if (isCvhPlaybackSource(url, group) && !cvhPagePlayable()) {
+                        Lampa.Noty.show(t('cvh_device_unsupported'));
                         restorePlaybackInteraction();
                         return;
                     }
