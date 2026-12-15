@@ -9,6 +9,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Fixed
+
+- The self-hosted Alloha resolver sends the appropriate playback header for HLS playlists and segments.
+
 ## [0.64.26] - 2026-12-15
 
 ### Fixed

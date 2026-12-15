@@ -160,8 +160,8 @@ setInterval(() => {
     });
 }, 30000).unref();
 
-function upstreamHeaders(session) {
-    const state = session.state();
+function upstreamHeaders(session, target) {
+    const state = session.state(target);
     const headers = {};
     Object.keys(state.headers).forEach((name) => {
         if (HOP_BY_HOP.indexOf(name) < 0) headers[name] = state.headers[name];
@@ -172,7 +172,7 @@ function upstreamHeaders(session) {
 
 async function fetchUpstream(session, target, range) {
     const attempt = async () => {
-        const headers = upstreamHeaders(session);
+        const headers = upstreamHeaders(session, target);
         if (range) headers.range = range;
         return fetch(target, {headers, redirect: 'follow'});
     };

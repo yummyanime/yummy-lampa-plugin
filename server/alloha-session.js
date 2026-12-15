@@ -75,6 +75,8 @@ class AllohaSession {
         this.context = null;
         this.page = null;
         this.headers = {};
+        this.playlistHash = '';
+        this.capturedPlaylistControls = '';
         this.masterUrl = '';
         this.qualities = {};
         this.expiresAt = 0;
@@ -87,9 +89,14 @@ class AllohaSession {
         this.waiters = [];
     }
 
-    state() {
+    state(target) {
+        const headers = Object.assign({}, this.headers);
+        if (/\.m3u8(?:[?#]|$)/i.test(target || '')) {
+            const controls = this.playlistHash || this.capturedPlaylistControls;
+            if (controls) headers['accepts-controls'] = controls;
+        }
         return {
-            headers: Object.assign({}, this.headers),
+            headers,
             masterUrl: this.masterUrl,
             generation: this.generation
         };
@@ -195,9 +202,14 @@ class AllohaSession {
         const previousHost = hostOf(this.masterUrl);
         const nextHost = hostOf(url);
         FORWARDED_HEADERS.forEach((name) => {
+            if (name === 'accepts-controls') return;
             const value = headers[name];
             if (value) this.headers[name] = value;
         });
+        this.capturedPlaylistControls = headers['accepts-controls'] || '';
+        if (!this.headers['accepts-controls'] && this.capturedPlaylistControls) {
+            this.headers['accepts-controls'] = this.capturedPlaylistControls;
+        }
         if (!this.headers['user-agent']) this.headers['user-agent'] = this.userAgent;
         this.masterUrl = url;
         this.generation += 1;
@@ -214,6 +226,7 @@ class AllohaSession {
         let message;
         try { message = JSON.parse(payload); } catch (error) { return; }
         if (!message || message.type !== 'config_update' || !message.edge_hash) return;
+        this.playlistHash = typeof message.playlist_hash === 'string' ? message.playlist_hash : '';
         this.headers['accepts-controls'] = message.edge_hash;
         this.expiresAt = Date.now() + Number(message.ttl || 120) * 1000;
         this.generation += 1;

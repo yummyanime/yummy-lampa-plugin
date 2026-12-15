@@ -16,5 +16,15 @@ session._readQualities(JSON.stringify({hlsSource: [
 assert.equal(session.qualities['1080p'], 'https://cdn.example/first.m3u8',
     'the first source is the fallback when Alloha does not mark a default');
 
-console.log('resolver audio tests passed');
+const master = 'https://cdn.example/master.m3u8?quality=720';
+const segment = 'https://cdn.example/segment.ts';
+session._captureMaster(master, {'accepts-controls': 'initial'});
+session._readSocketFrame(JSON.stringify({type: 'config_update', edge_hash: 'edge', playlist_hash: 'playlist'}));
+assert.equal(session.state(master).headers['accepts-controls'], 'playlist');
+assert.equal(session.state(segment).headers['accepts-controls'], 'edge');
+session._readSocketFrame(JSON.stringify({type: 'config_update', edge_hash: 'new-edge', playlist_hash: 'new-playlist'}));
+assert.equal(session.state(master).headers['accepts-controls'], 'new-playlist');
+assert.equal(session.state(segment).headers['accepts-controls'], 'new-edge');
+
+console.log('resolver audio and Alloha header tests passed');
 
