@@ -9,6 +9,14 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Added
+
+- Playback shows up to four OpenSubtitles tracks for the focused episode, ordered by the interface language, when the IMDb episode can be matched.
+
+### Added
+
+- Playback recovery can offer the same episode and dub from another source first, with the last playback position. This setting is on by default on Android and web.
+
 ### Changed
 
 - Closing the player keeps the selected source, dubbing and episode focused, including after finishing the latest episode.

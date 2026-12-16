@@ -533,9 +533,14 @@
                             group: voice.group,
                             videos: voice.episodes,
                             unavailable: voice.unavailable,
-                            launch: function (video) {
+                            launch: function (video, recoveryPosition) {
                                 rememberPlayer(voice.group);
-                                launchVideo(card, voice.group, voice.episodes, applySavedPlaybackPosition(card, video), {
+                                var selectedVideo = recoveryPosition > 0 ? Object.assign({}, video, {
+                                    watched: {end_time: recoveryPosition},
+                                    yani_resume_seek: recoveryPosition,
+                                    yani_resume_kind: 'recovery'
+                                }) : applySavedPlaybackPosition(card, video);
+                                launchVideo(card, voice.group, voice.episodes, selectedVideo, {
                                     alternatives: playbackAlternatives(voice)
                                 });
                             }

@@ -18,7 +18,7 @@ assert.doesNotMatch(ui, /function restoreExternalFocus\(\)[\s\S]{0,300}if \(play
     'an active YummyTV return session must be restored, not cancelled');
 assert.match(menu, /function chooseEpisode[\s\S]{0,2400}showEpisodeList\(card, group, videos, allVideos, resetItems, flags \|\| \{\}, alternatives\)/);
 assert.match(menu, /function showEpisodeList[\s\S]{0,1800}showPlaybackSelect\(\{/);
-assert.match(menu, /function openVideos[\s\S]{0,9500}showPlaybackSelect\(\{/);
+assert.match(menu.slice(menu.indexOf("function openVideos("), menu.indexOf("function chooseEpisode(")), /showPlaybackSelect\(\{/);
 assert.match(menu, /function showDirectPlaybackOptions[\s\S]{0,2600}showPlaybackSelect\(\{/);
 assert.match(menu, /androidExternalPlayerAvailable/);
 assert.match(menu, /if \(items\.length === 1\)/);

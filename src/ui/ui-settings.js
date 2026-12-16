@@ -353,6 +353,12 @@
 
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_recovery_same_voice', type: 'trigger', default: deps.sameVoiceRecoveryDefault()},
+                field: {name: t('recovery_same_voice'), description: t('recovery_same_voice_description')}
+            });
+
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_marathon', type: 'trigger', default: false},
                 field: {name: t('marathon'), description: t('marathon_description')}
             });

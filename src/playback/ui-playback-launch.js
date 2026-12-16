@@ -107,6 +107,7 @@
             }
             var episode = window.LampaYaniEpisode;
             var choices = [];
+            var sameTeam = [];
             var teamKey = window.LampaYaniUiUtils.translationKey;
             var currentTeam = teamKey(group.title);
             (context.alternatives || []).forEach(function (entry) {
@@ -116,16 +117,25 @@
                 })[0];
                 if (!video) return;
                 var choice = {title: entry.title, entry: entry, video: video};
-                if (currentTeam && teamKey(entry.group.title) === currentTeam) choices.unshift(choice);
+                if (currentTeam && teamKey(entry.group.title) === currentTeam) sameTeam.push(choice);
                 else choices.push(choice);
             });
-            var items = [{title: t('stream_retry'), retry: true}];
+            function launchChoice(choice) {
+                var time = Number(selected.watched && selected.watched.end_time || 0);
+                choice.entry.launch(choice.video, time > 0 ? time : undefined);
+            }
+            var items = deps.preferSameVoiceRecovery && deps.preferSameVoiceRecovery() ? sameTeam.map(function (choice) {
+                return {title: t('stream_same_voice') + ' · ' + choice.title, recoveryChoice: choice};
+            }) : [];
+            choices = sameTeam.concat(choices);
+            items.push({title: t('stream_retry'), retry: true});
             if (choices.length) items.push({title: t('stream_other'), other: true});
             items.push({title: t('history_remove_cancel')});
             showPlaybackSelect({
                 title: reason || t('stream_failed'),
                 items: items,
                 onSelect: function (item) {
+                    if (item.recoveryChoice) return launchChoice(item.recoveryChoice);
                     if (item.retry) {
                         if (selected.yani_stream_origin) delete selected.yani_stream_url;
                         return launchVideo(context.card, group, context.videos, selected, {alternatives: context.alternatives, retry: true});
@@ -134,11 +144,7 @@
                     showPlaybackSelect({
                         title: t('stream_other'),
                         items: choices,
-                        onSelect: function (choice) {
-                            var time = Number(selected.watched && selected.watched.end_time || 0);
-                            if (time > 0) choice.video.watched = Object.assign({}, choice.video.watched, {end_time: time});
-                            choice.entry.launch(choice.video);
-                        }
+                        onSelect: launchChoice
                     });
                 }
             });
@@ -264,6 +270,8 @@
                 });
                 return;
             }
+
+            if (selected.yani_external_subtitles && playInternalPlayer(current, playlist)) return;
 
             if (showDirectPlaybackOptions(card, current, playlist, options)) {
                 return;
@@ -632,6 +640,7 @@
                 quality: quality,
                 headers: item.headers || videoStreamHeaders(item.source),
                 poster: item.poster || '',
+                subtitles: item.source && item.source.yani_external_subtitles,
                 extensionHint: extensionHint,
                 extension: extensionHint,
                 mime: extensionHint === 'mp4' ? 'video/mp4' : extensionHint === 'm3u8' ? 'application/vnd.apple.mpegurl' : ''

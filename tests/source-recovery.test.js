@@ -4,8 +4,9 @@ global.window = {LampaYaniEpisode: {same: (a, b) => a === b, valueOf: v => v.num
 require('../src/ui/ui-utils.js');
 require('../src/playback/ui-translation-badges.js');
 require('../src/playback/ui-playback-launch.js');
-let dialog, played, restored = 0;
+let dialog, played, position, enabled = false, restored = 0;
 const api = window.LampaYaniPlaybackLaunch.create({
+    preferSameVoiceRecovery: () => enabled,
     sourceId: group => group.player,
     videoSourceUrl: video => video.url,
     showPlaybackSelect: params => { dialog = params; },
@@ -13,7 +14,7 @@ const api = window.LampaYaniPlaybackLaunch.create({
 });
 function option(player, title, number, unavailable) {
     return {title, group: {player, title}, videos: [{number, url: player, yani_unavailable: unavailable}],
-        launch: video => { played = video; }};
+        launch: (video, time) => { played = video; position = time; }};
 }
 const context = {
     group: {player: 'kodik', title: 'A'},
@@ -28,7 +29,13 @@ assert.deepStrictEqual(dialog.items.map(item => item.title), ['A', 'B']);
 assert.strictEqual(played, undefined);
 dialog.onSelect(dialog.items[0]);
 assert.strictEqual(played.url, 'alloha');
-assert.strictEqual(played.watched.end_time, 43);
+assert.strictEqual(position, 43);
+enabled = true;
+api.offerRecovery(context);
+assert.deepStrictEqual(dialog.items.map(item => item.title), ['stream_same_voice · A', 'stream_retry', 'stream_other', 'history_remove_cancel']);
+dialog.onSelect(dialog.items[0]);
+assert.strictEqual(played.url, 'alloha');
+assert.strictEqual(position, 43);
 api.offerRecovery({...context, alternatives: []});
 assert.strictEqual(dialog.items.length, 2);
 dialog.onSelect(dialog.items[1]);

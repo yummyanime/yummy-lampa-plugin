@@ -1575,6 +1575,15 @@
             : false;
     }
 
+    function sameVoiceRecoveryDefault() {
+        if (isAndroidPlatform()) return true;
+        if (isWebOsPlatform() || LampaYaniUiUtils.isTizenPlatform()) return false;
+        var platform = Lampa.Platform;
+        var name = platform && platform.get ? String(platform.get() || '').toLowerCase() : '';
+        if (name && !/^(web|browser|unknown)$/.test(name)) return false;
+        return Boolean(window.location && /^https?:$/.test(window.location.protocol));
+    }
+
     function isAndroidTvPlatform() {
         return window.LampaYaniUiUtils && typeof LampaYaniUiUtils.isAndroidTvPlatform === 'function'
             ? LampaYaniUiUtils.isAndroidTvPlatform()
@@ -1697,6 +1706,9 @@
     var destroySkipPrompt = playbackWatcherApi.destroySkipPrompt;
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
+        preferSameVoiceRecovery: function () {
+            return triggerSettingEnabled(undefined, 'yani_recovery_same_voice', sameVoiceRecoveryDefault());
+        },
         recordSource: recordSource,
         sourceId: playbackSourceId,
         t: t,
@@ -2080,6 +2092,7 @@
         t: t,
         importShikimori: function () { listImport.start(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
+        sameVoiceRecoveryDefault: sameVoiceRecoveryDefault,
         sourceEnabled: isPlaybackSourceEnabled,
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },

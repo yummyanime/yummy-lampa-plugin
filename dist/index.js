@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.64.28',
-        build: {hash: 'f2e848042a', date: '2026-12-16', type: 'test'},
+        build: {hash: 'b2daf9b436', date: '2026-12-16', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -615,6 +615,9 @@ window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":[
     messages.ru.source_unknown = 'Нет данных о просмотре';
     messages.ru.stream_failed = 'Ошибка воспроизведения';
     messages.ru.stream_retry = 'Повторить';
+    messages.ru.recovery_same_voice = 'Та же озвучка при сбое';
+    messages.ru.recovery_same_voice_description = 'Сначала предлагать ту же серию с той же озвучкой на другом источнике и продолжать с позиции сбоя.';
+    messages.ru.stream_same_voice = 'Та же озвучка';
     messages.ru.stream_other = 'Выбрать другой источник';
     messages.ru.build_diagnostics = 'Диагностика сборки';
     messages.ru.build_version = 'Версия';
@@ -815,6 +818,9 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выб�
     messages.en.source_unknown = 'No playback data';
     messages.en.stream_failed = 'Playback failed';
     messages.en.stream_retry = 'Retry';
+    messages.en.recovery_same_voice = 'Same dub on playback failure';
+    messages.en.recovery_same_voice_description = 'Offer the same episode and dub from another source first and resume from the last position.';
+    messages.en.stream_same_voice = 'Same dub';
     messages.en.stream_other = 'Choose another source';
     messages.en.build_diagnostics = 'Build diagnostics';
     messages.en.build_version = 'Version';
@@ -1140,6 +1146,9 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.source_unknown = 'Немає даних про перегляд';
     messages.uk.stream_failed = 'Помилка відтворення';
     messages.uk.stream_retry = 'Повторити';
+    messages.uk.recovery_same_voice = 'Те саме озвучення при збої';
+    messages.uk.recovery_same_voice_description = 'Спочатку пропонувати ту саму серію з тим самим озвученням на іншому джерелі та продовжувати з місця збою.';
+    messages.uk.stream_same_voice = 'Те саме озвучення';
     messages.uk.stream_other = 'Вибрати інше джерело';
     messages.uk.build_diagnostics = 'Діагностика збірки';
     messages.uk.build_version = 'Версія';
@@ -6945,6 +6954,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (item.mime) result.mime = String(item.mime);
         if (item.quality && typeof item.quality === 'object') result.quality = hintedQualities(item.quality, item.extensionHint);
         if (item.headers && typeof item.headers === 'object') result.headers = item.headers;
+        if (Array.isArray(item.subtitles) && item.subtitles.length) result.subtitles = item.subtitles;
         if (item.poster) result.poster = item.poster;
         return result;
     }
@@ -9950,6 +9960,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 param: {name: 'yani_menu_usage_policy', type: 'button'},
                 field: {name: t('usage_policy_title'), description: t('usage_policy_settings_description')},
                 onChange: showUsagePolicy
+            });
+
+            addParam({
+                component: 'yani_options',
+                param: {name: 'yani_recovery_same_voice', type: 'trigger', default: deps.sameVoiceRecoveryDefault()},
+                field: {name: t('recovery_same_voice'), description: t('recovery_same_voice_description')}
             });
 
             addParam({
@@ -14501,6 +14517,66 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         };
         var FALLBACK_COLOR_COUNT = 8;
 
+        function subtitleLanguages(language) {
+            if (language === 'uk') return ['ukr', 'eng', 'rus', 'jpn'];
+            if (language === 'ru') return ['rus', 'eng', 'jpn'];
+            return ['eng', 'jpn'];
+        }
+
+        function subtitleTracks(payload, language) {
+            var rows = payload && Array.isArray(payload.subtitles) ? payload.subtitles : [];
+            return subtitleLanguages(language).map(function (lang) {
+                var row = rows.filter(function (item) {
+                    return item && item.lang === lang &&
+                        /^https:\/\/subs[0-9]*\.strem\.io\//i.test(String(item.url || ''));
+                })[0];
+                return row ? {url: row.url, lang: lang, label: lang.toUpperCase() + ' · OpenSubtitles'} : null;
+            }).filter(Boolean);
+        }
+
+        function subtitleJson(url) {
+            return fetch(url).then(function (response) {
+                if (!response.ok) throw new Error('Subtitles HTTP ' + response.status);
+                return response.json();
+            });
+        }
+
+        function subtitleLookup(card) {
+            var remote = card.yani_remote_ids || {};
+            var type = typeof card.yani_type === 'string' ? card.yani_type : card.yani_type && card.yani_type.alias;
+            var movie = type === 'movie' || type === 'film';
+            var map = window.LampaYaniIdMap;
+            var imdb = remote.imdb_id || card.imdb_id;
+            var ids = imdb ? Promise.resolve([imdb]) : map && map.ids
+                ? map.ids(card.yani_id).then(function (entry) { return entry && entry.imdb || []; })
+                : Promise.resolve([]);
+            return ids.then(function (values) {
+                if (values.length !== 1 || !/^tt[0-9]+$/.test(values[0])) return null;
+                var id = values[0];
+                if (movie) return 'movie/' + id;
+                // A YummyAnime entry can represent a split season or a sequel.
+                // Only use numbering when Cinemeta describes a single season
+                // with the same episode count and release year.
+                if (!Number(card.yani_episodes) || !Number(card.yani_year)) return null;
+                return subtitleJson('https://v3-cinemeta.strem.io/meta/series/' + id + '.json').then(function (data) {
+                    var meta = data && data.meta || {};
+                    var videos = (Array.isArray(meta.videos) ? meta.videos : []).filter(function (video) {
+                        return Number(video.season) > 0 && Number(video.episode) > 0;
+                    });
+                    var total = Number(card.yani_episodes);
+                    var keys = {};
+                    if (videos.length !== total || !videos.every(function (video) {
+                        var n = Number(video.episode);
+                        if (Number(video.season) !== 1 || n % 1 || n > total || keys[n]) return false;
+                        keys[n] = video;
+                        return true;
+                    })) return null;
+                    return keys[1] && String(keys[1].released || '').slice(0, 4) === String(card.yani_year)
+                        ? 'series/' + id + ':1:' : null;
+                });
+            });
+        }
+
         function sourceKey(voice) {
             return String(voice && (voice.sourceId || voice.sourceTitle) || 'other');
         }
@@ -15127,6 +15203,53 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 return section;
             }
 
+            var subtitleRequest;
+            var subtitleGeneration = 0;
+            var subtitleCache = {};
+            var subtitleEpisode;
+            var selectedSubtitle;
+            var subtitleSection;
+
+            function refreshExternalSubtitles(video) {
+                var key = episodeKey(video);
+                if (!subtitleSection || !key || subtitleEpisode === key) return;
+                subtitleEpisode = key;
+                selectedSubtitle = null;
+                var generation = ++subtitleGeneration;
+                subtitleSection.empty().hide();
+                if (!subtitleRequest) subtitleRequest = subtitleLookup(card).catch(function () { return null; });
+                if (!subtitleCache[key]) {
+                    subtitleCache[key] = subtitleRequest.then(function (target) {
+                        if (!target || (target.indexOf('series/') === 0 && !/^[1-9][0-9]*$/.test(key))) return [];
+                        var segment = target.indexOf('series/') === 0 ? target + key : target;
+                        return subtitleJson('https://opensubtitles-v3.strem.io/subtitles/' + segment + '.json').then(function (payload) {
+                            var i18n = window.LampaYaniI18n;
+                            return subtitleTracks(payload, i18n && i18n.getLanguage ? i18n.getLanguage() : 'en');
+                        });
+                    }).catch(function () { delete subtitleCache[key]; return []; });
+                }
+                subtitleCache[key].then(function (tracks) {
+                    if (generation !== subtitleGeneration || !subtitleSection || !tracks.length) return;
+                    subtitleSection.show().append($('<h2></h2>').text(t('subtitle_teams') + ' · ' + t('episode') + ' ' + key));
+                    var list = $('<div class="yani-playback-browser__translations"></div>');
+                    tracks.forEach(function (track) {
+                        var button = $('<div class="yani-playback-browser__translation selector"></div>').text(track.label);
+                        bindFocus(button);
+                        button.on('hover:enter click.yaniExternalSubtitle', function () {
+                            selectedSubtitle = selectedSubtitle === track ? null : track;
+                            list.children().removeClass('active');
+                            button.toggleClass('active', selectedSubtitle === track);
+                        });
+                        list.append(button);
+                    });
+                    subtitleSection.append(list);
+                    var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+                    if (active && active.component === 'yani_playback_browser' && content[0].offsetParent) {
+                        Lampa.Controller.collectionSet(scroll.render());
+                    }
+                });
+            }
+
             function renderVoiceSection(kind, title) {
                 var available = (sourceVoices[selectedSource] || []).filter(function (voice) { return voiceKind(voice) === kind; });
                 if (!available.length) return null;
@@ -15257,6 +15380,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     paintProgress(item, video);
                     paintFlag(item, video);
                     bindFocus(item);
+                    item.on('hover:focus', function () { refreshExternalSubtitles(video); });
                     item.on('hover:long', function () { openProgress(video, item); });
                     item.on('hover:enter click.yaniPlaybackEpisode', function () {
                         if (video.yani_unavailable) {
@@ -15264,7 +15388,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                             return;
                         }
                         last = item[0];
-                        if (options.onEpisode) options.onEpisode(selectedVoice, video, {
+                        var played = selectedSubtitle && subtitleEpisode === key
+                            ? Object.assign({}, video, {yani_external_subtitles: [selectedSubtitle]}) : video;
+                        if (options.onEpisode) options.onEpisode(selectedVoice, played, {
                             element: item[0],
                             collection: scroll.render(),
                             latestEpisode: latestEpisode
@@ -15306,6 +15432,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 var subtitlesSection = renderVoiceSection('subtitles', t('subtitle_teams'));
                 if (voicesSection) content.append(voicesSection);
                 if (subtitlesSection) content.append(subtitlesSection);
+                subtitleGeneration += 1;
+                subtitleEpisode = '';
+                selectedSubtitle = null;
+                subtitleSection = $('<section class="yani-playback-browser__section yani-playback-browser__section--translations"></section>').hide();
+                content.append(subtitleSection);
                 content.append(renderEpisodes());
                 loadKodikFrames();
             }
@@ -15395,7 +15526,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             };
 
             this.render = function (js) { return js ? html[0] : html; };
-            this.destroy = function () { scroll.destroy(); html.remove(); };
+            this.destroy = function () { subtitleGeneration += 1; scroll.destroy(); html.remove(); };
         }
 
         function open(options) {
@@ -15409,7 +15540,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return true;
         }
 
-        return {Component: Component, open: open, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, subtitleTracks: subtitleTracks, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};
@@ -15951,9 +16082,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                             group: voice.group,
                             videos: voice.episodes,
                             unavailable: voice.unavailable,
-                            launch: function (video) {
+                            launch: function (video, recoveryPosition) {
                                 rememberPlayer(voice.group);
-                                launchVideo(card, voice.group, voice.episodes, applySavedPlaybackPosition(card, video), {
+                                var selectedVideo = recoveryPosition > 0 ? Object.assign({}, video, {
+                                    watched: {end_time: recoveryPosition},
+                                    yani_resume_seek: recoveryPosition,
+                                    yani_resume_kind: 'recovery'
+                                }) : applySavedPlaybackPosition(card, video);
+                                launchVideo(card, voice.group, voice.episodes, selectedVideo, {
                                     alternatives: playbackAlternatives(voice)
                                 });
                             }
@@ -18205,6 +18341,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             var episode = window.LampaYaniEpisode;
             var choices = [];
+            var sameTeam = [];
             var teamKey = window.LampaYaniUiUtils.translationKey;
             var currentTeam = teamKey(group.title);
             (context.alternatives || []).forEach(function (entry) {
@@ -18214,16 +18351,25 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 })[0];
                 if (!video) return;
                 var choice = {title: entry.title, entry: entry, video: video};
-                if (currentTeam && teamKey(entry.group.title) === currentTeam) choices.unshift(choice);
+                if (currentTeam && teamKey(entry.group.title) === currentTeam) sameTeam.push(choice);
                 else choices.push(choice);
             });
-            var items = [{title: t('stream_retry'), retry: true}];
+            function launchChoice(choice) {
+                var time = Number(selected.watched && selected.watched.end_time || 0);
+                choice.entry.launch(choice.video, time > 0 ? time : undefined);
+            }
+            var items = deps.preferSameVoiceRecovery && deps.preferSameVoiceRecovery() ? sameTeam.map(function (choice) {
+                return {title: t('stream_same_voice') + ' · ' + choice.title, recoveryChoice: choice};
+            }) : [];
+            choices = sameTeam.concat(choices);
+            items.push({title: t('stream_retry'), retry: true});
             if (choices.length) items.push({title: t('stream_other'), other: true});
             items.push({title: t('history_remove_cancel')});
             showPlaybackSelect({
                 title: reason || t('stream_failed'),
                 items: items,
                 onSelect: function (item) {
+                    if (item.recoveryChoice) return launchChoice(item.recoveryChoice);
                     if (item.retry) {
                         if (selected.yani_stream_origin) delete selected.yani_stream_url;
                         return launchVideo(context.card, group, context.videos, selected, {alternatives: context.alternatives, retry: true});
@@ -18232,11 +18378,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     showPlaybackSelect({
                         title: t('stream_other'),
                         items: choices,
-                        onSelect: function (choice) {
-                            var time = Number(selected.watched && selected.watched.end_time || 0);
-                            if (time > 0) choice.video.watched = Object.assign({}, choice.video.watched, {end_time: time});
-                            choice.entry.launch(choice.video);
-                        }
+                        onSelect: launchChoice
                     });
                 }
             });
@@ -18362,6 +18504,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 });
                 return;
             }
+
+            if (selected.yani_external_subtitles && playInternalPlayer(current, playlist)) return;
 
             if (showDirectPlaybackOptions(card, current, playlist, options)) {
                 return;
@@ -18730,6 +18874,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 quality: quality,
                 headers: item.headers || videoStreamHeaders(item.source),
                 poster: item.poster || '',
+                subtitles: item.source && item.source.yani_external_subtitles,
                 extensionHint: extensionHint,
                 extension: extensionHint,
                 mime: extensionHint === 'mp4' ? 'video/mp4' : extensionHint === 'm3u8' ? 'application/vnd.apple.mpegurl' : ''
@@ -33850,6 +33995,15 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             : false;
     }
 
+    function sameVoiceRecoveryDefault() {
+        if (isAndroidPlatform()) return true;
+        if (isWebOsPlatform() || LampaYaniUiUtils.isTizenPlatform()) return false;
+        var platform = Lampa.Platform;
+        var name = platform && platform.get ? String(platform.get() || '').toLowerCase() : '';
+        if (name && !/^(web|browser|unknown)$/.test(name)) return false;
+        return Boolean(window.location && /^https?:$/.test(window.location.protocol));
+    }
+
     function isAndroidTvPlatform() {
         return window.LampaYaniUiUtils && typeof LampaYaniUiUtils.isAndroidTvPlatform === 'function'
             ? LampaYaniUiUtils.isAndroidTvPlatform()
@@ -33972,6 +34126,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var destroySkipPrompt = playbackWatcherApi.destroySkipPrompt;
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
+        preferSameVoiceRecovery: function () {
+            return triggerSettingEnabled(undefined, 'yani_recovery_same_voice', sameVoiceRecoveryDefault());
+        },
         recordSource: recordSource,
         sourceId: playbackSourceId,
         t: t,
@@ -34355,6 +34512,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         t: t,
         importShikimori: function () { listImport.start(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
+        sameVoiceRecoveryDefault: sameVoiceRecoveryDefault,
         sourceEnabled: isPlaybackSourceEnabled,
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },
