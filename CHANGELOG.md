@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.32] - 2026-12-17
+
+### Added
+
+- Logos of Сербин and NoNameDUB Project
+
 ## [0.64.31] - 2026-12-17
 
 ### Added

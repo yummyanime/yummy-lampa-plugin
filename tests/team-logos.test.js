@@ -41,7 +41,8 @@ const withLogo = {
     'Творческая студия МИР': 'studio-mir', 'Студия МИР': 'studio-mir',
     'AniMaunt': 'animaunt', 'Animaunt': 'animaunt', 'AniMaunt & OpenDub': 'animaunt', 'MedusaSub': 'medusasub', 'Onibaku': 'onibaku',
     'TVShows': 'tvshows', 'Манипулятор': 'manipulyator',
-    'AniFilm': 'anifilm', 'Kazoku Project': 'kazoku-project'
+    'AniFilm': 'anifilm', 'Kazoku Project': 'kazoku-project',
+    'Сербин': 'serbin', 'NoNameDUB Project': 'nonamedub-project', 'NoNameDub': 'nonamedub-project'
 };
 Object.keys(withLogo).forEach((name) => {
     const info = badges.resolve(name, 'voices');
