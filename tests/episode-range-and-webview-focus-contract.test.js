@@ -12,7 +12,9 @@ assert.match(externalPlayer, /function waitForWebViewFocus\(\)[\s\S]{0,180}setTi
 
 assert.match(menu, /var EPISODE_RANGE_SIZE = 24/);
 assert.match(menu, /var EPISODE_RANGE_THRESHOLD = 48/);
-assert.match(menu, /function showEpisodeRanges\(card, group, videos, allVideos, resetItems, flags\)/);
+assert.match(menu, /function showEpisodeRanges\(card, group, videos, allVideos, resetItems, flags, alternatives\)/);
+assert.match(menu, /showEpisodeRange\(card, group, videos\.slice\([^\n]+flags, \{\s*alternatives: alternatives,/);
+assert.match(menu, /launchVideo\(card, group, playlist, applySavedPlaybackPosition\(card, item\.video\), \{alternatives: options\.alternatives\}\)/);
 assert.match(menu, /function showEpisodeRange\(card, group, visibleVideos, playlist, allVideos, resetItems, flags, options\)/);
 assert.match(menu, /videos\.slice\(startAt, startAt \+ EPISODE_RANGE_SIZE\)/);
 assert.match(menu, /restoreOnBack: false/);
