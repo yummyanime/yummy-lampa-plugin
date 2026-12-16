@@ -58,7 +58,23 @@
             var map = window.LampaYaniIdMap;
             var imdb = remote.imdb_id || card.imdb_id;
             var ids = imdb ? Promise.resolve([imdb]) : map && map.ids
-                ? map.ids(card.yani_id).then(function (entry) { return entry && entry.imdb || []; })
+                ? map.ids(card.yani_id).then(function (entry) {
+                    if (!entry || entry.imdb.length) return entry && entry.imdb || [];
+                    var kind = movie ? 'movie' : 'tv';
+                    var ids = entry[kind];
+                    var lampa = window.Lampa;
+                    var tmdb = lampa && (lampa.Api && lampa.Api.sources && lampa.Api.sources.tmdb || lampa.TMDB);
+                    if (!tmdb || !tmdb.get || ids.length !== 1) return [];
+                    return new Promise(function (resolve) {
+                        var timer = setTimeout(function () { resolve([]); }, 4000);
+                        function done(external) {
+                            clearTimeout(timer);
+                            resolve(external && external.imdb_id ? [external.imdb_id] : []);
+                        }
+                        try { tmdb.get(kind + '/' + ids[0] + '/external_ids', {}, done, function () { done(); }); }
+                        catch (error) { done(); }
+                    });
+                })
                 : Promise.resolve([]);
             return ids.then(function (values) {
                 if (values.length !== 1 || !/^tt[0-9]+$/.test(values[0])) return null;
@@ -67,13 +83,14 @@
                 // A YummyAnime entry can represent a split season or a sequel.
                 // Only use numbering when Cinemeta describes a single season
                 // with the same episode count and release year.
-                if (!Number(card.yani_episodes) || !Number(card.yani_year)) return null;
+                var count = card.yani_episodes;
+                var total = Number(count && typeof count === 'object' ? count.count : count);
+                if (!total || !Number(card.yani_year)) return null;
                 return subtitleJson('https://v3-cinemeta.strem.io/meta/series/' + id + '.json').then(function (data) {
                     var meta = data && data.meta || {};
                     var videos = (Array.isArray(meta.videos) ? meta.videos : []).filter(function (video) {
                         return Number(video.season) > 0 && Number(video.episode) > 0;
                     });
-                    var total = Number(card.yani_episodes);
                     var keys = {};
                     if (videos.length !== total || !videos.every(function (video) {
                         var n = Number(video.episode);
@@ -1050,7 +1067,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, subtitleTracks: subtitleTracks, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, subtitleTracks: subtitleTracks, subtitleLookup: subtitleLookup, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};
