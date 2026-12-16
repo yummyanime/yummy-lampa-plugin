@@ -789,6 +789,7 @@
                             if (options.onUnavailable) options.onUnavailable();
                             return;
                         }
+                        last = item[0];
                         if (options.onEpisode) options.onEpisode(selectedVoice, video, {
                             element: item[0],
                             collection: scroll.render(),
@@ -854,7 +855,7 @@
                 Lampa.Controller.add('content', {
                     toggle: function () {
                         // Also the return from the player: show where it got to.
-                        followResume();
+                        if (!last || !content[0].contains(last)) followResume();
                         refreshProgress();
                         var target = last && content[0].contains(last) ? last : initialTarget();
                         Lampa.Controller.collectionSet(scroll.render());

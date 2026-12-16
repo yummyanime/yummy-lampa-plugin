@@ -702,7 +702,8 @@
                 return notes.join(' · ');
             }
             if (row.status === 'ok' && row.value !== undefined && row.value !== '') {
-                if (row.id === 'aniliberty' || row.id === 'animevost') notes.push(t('self_check_found').replace('{count}', String(row.value)));
+                if (row.id === 'yummyplayer') notes.push(t(row.value ? 'self_check_found' : 'self_check_no_episodes').replace('{count}', String(row.value)));
+                else if (row.id === 'aniliberty' || row.id === 'animevost') notes.push(t('self_check_found').replace('{count}', String(row.value)));
                 else if (row.id === 'resolver') notes.push(t('version_label') + ' ' + row.value);
                 else notes.push(String(row.value));
             }
@@ -712,7 +713,8 @@
             if (row.id === 'resolver' && row.status === 'warn') notes.push(t('version_label') + ' ' + (row.value || '?'));
             if (row.note) notes.push(t('self_check_' + row.note));
             if (row.disabled) notes.push(t('self_check_source_off'));
-            if (row.error) notes.push(row.error === 'timeout' ? t('self_check_timeout') : row.error);
+            if (row.id === 'yummyplayer' && row.status === 'fail') notes.push(t('self_check_source_no_response'));
+            else if (row.error) notes.push(row.error === 'timeout' ? t('self_check_timeout') : row.error);
             if (row.status !== 'off' && row.status !== 'info' && row.ms >= 0 && row.id !== 'live' && row.id !== 'kodik_frames') notes.push(row.ms + ' ms');
             return notes.join(' · ');
         }
@@ -725,7 +727,7 @@
             var language = LampaYaniI18n.getLanguage();
             var sources = PLAYBACK_SOURCE_IDS.map(function (id) {
                 var site = RESOLVER_SITE_IDS.indexOf(id) >= 0 || id === 'animeon';
-                var check = site ? 'resolver' : id === 'aniliberty' || id === 'animevost' ? id : 'api';
+                var check = site ? 'resolver' : ['aniliberty', 'animevost', 'yummyplayer'].indexOf(id) >= 0 ? id : 'api';
                 if (!deps.sourceEnabled(id)) return {id: id, note: 'self_check_source_off'};
                 if (site && sites && !sites.sitesFor(language, deps.sourceEnabled).some(function (item) { return item.id === id; })) {
                     return {id: id, note: 'source_language_off'};

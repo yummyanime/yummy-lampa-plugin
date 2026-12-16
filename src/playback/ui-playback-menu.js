@@ -64,9 +64,7 @@
             controller: 'content',
             element: null,
             collection: null,
-            detail: null,
-            browser: false,
-            latestEpisode: NaN
+            browser: false
         };
 
         function videoSourceUrl(video) {
@@ -182,7 +180,6 @@
             playbackReturnState.controller = controller;
             playbackReturnState.element = target || null;
             playbackReturnState.collection = root && root.length ? root : null;
-            playbackReturnState.detail = playbackReturnSnapshot();
         }
 
         function setPlaybackBrowserReturn(meta) {
@@ -194,31 +191,6 @@
                 ? meta.collection
                 : meta.collection ? $(meta.collection) : null;
             playbackReturnState.browser = true;
-            playbackReturnState.latestEpisode = Number(meta.latestEpisode);
-        }
-
-        function finishPlaybackBrowserReturn(context) {
-            if (!playbackReturnState.browser || !context || !context.selected) return false;
-            var Episode = window.LampaYaniEpisode;
-            var value = Episode && Episode.valueOf ? Episode.valueOf(context.selected) : context.selected.number || context.selected.index;
-            var current = Episode && Episode.number ? Episode.number(value) : Number(String(value || '').replace(',', '.'));
-            var utils = window.LampaYaniUiUtils;
-            var watched = context.selected.watched || {};
-            var finished = utils && utils.isEpisodeFinished
-                ? utils.isEpisodeFinished(watched.end_time || watched.time, context.selected.duration || watched.duration, watched)
-                : Boolean(watched.completed || watched.finished);
-            if (!finished || !isFinite(current) || !isFinite(playbackReturnState.latestEpisode) || current < playbackReturnState.latestEpisode) return false;
-            var detail = playbackReturnState.detail;
-            playbackReturnState.browser = false;
-            playbackReturnState.latestEpisode = NaN;
-            if (detail) {
-                playbackReturnState.controller = detail.controller || 'content';
-                playbackReturnState.element = detail.element || null;
-                playbackReturnState.collection = detail.collection || null;
-            }
-            var activity = window.Lampa && Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
-            if (activity && activity.component === 'yani_playback_browser' && Lampa.Activity.backward) Lampa.Activity.backward();
-            return true;
         }
 
         function playbackReturnSnapshot() {
@@ -234,9 +206,7 @@
             playbackReturnState.controller = 'content';
             playbackReturnState.element = null;
             playbackReturnState.collection = null;
-            playbackReturnState.detail = null;
             playbackReturnState.browser = false;
-            playbackReturnState.latestEpisode = NaN;
         }
 
         function restorePlaybackInteraction(snapshot, options) {
@@ -257,7 +227,9 @@
                         var activeFocus = document.querySelector('.selector.focus');
                         var focusInCollection = !snapshot.collection || !snapshot.collection.length ||
                             snapshot.collection[0] === activeFocus || snapshot.collection[0].contains(activeFocus);
-                        if (activeController === expectedController && activeFocus && focusInCollection) {
+                        if (activeController === expectedController && activeFocus && focusInCollection &&
+                            (!playbackReturnState.browser || !snapshot.element ||
+                                !document.documentElement.contains(snapshot.element) || activeFocus === snapshot.element)) {
                             clearPlaybackReturn();
                             return;
                         }
@@ -1068,7 +1040,6 @@
             beginPlaybackNavigation: beginPlaybackNavigation,
             playbackReturnSnapshot: playbackReturnSnapshot,
             setPlaybackBrowserReturn: setPlaybackBrowserReturn,
-            finishPlaybackBrowserReturn: finishPlaybackBrowserReturn,
             clearPlaybackReturn: clearPlaybackReturn,
             restorePlaybackInteraction: restorePlaybackInteraction,
             showPlaybackSelect: showPlaybackSelect,

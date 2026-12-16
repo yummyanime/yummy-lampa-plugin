@@ -181,6 +181,11 @@
         {id: 'yummystatus', run: yummyStatus},
         {id: 'aniliberty', run: aniliberty},
         {id: 'animevost', run: animevost},
+        {id: 'yummyplayer', run: function () {
+            return LampaYaniApi.checkYummyPlayerEpisodes().then(function (count) {
+                return {status: 'ok', value: count};
+            });
+        }},
         {id: 'skip_sources', run: skipSources},
         {id: 'wikidata', run: wikidata},
         {id: 'resolver', run: resolver},

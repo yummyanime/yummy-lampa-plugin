@@ -87,7 +87,7 @@ assert.strictEqual(SelfCheck.compareVersions('1.10.0', '1.4.0'), 1);
 const signedOut = SelfCheck.run().then(function (rows) {
     const byId = {};
     rows.forEach(function (row) { byId[row.id] = row; });
-    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,yummystatus,aniliberty,animevost,skip_sources,wikidata,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
+    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,yummystatus,aniliberty,animevost,yummyplayer,skip_sources,wikidata,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
     assert.strictEqual(byId.device.status, 'info');
     assert.strictEqual(byId.device.parts.join(' '), 'Lampa 3.4.8 webos memory_gb:4 cores:4');
     assert.strictEqual(byId.api.status, 'ok');

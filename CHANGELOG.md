@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Changed
+
+- Closing the player keeps the selected source, dubbing and episode focused, including after finishing the latest episode.
+- Source checks distinguish a disabled YummyPlayer, a test title with no ready episodes and an API that cannot be reached.
+- YummyPlayer is disabled by default. Enable it manually in the playback source settings.
+
 ## [0.64.28] - 2026-12-16
 
 ### Changed

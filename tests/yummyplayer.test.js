@@ -23,8 +23,14 @@ async function check() {
     assert.strictEqual(videos[0].iframe_url, 'https://yummyplayer.me/player/27233/1');
     assert.strictEqual((await episodes(99)).length, 0);
     assert.strictEqual(reads, 1);
+    await assert.rejects(window.LampaYaniApi.checkYummyPlayerEpisodes(), /CORS/);
     direct = true;
-    assert.strictEqual((await episodes(27233)).length, 0);
+    assert.strictEqual(await window.LampaYaniApi.checkYummyPlayerEpisodes(), 0);
+
+    assert.strictEqual((await episodes(100)).length, 0);
+    window.LampaYaniConfig.yummySnapshot = {updated: Date.now(), titles: {21797: ['1', '8']}};
+    ctx.fetch = () => { throw new Error('Cached title must not wait for API'); };
+    assert.strictEqual((await episodes(21797)).length, 2);
     console.log('YummyPlayer fallback passed');
 }
 check().catch(error => { console.error(error); process.exitCode = 1; });

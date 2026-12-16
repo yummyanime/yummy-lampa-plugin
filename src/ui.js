@@ -227,7 +227,6 @@
     var playerKey = playbackMenu.playerKey;
     var beginPlaybackNavigation = playbackMenu.beginPlaybackNavigation;
     var playbackReturnSnapshot = playbackMenu.playbackReturnSnapshot;
-    var finishPlaybackBrowserReturn = playbackMenu.finishPlaybackBrowserReturn;
     var clearPlaybackReturn = playbackMenu.clearPlaybackReturn;
     var restorePlaybackInteraction = playbackMenu.restorePlaybackInteraction;
     var showPlaybackSelect = playbackMenu.showPlaybackSelect;
@@ -1590,7 +1589,7 @@
 
     var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'yummyplayer', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'];
     var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost', yummyplayer: 'YummyPlayer', anidub: 'AniDub', amedia: 'Amedia', sameband: 'SameBand', animebesst: 'Animebesst', animeon: 'AnimeOn'};
-    var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
+    var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh', 'yummyplayer'];
 
     function playbackSourceDefaultEnabled(sourceId) {
         // CVH exposes direct MP4 streams, which the Android internal player
@@ -1708,7 +1707,6 @@
         videoSourceUrl: videoSourceUrl,
         playbackReturnSnapshot: playbackReturnSnapshot,
         restorePlaybackInteraction: restorePlaybackInteraction,
-        finishPlaybackBrowserReturn: finishPlaybackBrowserReturn,
         showPlaybackSelect: showPlaybackSelect,
         showDirectPlaybackOptions: showDirectPlaybackOptions,
         rememberPlayback: rememberPlayback,

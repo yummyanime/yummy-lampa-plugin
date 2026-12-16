@@ -40,7 +40,7 @@ assert.match(source, /if \(titleButton && !\$\(last\)\.hasClass\('yani-playback-
 assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\)\) \{\s*return focusElement\(content\.find\('\.yani-playback-browser__source\.active'\)/);
 assert.match(source, /if \(\$\(last\)\.hasClass\('yani-playback-browser__title-button'\) && from && !\$\(from\)\.hasClass\('yani-playback-browser__source'\)\)/);
 // Returning from the player repaints the progress bars.
-assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*followResume\(\);\s*refreshProgress\(\);/);
+assert.match(source, /toggle: function \(\) \{\s*\/\/[^\n]*\n\s*if \(!last \|\| !content\[0\]\.contains\(last\)\) followResume\(\);\s*refreshProgress\(\);/);
 // Loaded frames are added in place: a full re-render lost the focus.
 assert.ok(!/episodeThumbnails\(malId\)\.then\(function \(images\) \{[^}]*render\(\)/.test(source));
 assert.match(source, /Lampa\.Layer\.update\(html\)/, 'the scroll gets its height even when the first toggle came too early');

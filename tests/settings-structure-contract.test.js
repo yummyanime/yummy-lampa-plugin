@@ -25,7 +25,7 @@ const settingsOrder = [
 assert.ok(settingsOrder.every((position) => position >= 0), 'every settings section must be registered');
 assert.deepStrictEqual(settingsOrder, settingsOrder.slice().sort((left, right) => left - right),
     'settings sections must follow the intended TV-friendly order');
-assert.match(ui, /EXPERIMENTAL_PLAYBACK_SOURCE_IDS = \['alloha', 'cvh'\]/,
+assert.match(ui, /EXPERIMENTAL_PLAYBACK_SOURCE_IDS = \['alloha', 'cvh', 'yummyplayer'\]/,
     'Alloha and CVH must be treated as experimental sources');
 assert.match(ui, /if \(sourceId === 'cvh'\) \{[\s\S]{0,240}return isAndroidPlatform\(\) \|\| \(isWebOsPlatform\(\) && !fromFile\)/,
     'CVH must default to enabled on Android and on WebOS outside the file:// LG app');

@@ -14,7 +14,6 @@
         var videoSourceUrl = deps.videoSourceUrl;
         var playbackReturnSnapshot = deps.playbackReturnSnapshot;
         var restorePlaybackInteraction = deps.restorePlaybackInteraction;
-        var finishPlaybackBrowserReturn = deps.finishPlaybackBrowserReturn || function () { return false; };
         var showPlaybackSelect = deps.showPlaybackSelect;
         var showDirectPlaybackOptions = deps.showDirectPlaybackOptions;
         var rememberPlayback = deps.rememberPlayback;
@@ -697,7 +696,6 @@
                 if (playbackReturnState.session !== session) return;
                 // Player.callback can fire before Lampa finishes removing its
                 // player controller. Verify the detail focus after that lifecycle.
-                finishPlaybackBrowserReturn(context);
                 restorePlaybackInteraction(null, {timeout: 2400, interval: 120});
             });
         }
@@ -913,7 +911,6 @@
                     externalLaunch += 1;
                     updatePlaybackProgress(context, result.position, result.duration, true);
                     if (result.finished && openNextAfterExternal(context)) return;
-                    finishPlaybackBrowserReturn(context);
                 }
             };
         }
