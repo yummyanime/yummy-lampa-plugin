@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.30',
-        build: {hash: 'd7e26ab8d0', date: '2026-12-17', type: 'production'},
+        version: '0.64.31',
+        build: {hash: '44a4658c11', date: '2026-12-17', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -671,6 +671,10 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выб�
     messages.ru.auto_next_description = 'В конце серии запускать следующую и заранее готовить её поток. Во внешнем плеере Android следующая серия открывается, если предыдущая досмотрена до конца';
     messages.ru.embedded_remote_keys = 'ОК — пауза, влево и вправо — перемотка, «Назад» — выход';
     messages.ru.embedded_remote_start = 'Нажмите ОК, чтобы начать просмотр';
+    messages.ru.embedded_remote_keys_audio = 'ОК — пауза, влево и вправо — перемотка, вверх и вниз — озвучка, «Назад» — выход';
+    messages.ru.embedded_remote_skip = 'ОК — пропустить';
+    messages.ru.embedded_remote_audio = 'Озвучка';
+    messages.ru.embedded_remote_original = 'Оригинал';
     messages.ru.auto_next_starting = 'Следующая серия:';
     messages.ru.fillers_count = 'Филлеров:';
     messages.ru.import_shiki = 'Перенести списки из Shikimori';
@@ -874,6 +878,10 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.en.auto_next_description = 'Start the next episode when one ends and resolve its stream in advance. In an external Android player the next episode opens when the previous one was played to the end';
     messages.en.embedded_remote_keys = 'OK to pause, left and right to seek, Back to leave';
     messages.en.embedded_remote_start = 'Press OK to start watching';
+    messages.en.embedded_remote_keys_audio = 'OK to pause, left and right to seek, up and down for the dub, Back to leave';
+    messages.en.embedded_remote_skip = 'OK to skip';
+    messages.en.embedded_remote_audio = 'Dub';
+    messages.en.embedded_remote_original = 'Original';
     messages.en.auto_next_starting = 'Next episode:';
     messages.en.fillers_count = 'Fillers:';
     messages.en.import_shiki = 'Copy lists from Shikimori';
@@ -1409,6 +1417,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.uk.auto_next_description = 'Наприкінці серії запускати наступну та заздалегідь готувати її потік. У зовнішньому плеєрі Android наступна серія відкривається, якщо попередню переглянуто до кінця';
     messages.uk.embedded_remote_keys = 'ОК — пауза, вліво та вправо — перемотування, «Назад» — вихід';
     messages.uk.embedded_remote_start = 'Натисніть ОК, щоб почати перегляд';
+    messages.uk.embedded_remote_keys_audio = 'ОК — пауза, вліво та вправо — перемотування, вгору та вниз — озвучення, «Назад» — вихід';
+    messages.uk.embedded_remote_skip = 'ОК — пропустити';
+    messages.uk.embedded_remote_audio = 'Озвучення';
+    messages.uk.embedded_remote_original = 'Оригінал';
     messages.uk.auto_next_starting = 'Наступна серія:';
     messages.uk.fillers_count = 'Філерів:';
     messages.uk.import_shiki = 'Перенести списки з Shikimori';
@@ -18145,6 +18157,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var isAndroidPlatform = deps.isAndroidPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
         var usesEmbeddedRemote = deps.usesEmbeddedRemote || function () { return false; };
+        // The viewer's dubbings for a title, best first, and the one last chosen
+        // in YummyPlayer itself.
+        var preferredVoices = deps.preferredVoices || function () { return []; };
+        var yummyAudioMemory = deps.yummyAudioMemory || {get: function () { return ''; }, set: function () {}};
         var playbackWatcherApi = deps.playbackWatcherApi;
         var updatePlaybackProgress = deps.updatePlaybackProgress || function () {};
         var stopPlaybackWatcher = deps.stopPlaybackWatcher;
@@ -18525,6 +18541,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         function openEmbeddedEpisode(card, group, selected, url) {
             if (!url || !Lampa.Activity || !Lampa.Activity.push) return false;
             try {
+                // Read before this launch writes YummyPlayer as the dubbing.
+                var voices = preferredVoices(card);
                 rememberPlayback(card, group, selected);
                 addToLampaHistory(card);
                 // The embedded site player is still a watch, so the account has to
@@ -18536,7 +18554,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 // pages are cross-origin, so remove the unusable old prompt.
                 stopPlaybackWatcher();
                 destroySkipPrompt();
-                openEmbeddedSession(card, group, selected);
+                openEmbeddedSession(card, group, selected, url, voices);
                 Lampa.Activity.push({
                     url: 'yani/player',
                     title: episodeTitle(card, selected),
@@ -18565,9 +18583,30 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return utils && utils.isEpisodeFinished && utils.isEpisodeFinished(position, video && video.duration, watched) ? 0 : position;
         }
 
-        function openEmbeddedSession(card, group, selected) {
+        // What YummyPlayer is told: the dubbing to start with and the skip setting.
+        function yummyPlayerOptions(card, voices) {
+            var remote = window.LampaYaniEmbeddedRemote;
+            var utils = window.LampaYaniUiUtils;
+            return {
+                audio: function (audios) {
+                    var own = yummyAudioMemory.get(card);
+                    return remote.pickAudio(audios, (own ? [own] : []).concat(voices || []), utils && utils.translationKey);
+                },
+                audioChosen: function (value) {
+                    yummyAudioMemory.set(card, value.label || value.alias);
+                },
+                skipMode: function () {
+                    return Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
+                }
+            };
+        }
+
+        function openEmbeddedSession(card, group, selected, url, voices) {
             embeddedSession = null;
-            if (!usesEmbeddedRemote() || !card || !selected) return;
+            var remote = window.LampaYaniEmbeddedRemote;
+            // YummyPlayer is listened to on every platform, see ui-player.js.
+            var yummy = Boolean(remote && remote.kindOf(url) === 'yummyplayer');
+            if ((!usesEmbeddedRemote() && !yummy) || !card || !selected) return;
             var known = playbackWatcherApi.context && playbackWatcherApi.context();
             var context = known && known.selected === selected ? known
                 : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: []};
@@ -18598,7 +18637,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     syncServerProgress(next);
                     return {url: url, resume: resumePosition(next), title: episodeTitle(card, next)};
                 },
-                close: function () { if (embeddedSession === session) embeddedSession = null; }
+                close: function () { if (embeddedSession === session) embeddedSession = null; },
+                yummy: yummy ? yummyPlayerOptions(card, voices) : null
             };
             embeddedSession = session;
         }
@@ -23462,12 +23502,38 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return videos.sort(function (a, b) { return a.index - b.index; });
     }
 
+    // The dubbing of the page to start with: the first of the viewer's own
+    // dubbings, in their order, that the page has. Names are compared by `key`
+    // (the team-name key of ui-utils); "original" is the Japanese track.
+    function pickAudio(audios, voices, key) {
+        key = key || function (value) { return String(value || '').trim().toLowerCase(); };
+        var list = Array.isArray(audios) ? audios : [];
+        var wanted = Array.isArray(voices) ? voices : [];
+        for (var i = 0; i < wanted.length; i += 1) {
+            var name = key(wanted[i]);
+            if (!name) continue;
+            for (var j = 0; j < list.length; j += 1) {
+                var item = list[j];
+                if (item && (item.alias === wanted[i] || item.label && key(item.label) === name)) return item.alias;
+            }
+        }
+        return '';
+    }
+
     var ADAPTERS = {
         yummyplayer: {
             autoplayDelay: 1000,
+            // The page also carries several dubbings and knows its own opening
+            // and ending, so it gets the commands below as well.
+            extras: true,
             command: function (name, value) {
                 if (name === 'duration') return null;
                 if (name === 'seek') return {type: 'playback.seek', data: {to: value}};
+                if (name === 'audio') return {type: 'source.setAudio', data: {audio: value}};
+                if (name === 'skip') return {type: 'playback.skipSegment'};
+                // Skipping is decided here, by the viewer's own setting.
+                if (name === 'features') return {type: 'features.set', data: {autoSkip: false}};
+                if (name === 'chrome') return {type: 'ui.setChromeVisible', data: {visible: Boolean(value)}};
                 return {type: 'playback.' + name};
             },
             read: function (message) {
@@ -23476,6 +23542,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 if (type === 'time' || type === 'seeked') return {type: 'time', value: positive(data.time)};
                 if (type === 'duration') return {type: 'duration', value: positive(data.duration)};
                 if (type === 'play' || type === 'pause' || type === 'ended') return {type: type};
+                if (type === 'audios') return {type: 'audios', value: Array.isArray(data.audios) ? data.audios : []};
+                if (type === 'audio') return {type: 'audio', value: data};
+                if (type === 'segment') return {type: 'segment', value: data};
                 return null;
             }
         },
@@ -23562,6 +23631,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
      * @param {function} deps.view - draws {playing, position, duration, hint, visible}
      * @param {function} deps.progress - (position, duration, final)
      * @param {function} deps.ended - the episode played to its end
+     * @param {function} [deps.audio] - (audios) alias of the dubbing to start with
+     * @param {function} [deps.audioChosen] - ({alias, label}) the viewer switched it
+     * @param {function} [deps.skipMode] - the viewer's skip setting: off, op, ed, op_ed, suggest
+     * @param {boolean} [deps.hideChrome] - the page's own controls give way to the panel
      */
     function create(deps) {
         var adapter = ADAPTERS[deps.kind];
@@ -23582,7 +23655,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 playing: state.playing !== false,
                 position: state.target === null ? state.position : state.target,
                 duration: state.duration,
-                hint: state.hint,
+                hint: state.hint === 'keys' && adapter.extras && state.audios.length > 1 ? 'keys_audio' : state.hint,
+                label: state.label,
                 visible: visible
             });
         }
@@ -23642,7 +23716,73 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             stopAutoplay();
             // The page may have restored a later position of its own.
             if (state.resume >= RESUME_FROM && state.position < state.resume - RESUME_FROM) jump(state.resume);
+            if (adapter.extras) {
+                send('features');
+                if (deps.hideChrome) send('chrome', false);
+                pickAudio();
+            }
             show(PANEL_TIME * 2);
+        }
+
+        // The page switches dubbings only once it plays, so the choice waits
+        // for both the start and the list.
+        function pickAudio() {
+            if (!state.started || state.audioPicked || !state.audios.length || !deps.audio) return;
+            state.audioPicked = true;
+            var alias = deps.audio(state.audios);
+            var active = state.audios.filter(function (item) { return item && item.active; })[0];
+            if (alias && (!active || active.alias !== alias)) send('audio', alias);
+        }
+
+        function audioIndex() {
+            var current = state.audio && state.audio.alias;
+            for (var i = 0; i < state.audios.length; i += 1) {
+                if (current ? state.audios[i].alias === current : state.audios[i].active) return i;
+            }
+            return 0;
+        }
+
+        function cycleAudio(direction) {
+            if (!adapter.extras || state.audios.length < 2 || !state.started) return show();
+            var next = state.audios[(audioIndex() + direction + state.audios.length) % state.audios.length];
+            state.audio = next;
+            state.byKey = true;
+            state.hint = 'audio';
+            state.label = next.label || '';
+            send('audio', next.alias);
+            show();
+        }
+
+        // Openings and endings come from the page: it knows them for its own
+        // file. Whether they are skipped follows the viewer's setting.
+        function segment(value) {
+            var kind = value && value.kind;
+            if (kind !== 'opening' && kind !== 'ending') return;
+            if (value.action !== 'entered') {
+                if (state.segment && state.segment.kind === kind) {
+                    state.segment = null;
+                    if (state.hint === 'skip') state.hint = '';
+                    if (panelTimer) draw(true);
+                }
+                return;
+            }
+            var mode = deps.skipMode ? String(deps.skipMode() || 'off') : 'off';
+            if (mode === 'op_ed' || mode === 'op' && kind === 'opening' || mode === 'ed' && kind === 'ending') {
+                send('skip');
+                return;
+            }
+            if (mode === 'off') return;
+            state.segment = value;
+            state.hint = 'skip';
+            show(Math.max(PANEL_TIME, (Number(value.end) - Number(value.start)) * 1000 || 0));
+        }
+
+        function enter() {
+            if (!state.segment) return toggle();
+            state.segment = null;
+            state.hint = '';
+            send('skip');
+            show();
         }
 
         function sendSeek() {
@@ -23713,6 +23853,15 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 if (panelTimer) draw(true);
             } else if (event.type === 'ended') {
                 finish();
+            } else if (event.type === 'audios') {
+                state.audios = event.value.filter(function (item) { return item && typeof item.alias === 'string'; });
+                pickAudio();
+            } else if (event.type === 'audio') {
+                state.audio = event.value;
+                if (state.byKey && deps.audioChosen && event.value && event.value.alias) deps.audioChosen(event.value);
+                state.byKey = false;
+            } else if (event.type === 'segment') {
+                segment(event.value);
             }
         }
 
@@ -23764,6 +23913,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 presses: 0, pressedAt: 0, direction: 0,
                 resume: Math.max(0, Number(options.resume) || 0),
                 hint: 'keys',
+                label: '',
+                audios: [], audio: null, audioPicked: false, byKey: false, segment: null,
                 // Last words of the page that was in the frame before.
                 ignoreUntil: options.replaced ? Date.now() + 1000 : 0
             };
@@ -23786,7 +23937,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             destroy: destroy,
             // Lampa's controller handlers; Back stays with the player screen.
             controls: {
-                enter: toggle,
+                enter: enter,
                 playpause: toggle,
                 play: play,
                 pause: pause,
@@ -23794,8 +23945,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 right: function () { rewind(1); },
                 rewindBack: function () { rewind(-1); },
                 rewindForward: function () { rewind(1); },
-                up: function () { show(); },
-                down: function () { show(); }
+                up: function () { cycleAudio(-1); },
+                down: function () { cycleAudio(1); }
             }
         };
     }
@@ -23804,6 +23955,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
         pageUrl: pageUrl,
+        pickAudio: pickAudio,
         yummyVideos: yummyVideos,
         kindOf: kindOf,
         clock: clock
@@ -24050,7 +24202,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             panel.state.toggleClass('yani-player__state--paused', !view.playing);
             panel.time.text(clock(view.position) + (view.duration > 0 ? ' / ' + clock(view.duration) : ''));
             panel.fill.css('width', (view.duration > 0 ? Math.min(100, view.position / view.duration * 100) : 0) + '%');
-            panel.hint.text(view.hint ? t(view.hint === 'start' ? 'embedded_remote_start' : 'embedded_remote_keys') : '');
+            panel.hint.text(hintText(view));
+        }
+
+        function hintText(view) {
+            if (view.hint === 'audio') return t('embedded_remote_audio') + ': ' + (view.label || t('embedded_remote_original'));
+            var key = {start: 'embedded_remote_start', keys: 'embedded_remote_keys', keys_audio: 'embedded_remote_keys_audio', skip: 'embedded_remote_skip'}[view.hint];
+            return key ? t(key) : '';
         }
 
         function playNext() {
@@ -24067,21 +24225,31 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (remoteKind === 'cvh') { stopSilenceWatch(); watchSilence(); }
         }
 
+        // YummyPlayer is also listened to where its page has the keys
+        // (Android): the page keeps its own controls, and Lampa still learns
+        // the position, starts the next episode and picks the dubbing.
         function startRemote(url) {
             var api = window.LampaYaniEmbeddedRemote;
-            if (!reclaimFocus || !api) return;
-            remoteKind = api.kindOf(url);
+            if (!api) return;
+            var kind = api.kindOf(url);
+            if (!reclaimFocus && kind !== 'yummyplayer') return;
+            remoteKind = kind;
+            var yummy = session && session.yummy || {};
             remote = api.create({
                 kind: remoteKind,
                 send: postToPage,
-                view: drawPanel,
+                view: reclaimFocus ? drawPanel : null,
                 progress: function (position, duration, final) {
                     if (session && session.progress) session.progress(position, duration, final);
                 },
-                ended: playNext
+                ended: playNext,
+                audio: yummy.audio,
+                audioChosen: yummy.audioChosen,
+                skipMode: yummy.skipMode,
+                hideChrome: reclaimFocus
             });
             if (!remote) return;
-            buildPanel();
+            if (reclaimFocus) buildPanel();
             if (window.addEventListener) window.addEventListener('message', onPageMessage);
             remote.open({resume: session && session.resume});
             if (remoteKind === 'cvh') watchSilence();
@@ -24158,7 +24326,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     enter: focusPlayer,
                     back: close
                 };
-                if (remote) {
+                if (remote && reclaimFocus) {
                     Object.keys(remote.controls).forEach(function (name) { controls[name] = remote.controls[name]; });
                     controls.stop = close;
                 }
@@ -32488,6 +32656,40 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return card && Array.isArray(list) && list.filter(function (item) { return item.title === String(card.yani_id); })[0];
     }
 
+    // Dubbings the viewer watched, best first: the last one of this title, the
+    // one that last played it to the end, then the last one at all. YummyPlayer
+    // itself is not a dubbing, it carries several.
+    function preferredVoices(card) {
+        var playback = card && getPlayback(card.yani_id);
+        var source = titleSource(card);
+        var last = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_last_voice', '') : '';
+        var seen = {};
+        return [playback && playback.voice, source && source.voice, last].filter(function (voice) {
+            voice = String(voice || '').trim();
+            if (!voice || /yummyplayer/i.test(voice) || seen[voice]) return false;
+            seen[voice] = true;
+            return true;
+        });
+    }
+
+    // The dubbing last picked with the remote inside YummyPlayer, per title.
+    var yummyAudioMemory = {
+        get: function (card) {
+            var map = Lampa.Storage && Lampa.Storage.get('yani_yummyplayer_audio', {});
+            return card && map && typeof map === 'object' ? String(map['t' + card.yani_id] || '') : '';
+        },
+        set: function (card, value) {
+            if (!card || !card.yani_id || !value || !Lampa.Storage) return;
+            var map = Lampa.Storage.get('yani_yummyplayer_audio', {});
+            if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+            delete map['t' + card.yani_id];
+            map['t' + card.yani_id] = String(value);
+            var keys = Object.keys(map);
+            keys.slice(0, Math.max(0, keys.length - 200)).forEach(function (key) { delete map[key]; });
+            Lampa.Storage.set('yani_yummyplayer_audio', map);
+        }
+    };
+
     var playbackMenu = LampaYaniPlaybackMenu.create({
         titleSource: titleSource,
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
@@ -33932,6 +34134,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var fromFile = Boolean(window.location && window.location.protocol === 'file:');
             return isAndroidPlatform() || (isWebOsPlatform() && !fromFile);
         }
+        // YummyPlayer is still being finished; it is on by default only on
+        // Android, where the focus goes into its page and it obeys the remote.
+        if (sourceId === 'yummyplayer') return isAndroidPlatform();
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
 
@@ -34067,7 +34272,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         isAllohaUrl: isAllohaUrl,
         isVkPlaybackSource: isVkPlaybackSource,
         isSibnetPlaybackSource: isSibnetPlaybackSource,
-        isCvhPlaybackSource: isCvhPlaybackSource
+        isCvhPlaybackSource: isCvhPlaybackSource,
+        preferredVoices: preferredVoices,
+        yummyAudioMemory: yummyAudioMemory
     });
     var launchVideo = playbackLaunch.launchVideo;
     var launchResolvedVideo = playbackLaunch.launchResolvedVideo;
@@ -34189,7 +34396,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (!Lampa.Storage) return;
         Lampa.Storage.set('yani_last_player', playerKey(group));
         var voice = String(group && group.title || '').trim();
-        if (voice) Lampa.Storage.set('yani_last_voice', voice);
+        // YummyPlayer is a source carrying several dubbings, not a dubbing.
+        if (voice && !/yummyplayer/i.test(voice)) Lampa.Storage.set('yani_last_voice', voice);
     }
 
     function episodeOptionTitle(card, video) {
