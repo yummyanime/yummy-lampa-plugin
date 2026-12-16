@@ -10,6 +10,7 @@
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
+        yummyPlayerUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/yummyplayer.json',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
         idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',

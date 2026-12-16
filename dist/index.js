@@ -16,10 +16,11 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.64.28',
-        build: {hash: 'fabc6b59bb', date: '2026-12-16', type: 'test'},
+        build: {hash: 'a0c00f864b', date: '2026-12-16', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
+        yummyPlayerUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/yummyplayer.json',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
         idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',
@@ -3297,6 +3298,24 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         });
     }
 
+    var yummySnapshot;
+    function recentYummyEpisodes(id) {
+        if (!yummySnapshot || Date.now() - yummySnapshot.at > 300000) {
+            yummySnapshot = {
+                at: Date.now(),
+                request: externalRequest(config.yummyPlayerUrl, '', {retry: false, timeout: 2500})
+                    .catch(function () { return null; })
+            };
+        }
+        return yummySnapshot.request.then(function (snapshot) {
+            if (!snapshot || !(snapshot.updated > Date.now() - 86400000)) return [];
+            var episodes = snapshot.titles && snapshot.titles[id];
+            return (Array.isArray(episodes) ? episodes : []).map(function (episode) {
+                return {episode: episode, status: 'ready', player: 'https://yummyplayer.me/player/' + id + '/' + episode};
+            });
+        });
+    }
+
     var malTitlesCache = {};
     var episodeInfoCache = {};
 
@@ -3555,7 +3574,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 // Some browser origins cannot read the public API directly.
                 var resolver = window.LampaYaniResolver;
                 var base = resolver && resolver.baseUrl && resolver.baseUrl();
-                return base ? externalRequest(base, '/yummyplayer' + path, options) : [];
+                if (!base) return recentYummyEpisodes(id);
+                return externalRequest(base, '/yummyplayer' + path, options).catch(function () {
+                    return recentYummyEpisodes(id);
+                });
             });
         },
         animevostSearch: animevostSearch,
