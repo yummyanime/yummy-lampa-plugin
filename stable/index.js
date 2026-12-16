@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.27',
-        build: {hash: '74e864ffa5', date: '2026-12-16', type: 'production'},
+        version: '0.64.28',
+        build: {hash: '353fcfd7a7', date: '2026-12-16', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -4823,10 +4823,17 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return item.result;
     }
 
-    function resolveKodik(iframeUrl) {
+    function kodikQuality(result, preferredQuality) {
+        var label = String(preferredQuality || '').trim().toLowerCase().replace(/^(\d+)$/, '$1p');
+        if (!/^\d+p$/.test(label) || !result.qualities[label]) return result;
+        // The cache is shared by normal launches and recovery attempts.
+        return Object.assign({}, result, {quality: label, url: result.qualities[label]});
+    }
+
+    function resolveKodik(iframeUrl, preferredQuality) {
         var fullUrl = normalizeUrl(iframeUrl);
         var hit = cached(fullUrl);
-        if (hit) return Promise.resolve(hit);
+        if (hit) return Promise.resolve(kodikQuality(hit, preferredQuality));
         return requestText(fullUrl, {referer: 'https://yani.tv/'}).then(function (html) {
             var flat = String(html || '').replace(/[\n\r]/g, '');
             var urlParamsStr = extractFirst(/\burlParams\s*=\s*'([^']+)'/, flat);
@@ -4871,9 +4878,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }).then(parseQualityMap).then(function (qualities) {
             if (!qualities) throw new Error('Kodik stream links not found');
-            var labels = Object.keys(qualities);
-            var label = labels[labels.length - 1];
-            return cacheResult(fullUrl, {url: qualities[label], quality: label, qualities: qualities, source: 'kodik'});
+            var label = Object.keys(qualities).sort(function (a, b) {
+                return parseInt(b, 10) - parseInt(a, 10);
+            })[0];
+            var result = cacheResult(fullUrl, {url: qualities[label], quality: label, qualities: qualities, source: 'kodik'});
+            return kodikQuality(result, preferredQuality);
         });
     }
 
@@ -5409,7 +5418,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (!url) return Promise.reject(new Error('Empty stream URL'));
         if (options.force) invalidate(url);
         if (isDirectVideoUrl(url)) return Promise.resolve({url: url, source: 'direct'});
-        if (isKodikUrl(url)) return resolveKodik(url);
+        if (isKodikUrl(url)) return resolveKodik(url, options.preferredQuality);
         if (isCvhUrl(url)) return resolveCvh(url, {
             forceFailover: Boolean(options.force),
             preferredQuality: options.preferredQuality
@@ -5603,23 +5612,84 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return String(left && left.number || '') !== '' && String(left.number) === String(right && right.number);
     }
 
-    /**
-     * Marks of another dubbing of the same episode. Dubbings are often laid
-     * over the same video; when the durations match to the second the
-     * opening is at the same place, otherwise the marks are not borrowed.
-     */
+    function dubbingKey(video) {
+        var utils = window.LampaYaniUiUtils;
+        var data = utils && utils.videoData ? utils.videoData(video) : video.data || {};
+        var name = data.dubbing || data.translation || data.voice || video.dubbing || video.voice || '';
+        return utils.translationKey(name);
+    }
+
+    var MARK_TOLERANCE = 3;
+
+    function agree(a, b) {
+        return Math.abs(a.start - b.start) <= MARK_TOLERANCE && Math.abs(a.end - b.end) <= MARK_TOLERANCE;
+    }
+
+    function teamMark(copies) {
+        // Check every pair so the provider order cannot hide a conflicting cut.
+        var earliest = copies[0];
+        for (var i = 1; i < copies.length; i++) {
+            var mark = copies[i];
+            for (var j = 0; j < i; j++) {
+                if (!agree(mark, copies[j])) return null;
+            }
+            if (mark.end < earliest.end || (mark.end === earliest.end && mark.start > earliest.start)) earliest = mark;
+        }
+        return earliest;
+    }
+
+    // One vote per dubbing across providers. A conflicting duplicate cannot
+    // break a tie. Unnamed tracks can supply a lone mark but cannot outvote teams.
+    function consensus(votes) {
+        var names = Object.keys(votes);
+        if (names.length > 1) names = names.filter(function (name) { return name !== ''; });
+        var marks = names.map(function (name) { return teamMark(votes[name]); }).filter(Boolean);
+        if (names.length === 1) return marks[0];
+        // Bound the entire group on both axes. Overlapping pairs must
+        // not turn a chain of progressively later marks into a majority.
+        marks.sort(function (a, b) { return a.end - b.end || a.start - b.start; });
+        var best = names.length / 2;
+        var winner;
+        marks.forEach(function (anchor) {
+            var nearby = marks.filter(function (mark) {
+                return mark.start >= anchor.start && mark.start <= anchor.start + MARK_TOLERANCE;
+            });
+            var first = 0;
+            nearby.forEach(function (mark, last) {
+                while (mark.end - nearby[first].end > MARK_TOLERANCE) first++;
+                var count = last - first + 1;
+                if (count > best) {
+                    best = count;
+                    winner = nearby[first];
+                } else if (count === best && winner && !agree(nearby[first], winner)) {
+                    winner = null;
+                }
+            });
+        });
+        return winner;
+    }
+
     function borrowed(video, videos, episodeLength) {
         var duration = Number(video && video.duration) || Number(episodeLength) || 0;
         var intervals = {};
         if (!(duration > 0)) return intervals;
+        var votes = {op: Object.create(null), ed: Object.create(null)};
         (videos || []).forEach(function (other) {
             if (!other || other === video || !sameEpisode(video, other)) return;
             if (video.video_id && other.video_id === video.video_id) return;
             var otherDuration = Number(other.duration) || 0;
             if (!(otherDuration > 0) || Math.abs(otherDuration - duration) > SAME_CUT_SECONDS) return;
             var marks = fromVideo(other, duration);
-            if (marks.op && !intervals.op) intervals.op = marks.op;
-            if (marks.ed && !intervals.ed) intervals.ed = marks.ed;
+            var key = dubbingKey(other);
+            Object.keys(marks).forEach(function (type) {
+                var group = votes[type];
+                if (!group[key]) group[key] = [];
+                group[key].push(marks[type]);
+            });
+        });
+        Object.keys(votes).forEach(function (type) {
+            var mark = consensus(votes[type]);
+            if (mark) intervals[type] = mark;
         });
         return intervals;
     }
@@ -7096,14 +7166,43 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function translationKind(name) {
         var cleaned = String(name || '').replace(/\s+/g, ' ').trim();
         if (!cleaned) return 'voices';
+        // In team names such as "Sub Vost" and "Yaku Sub", Sub is part of
+        // the name. An explicit track label outside the name still wins.
+        var teams = window.LampaYaniTranslationBadges;
+        if (teams && teams.exactTeamId && teams.exactTeamId(cleaned)) return 'voices';
         // JS \b is ASCII-only, so Cyrillic prefixes need an explicit separator.
         if (/^(?:озвучка|озвучення|дубляж|dub(?:bing)?|voice(?:\s*over)?)(?:$|[\s:：\-–—])/i.test(cleaned)) return 'voices';
         if (/^(?:субтитры|субтитри|sub(?:title|titles)?s?|сабы?)(?:$|[\s:：\-–—])/i.test(cleaned)) return 'subtitles';
         if (/(?:soft\s*subs?|hard\s*subs?|fansubs?|softsub|hardsub|софт\s*саб(?:ы)?|хард\s*саб(?:ы)?|closed\s*captions?|(?:^|[\s\[(/_-])(?:subs?|сабы?)(?:$|[\s\])/_-]))/i.test(cleaned)) {
             return 'subtitles';
         }
-        if (/субтитр|субтитри/i.test(cleaned)) return 'subtitles';
+        if (/субтитр|субтитри|[.\s(]subtitles?\)?$/i.test(cleaned)) return 'subtitles';
         return 'voices';
+    }
+
+    // Keep the original label for display and API calls. Only comparison
+    // keys use aliases, and a studio's dub and voice-over remain separate.
+    function translationKey(value) {
+        var raw = String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!raw) return '';
+        var teams = window.LampaYaniTranslationBadges;
+        var id = teams && teams.exactTeamId && teams.exactTeamId(raw);
+        var kind = translationKind(raw) === 'subtitles' ? 'subtitles' : 'voice';
+        var name = raw;
+        if (!id) {
+            if (kind === 'subtitles') {
+                name = raw.replace(/^(?:субтитры|субтитри|subtitles?|subs?|сабы?)[\s:：–—-]+/i, '');
+                if (name === raw) name = raw.replace(/(?:[.\s]+|\s*\()(?:subtitles?|subs?|субтитры|субтитри)\)?$/i, '');
+            } else {
+                if (/^(?:дубляж|dub(?:bing)?)[\s:：–—-]+|\((?:дубляж|dub(?:bing)?)\)$/i.test(raw)) kind = 'dub';
+                name = raw.replace(/^(?:озвучка|озвучення|дубляж|dub(?:bing)?|voice(?:\s*over)?)[\s:：–—-]+/i, '')
+                    .replace(/\s*\((?:дубляж|dub(?:bing)?)\)$/i, '');
+            }
+            name = name.trim() || raw;
+            id = teams && teams.exactTeamId && teams.exactTeamId(name);
+        }
+        var compact = name.replace(/[\s._–—-]+/g, '');
+        return kind + '|' + (id || compact || raw);
     }
 
     function translationLabel(name, kind) {
@@ -7173,6 +7272,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         EPISODE_FINISHED_MAX_EPISODE_SECONDS: EPISODE_FINISHED_MAX_EPISODE_SECONDS,
         EPISODE_WATCHED_SECONDS: EPISODE_WATCHED_SECONDS,
         mediaTypeInfo: mediaTypeInfo,
+        translationKey: translationKey,
         translationKind: translationKind,
         translationLabel: translationLabel
     };
@@ -12924,20 +13024,23 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     }
 
     function teamName(value) {
-        return String(value || '').split('·')[0].replace(/^[★▶]\s*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        var name = String(value || '').split('·')[0].replace(/^[★▶]\s*/, '');
+        return window.LampaYaniUiUtils.translationKey(name);
     }
 
     // Keep the current dubbing when it has a next episode. When it does not,
     // offer the very next episode from an already loaded alternative: never
     // one further on, which would skip an episode. The same team on another
-    // player comes first, then the dubbing with the most episodes. The caller
+    // player is preferred on Android. Elsewhere prefer the working player.
+    // The caller
     // supplies these alternatives from the playback browser, so no extra API
     // request or source discovery happens after the player closes.
-    function alternativeFor(group, video, context) {
+    function alternativeFor(group, video, context, sourceId) {
         var current = episodeNumber(video);
         var own = context && context.videos || [];
         if (!isFinite(current) || own.some(function (item) { return episodeNumber(item) > current && !item.yani_unavailable; })) return null;
         var team = teamName(group && group.title);
+        var currentSource = sourceId && sourceId(group);
         var candidates = [];
         (context && context.alternatives || []).forEach(function (entry, order) {
             if (!entry || entry.unavailable || entry.group === group) return;
@@ -12951,10 +13054,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
             if (!next) return;
             var sameTeam = Boolean(team) && teamName(entry.group && entry.group.title || entry.title) === team;
-            candidates.push({entry: entry, video: next.video, number: next.number, sameTeam: sameTeam, count: count, order: order});
+            var sameSource = Boolean(currentSource && sourceId(entry.group) === currentSource);
+            candidates.push({entry: entry, video: next.video, number: next.number, sameSource: sameSource, sameTeam: sameTeam, count: count, order: order});
         });
         candidates.sort(function (a, b) {
-            return a.number - b.number || (b.sameTeam - a.sameTeam) || (b.count - a.count) || (a.order - b.order);
+            return a.number - b.number || (b.sameSource - a.sameSource) || (b.sameTeam - a.sameTeam) || (b.count - a.count) || (a.order - b.order);
         });
         var best = candidates[0];
         return best ? {entry: best.entry, video: best.video, number: best.number} : null;
@@ -13128,7 +13232,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         // soon as it is queued.
         function episodeProgress(card, group, video, aired, finished, context) {
             if (!enabled()) return '';
-            var alternative = alternativeFor(group, video, context);
+            var preferSource = deps.isAndroidPlatform && !deps.isAndroidPlatform();
+            var alternative = alternativeFor(group, video, context, preferSource ? deps.sourceId : null);
             var kind = questionFor(card, video, aired, finished, alternative);
             if (!kind) return '';
             if (kind === 'alternative') {
@@ -14004,7 +14109,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var entries = [
         {id: 'aniliberty', aliases: ['aniliberty', 'ani liberty', 'анилиберти'], initials: 'AL', colors: ['#ee4b55', '#a9162b'], glyph: 'play', logo: 'aniliberty'},
         {id: 'anilibria', aliases: ['anilibria', 'ani libria', 'анилибрия'], initials: 'AL', colors: ['#ee4b55', '#a9162b'], glyph: 'play', logo: 'anilibria'},
-        {id: 'anidub', aliases: ['anidub', 'ani dub', 'анидаб'], initials: 'AD', colors: ['#ff9b42', '#d64d18'], glyph: 'bubble', logo: 'anidub'},
+        {id: 'anidub', aliases: ['anidub', 'ani dub', 'анидаб', 'anidub online'], initials: 'AD', colors: ['#ff9b42', '#d64d18'], glyph: 'bubble', logo: 'anidub'},
         {id: 'studio-band', aliases: ['studio band', 'studioband', 'студийная банда', 'vk studio band'], initials: 'SB', colors: ['#9b62ee', '#5130a5'], glyph: 'wave', logo: 'studio-band'},
         {id: 'animevost', aliases: ['animevost', 'anime vost', 'animevostorg', 'анимевост', 'анимевосторг'], initials: 'AV', colors: ['#27b9d6', '#176caa'], glyph: 'wave', logo: 'animevost'},
         {id: 'amazing-dubbing', aliases: ['amazing dubbing', 'amazingdub', 'амейзинг даббинг'], initials: 'AD', colors: ['#ec5fa8', '#8d2c8b'], glyph: 'bolt', logo: 'amazing-dubbing'},
@@ -14122,6 +14227,26 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return value === true || value === 'true' || value === 1 || value === '1';
     }
 
+    // Prefixes and joint releases can share a logo, but not an episode list.
+    var teamIds;
+    function exactTeamId(name) {
+        if (!teamIds) {
+            teamIds = Object.create(null);
+            entries.forEach(function (entry) {
+                entry.aliases.forEach(function (alias) {
+                    var key = compactName(alias);
+                    if (!key) return;
+                    teamIds[key] = key in teamIds && teamIds[key] !== entry.id ? '' : entry.id;
+                });
+            });
+        }
+        return teamIds[compactName(name)] || '';
+    }
+
+    function compactName(name) {
+        return String(name || '').toLowerCase().replace(/ё/g, 'е').replace(/[\s._–—-]+/g, '');
+    }
+
     function find(key) {
         var found = null;
         entries.some(function (entry) {
@@ -14155,8 +14280,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return found;
     }
 
-    // A sub-project or variant of a known team keeps its badge: "AniDUB
-    // Online", "StudioBand Junior", "SHIZA Project 18+", "Ancord Многоголосый".
+    // A sub-project or variant of a known team keeps its badge:
+    // "StudioBand Junior", "SHIZA Project 18+", "Ancord Многоголосый".
     // The name must start with a whole alias of at least four letters, so
     // short marks such as "JAM" or "NDA" never claim a longer name; the
     // longest matching alias wins.
@@ -14252,6 +14377,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     }
 
     window.LampaYaniTranslationBadges = {
+        exactTeamId: exactTeamId,
         normalize: normalize,
         resolve: resolve,
         enabled: enabled,
@@ -15301,7 +15427,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         function normalizeVoiceName(value) {
-            return voiceGroupPart(value);
+            return LampaYaniUiUtils.translationKey(value);
         }
 
         function lastWatchedVoice(voices, card) {
@@ -15594,17 +15720,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
         }
 
-        function voiceGroupPart(value) {
-            var normalized = groupPart(value).replace(/^\ufeff/, '');
-            var subtitles = /^(субтитры|sub)(?:\s+|$)/.test(normalized) || /(?:\.|\s)subtitles?$/.test(normalized);
-            var name = normalized
-                .replace(/^(озвучка|дубляж|dub|dubbing|субтитры|sub)\s+/, '')
-                .replace(/(?:\.|\s)subtitles?$/, '')
-                .replace(/[\s_-]+/g, '');
-            if (name === 'jam' || name === 'jamclub') return (subtitles ? 'subtitles|' : 'voice|') + 'jamclub';
-            return normalized;
-        }
-
         function groupVideos(videos) {
             var groups = {};
             (videos || []).forEach(function (video) {
@@ -15616,7 +15731,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 // using quality in this key used to split e.g. 2 episodes out
                 // of a 12-episode group into a separate picker entry.
                 var provider = data.player_id || data.player || data.source || data.service || source;
-                var key = voiceGroupPart(title) + '|' + groupPart(provider);
+                var key = normalizeVoiceName(title) + '|' + groupPart(provider);
                 if (!groups[key]) {
                     groups[key] = {
                         title: title,
@@ -16997,6 +17112,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function offerAnotherSource(generation, context, state) {
             if (!deps.offerRecovery || playbackWatcher !== state || generation !== playbackWatcherGeneration) return;
+            context.selected.yani_stream_quality = activeStreamQuality(context, state);
             var position = Math.floor(state.lastObservedPosition || 0);
             if (position > 0) context.selected.watched = Object.assign({}, context.selected.watched, {end_time: position});
             beginPlaybackNavigation();
@@ -18030,6 +18146,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             var episode = window.LampaYaniEpisode;
             var choices = [];
+            var teamKey = window.LampaYaniUiUtils.translationKey;
+            var currentTeam = teamKey(group.title);
             (context.alternatives || []).forEach(function (entry) {
                 if (!episode || !entry.launch || entry.unavailable || deps.sourceId(entry.group) === deps.sourceId(group)) return;
                 var video = entry.videos.filter(function (item) {
@@ -18037,7 +18155,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 })[0];
                 if (!video) return;
                 var choice = {title: entry.title, entry: entry, video: video};
-                if (entry.group.title === group.title) choices.unshift(choice);
+                if (currentTeam && teamKey(entry.group.title) === currentTeam) choices.unshift(choice);
                 else choices.push(choice);
             });
             var items = [{title: t('stream_retry'), retry: true}];
@@ -18097,7 +18215,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (!isExternalPlayableUrl(url, selected) && window.LampaYaniStreamResolver && LampaYaniStreamResolver.canResolve(url)) {
                 selected.yani_stream_origin = url;
                 setLoading(true);
-                LampaYaniStreamResolver.resolve(url, options.retry ? Object.assign({}, selected, {force: true}) : selected).then(function (result) {
+                var resolveOptions = options.retry ? Object.assign({}, selected, {
+                    force: true,
+                    preferredQuality: selected.yani_stream_quality
+                }) : selected;
+                LampaYaniStreamResolver.resolve(url, resolveOptions).then(function (result) {
                     setLoading(false);
                     if (result && result.url) storeResolvedStream(selected, result);
                     launchResolvedVideo(card, group, videos, selected, videoSourceUrl(selected) || url, options);
@@ -31490,7 +31612,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 var kind = LampaYaniUiUtils.translationKind(raw);
                 var name = LampaYaniUiUtils.translationLabel(raw, kind);
                 var target = kind === 'subtitles' ? subtitles : voices;
-                var key = name.toLowerCase();
+                var key = LampaYaniUiUtils.translationKey(raw);
                 if (!target[key]) target[key] = name;
             });
             var sort = function (values) {
@@ -32283,6 +32405,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
 
     var afterWatch = LampaYaniAfterWatch.create({
+        isAndroidPlatform: isAndroidPlatform,
+        sourceId: playbackSourceId,
         t: t,
         showSelect: function (params) { return showYummySelect(params); },
         embeddedOpen: function () { return Boolean(document.body && document.body.classList.contains('yani-player-open')); }
@@ -33898,9 +34022,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function rememberPlayer(group) {
         if (!Lampa.Storage) return;
         Lampa.Storage.set('yani_last_player', playerKey(group));
-        var voice = window.LampaYaniUiUtils && window.LampaYaniUiUtils.voiceGroupPart
-            ? window.LampaYaniUiUtils.voiceGroupPart(group && group.title)
-            : String(group && group.title || '').trim().toLowerCase();
+        var voice = String(group && group.title || '').trim();
         if (voice) Lampa.Storage.set('yani_last_voice', voice);
     }
 

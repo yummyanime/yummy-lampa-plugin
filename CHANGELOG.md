@@ -9,6 +9,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.28] - 2026-12-16
+
 ### Changed
 
 - Alternative dubbings for the next episode now favor the current source outside Android. Switching still requires confirmation.
