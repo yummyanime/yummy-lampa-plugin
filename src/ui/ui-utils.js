@@ -459,7 +459,6 @@
         if (item.mime) result.mime = String(item.mime);
         if (item.quality && typeof item.quality === 'object') result.quality = hintedQualities(item.quality, item.extensionHint);
         if (item.headers && typeof item.headers === 'object') result.headers = item.headers;
-        if (Array.isArray(item.subtitles) && item.subtitles.length) result.subtitles = item.subtitles;
         if (item.poster) result.poster = item.poster;
         return result;
     }

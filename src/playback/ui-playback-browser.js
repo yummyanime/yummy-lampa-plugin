@@ -27,83 +27,6 @@
         };
         var FALLBACK_COLOR_COUNT = 8;
 
-        function subtitleLanguages(language) {
-            if (language === 'uk') return ['ukr', 'eng', 'rus', 'jpn'];
-            if (language === 'ru') return ['rus', 'eng', 'jpn'];
-            return ['eng', 'jpn'];
-        }
-
-        function subtitleTracks(payload, language) {
-            var rows = payload && Array.isArray(payload.subtitles) ? payload.subtitles : [];
-            return subtitleLanguages(language).map(function (lang) {
-                var row = rows.filter(function (item) {
-                    return item && item.lang === lang &&
-                        /^https:\/\/subs[0-9]*\.strem\.io\//i.test(String(item.url || ''));
-                })[0];
-                return row ? {url: row.url, lang: lang, label: lang.toUpperCase() + ' · OpenSubtitles'} : null;
-            }).filter(Boolean);
-        }
-
-        function subtitleJson(url) {
-            return fetch(url).then(function (response) {
-                if (!response.ok) throw new Error('Subtitles HTTP ' + response.status);
-                return response.json();
-            });
-        }
-
-        function subtitleLookup(card) {
-            var remote = card.yani_remote_ids || {};
-            var type = typeof card.yani_type === 'string' ? card.yani_type : card.yani_type && card.yani_type.alias;
-            var movie = type === 'movie' || type === 'film';
-            var map = window.LampaYaniIdMap;
-            var imdb = remote.imdb_id || card.imdb_id;
-            var ids = imdb ? Promise.resolve([imdb]) : map && map.ids
-                ? map.ids(card.yani_id).then(function (entry) {
-                    if (!entry || entry.imdb.length) return entry && entry.imdb || [];
-                    var kind = movie ? 'movie' : 'tv';
-                    var ids = entry[kind];
-                    var lampa = window.Lampa;
-                    var tmdb = lampa && (lampa.Api && lampa.Api.sources && lampa.Api.sources.tmdb || lampa.TMDB);
-                    if (!tmdb || !tmdb.get || ids.length !== 1) return [];
-                    return new Promise(function (resolve) {
-                        var timer = setTimeout(function () { resolve([]); }, 4000);
-                        function done(external) {
-                            clearTimeout(timer);
-                            resolve(external && external.imdb_id ? [external.imdb_id] : []);
-                        }
-                        try { tmdb.get(kind + '/' + ids[0] + '/external_ids', {}, done, function () { done(); }); }
-                        catch (error) { done(); }
-                    });
-                })
-                : Promise.resolve([]);
-            return ids.then(function (values) {
-                if (values.length !== 1 || !/^tt[0-9]+$/.test(values[0])) return null;
-                var id = values[0];
-                if (movie) return 'movie/' + id;
-                // A YummyAnime entry can represent a split season or a sequel.
-                // Only use numbering when Cinemeta describes a single season
-                // with the same episode count and release year.
-                var count = card.yani_episodes;
-                var total = Number(count && typeof count === 'object' ? count.count : count);
-                if (!total || !Number(card.yani_year)) return null;
-                return subtitleJson('https://v3-cinemeta.strem.io/meta/series/' + id + '.json').then(function (data) {
-                    var meta = data && data.meta || {};
-                    var videos = (Array.isArray(meta.videos) ? meta.videos : []).filter(function (video) {
-                        return Number(video.season) > 0 && Number(video.episode) > 0;
-                    });
-                    var keys = {};
-                    if (videos.length !== total || !videos.every(function (video) {
-                        var n = Number(video.episode);
-                        if (Number(video.season) !== 1 || n % 1 || n > total || keys[n]) return false;
-                        keys[n] = video;
-                        return true;
-                    })) return null;
-                    return keys[1] && String(keys[1].released || '').slice(0, 4) === String(card.yani_year)
-                        ? 'series/' + id + ':1:' : null;
-                });
-            });
-        }
-
         function sourceKey(voice) {
             return String(voice && (voice.sourceId || voice.sourceTitle) || 'other');
         }
@@ -730,53 +653,6 @@
                 return section;
             }
 
-            var subtitleRequest;
-            var subtitleGeneration = 0;
-            var subtitleCache = {};
-            var subtitleEpisode;
-            var selectedSubtitle;
-            var subtitleSection;
-
-            function refreshExternalSubtitles(video) {
-                var key = episodeKey(video);
-                if (!subtitleSection || !key || subtitleEpisode === key) return;
-                subtitleEpisode = key;
-                selectedSubtitle = null;
-                var generation = ++subtitleGeneration;
-                subtitleSection.empty().hide();
-                if (!subtitleRequest) subtitleRequest = subtitleLookup(card).catch(function () { return null; });
-                if (!subtitleCache[key]) {
-                    subtitleCache[key] = subtitleRequest.then(function (target) {
-                        if (!target || (target.indexOf('series/') === 0 && !/^[1-9][0-9]*$/.test(key))) return [];
-                        var segment = target.indexOf('series/') === 0 ? target + key : target;
-                        return subtitleJson('https://opensubtitles-v3.strem.io/subtitles/' + segment + '.json').then(function (payload) {
-                            var i18n = window.LampaYaniI18n;
-                            return subtitleTracks(payload, i18n && i18n.getLanguage ? i18n.getLanguage() : 'en');
-                        });
-                    }).catch(function () { delete subtitleCache[key]; return []; });
-                }
-                subtitleCache[key].then(function (tracks) {
-                    if (generation !== subtitleGeneration || !subtitleSection || !tracks.length) return;
-                    subtitleSection.show().append($('<h2></h2>').text(t('subtitle_teams') + ' · ' + t('episode') + ' ' + key));
-                    var list = $('<div class="yani-playback-browser__translations"></div>');
-                    tracks.forEach(function (track) {
-                        var button = $('<div class="yani-playback-browser__translation selector"></div>').text(track.label);
-                        bindFocus(button);
-                        button.on('hover:enter click.yaniExternalSubtitle', function () {
-                            selectedSubtitle = selectedSubtitle === track ? null : track;
-                            list.children().removeClass('active');
-                            button.toggleClass('active', selectedSubtitle === track);
-                        });
-                        list.append(button);
-                    });
-                    subtitleSection.append(list);
-                    var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
-                    if (active && active.component === 'yani_playback_browser' && content[0].offsetParent) {
-                        Lampa.Controller.collectionSet(scroll.render());
-                    }
-                });
-            }
-
             function renderVoiceSection(kind, title) {
                 var available = (sourceVoices[selectedSource] || []).filter(function (voice) { return voiceKind(voice) === kind; });
                 if (!available.length) return null;
@@ -907,7 +783,6 @@
                     paintProgress(item, video);
                     paintFlag(item, video);
                     bindFocus(item);
-                    item.on('hover:focus', function () { refreshExternalSubtitles(video); });
                     item.on('hover:long', function () { openProgress(video, item); });
                     item.on('hover:enter click.yaniPlaybackEpisode', function () {
                         if (video.yani_unavailable) {
@@ -915,9 +790,7 @@
                             return;
                         }
                         last = item[0];
-                        var played = selectedSubtitle && subtitleEpisode === key
-                            ? Object.assign({}, video, {yani_external_subtitles: [selectedSubtitle]}) : video;
-                        if (options.onEpisode) options.onEpisode(selectedVoice, played, {
+                        if (options.onEpisode) options.onEpisode(selectedVoice, video, {
                             element: item[0],
                             collection: scroll.render(),
                             latestEpisode: latestEpisode
@@ -959,11 +832,6 @@
                 var subtitlesSection = renderVoiceSection('subtitles', t('subtitle_teams'));
                 if (voicesSection) content.append(voicesSection);
                 if (subtitlesSection) content.append(subtitlesSection);
-                subtitleGeneration += 1;
-                subtitleEpisode = '';
-                selectedSubtitle = null;
-                subtitleSection = $('<section class="yani-playback-browser__section yani-playback-browser__section--translations"></section>').hide();
-                content.append(subtitleSection);
                 content.append(renderEpisodes());
                 loadKodikFrames();
             }
@@ -1053,7 +921,7 @@
             };
 
             this.render = function (js) { return js ? html[0] : html; };
-            this.destroy = function () { subtitleGeneration += 1; scroll.destroy(); html.remove(); };
+            this.destroy = function () { scroll.destroy(); html.remove(); };
         }
 
         function open(options) {
@@ -1067,7 +935,7 @@
             return true;
         }
 
-        return {Component: Component, open: open, subtitleTracks: subtitleTracks, subtitleLookup: subtitleLookup, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};

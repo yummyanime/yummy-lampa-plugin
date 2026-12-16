@@ -9,9 +9,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
-### Added
-
-- Playback shows up to four OpenSubtitles tracks for the focused episode, ordered by the interface language, when the IMDb episode can be matched.
+## [0.64.29] - 2026-12-17
 
 ### Added
 

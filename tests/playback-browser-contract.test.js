@@ -99,13 +99,6 @@ vm.runInNewContext(source, context);
 const browser = context.LampaYaniPlaybackBrowser.create({t: function (key) { return key; }});
 const badges = context.LampaYaniTranslationBadges;
 
-const subtitleRows = ['eng', 'eng', 'rus', 'ukr', 'jpn', 'spa'].map((lang, i) => ({
-    lang, url: 'https://subs5.strem.io/' + i + '.srt'
-}));
-assert.strictEqual(browser.subtitleTracks({subtitles: subtitleRows}, 'uk').map(row => row.lang).join(), 'ukr,eng,rus,jpn');
-assert.strictEqual(browser.subtitleTracks({subtitles: subtitleRows}, 'ru').map(row => row.lang).join(), 'rus,eng,jpn');
-assert.strictEqual(browser.subtitleTracks({subtitles: subtitleRows}, 'en').map(row => row.lang).join(), 'eng,jpn');
-assert.strictEqual(browser.subtitleTracks({subtitles: [{lang: 'eng', url: 'https://example.org/a.srt'}]}, 'en').length, 0);
 assert.strictEqual(browser.sourceColorClass('vk'), 'yani-playback-browser__source--azure');
 assert.strictEqual(browser.sourceColorClass('kodik'), 'yani-playback-browser__source--lime');
 assert.strictEqual(browser.sourceColorClass('yummyplayer'), 'yani-playback-browser__source--coral');

@@ -271,8 +271,6 @@
                 return;
             }
 
-            if (selected.yani_external_subtitles && playInternalPlayer(current, playlist)) return;
-
             if (showDirectPlaybackOptions(card, current, playlist, options)) {
                 return;
             }
@@ -640,7 +638,6 @@
                 quality: quality,
                 headers: item.headers || videoStreamHeaders(item.source),
                 poster: item.poster || '',
-                subtitles: item.source && item.source.yani_external_subtitles,
                 extensionHint: extensionHint,
                 extension: extensionHint,
                 mime: extensionHint === 'mp4' ? 'video/mp4' : extensionHint === 'm3u8' ? 'application/vnd.apple.mpegurl' : ''
