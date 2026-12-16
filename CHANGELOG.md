@@ -9,6 +9,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.27] - 2026-12-16
+
 ### Added
 
 - Source diagnostics in Settings show service checks from the device and the last observed playback result for each enabled source.

@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.26',
-        build: {hash: 'caed8b2760', date: '2026-12-15', type: 'test'},
+        version: '0.64.27',
+        build: {hash: '74e864ffa5', date: '2026-12-16', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
