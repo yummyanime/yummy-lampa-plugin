@@ -164,7 +164,7 @@
             }
             var embedded = window.LampaYaniEmbeddedRemote;
             if (embedded && embedded.kindOf(url) === 'yummyplayer') {
-                return openEmbeddedEpisode(card, group, selected, url) || failed('no_videos');
+                return openEmbeddedEpisode(card, group, selected, embedded.pageUrl(url, resumePosition(selected), pageOrigin())) || failed('no_videos');
             }
             var allohaPageUrl = selected.yani_alloha_iframe_url || (isAllohaUrl(selected.iframe_url) ? selected.iframe_url : url);
             var allohaSource = isAllohaUrl(allohaPageUrl) || /alloha/i.test(String(group && (group.player || group.title) || ''));
@@ -490,7 +490,11 @@
             var url = video.yani_alloha_iframe_url || videoResolverUrl(video);
             if (isAllohaUrl(url)) return allohaEmbedUrl(url);
             var remote = window.LampaYaniEmbeddedRemote;
-            return remote && remote.kindOf(url) ? url : '';
+            return remote && remote.kindOf(url) ? remote.pageUrl(url, resumePosition(video), pageOrigin()) : '';
+        }
+
+        function pageOrigin() {
+            return window.location && window.location.origin || '';
         }
 
         function episodeTitle(card, video) {

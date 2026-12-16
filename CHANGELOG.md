@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.30] - 2026-12-17
+
+### Fixed
+
+- YummyPlayer now obeys the remote on webOS and Tizen and opens at the saved position.
+
 ## [0.64.29] - 2026-12-17
 
 ### Added

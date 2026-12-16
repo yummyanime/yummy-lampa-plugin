@@ -38,6 +38,22 @@
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
     var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
+    var YUMMY_PAGE = /^(https:\/\/(?:test\.)?yummyplayer\.me\/player\/[1-9]\d*\/\d+(?:\.\d+)?)(?:\?[^#]*)?$/;
+
+    // YummyPlayer posts its events to, and takes commands from, only the
+    // origin named in `parent_origin`; without it that is its own site, so
+    // Lampa hears nothing and is not obeyed. A page served from file:// (the
+    // TV apps) has the origin "null", which postMessage cannot target, so
+    // there it is "*". `start_from` makes the page open at the saved place.
+    function pageUrl(url, resume, origin) {
+        var match = YUMMY_PAGE.exec(String(url || '').replace(/^\/\//, 'https://'));
+        if (!match) return url;
+        origin = /^https?:\/\/[^\/?#]+$/i.test(String(origin || '')) ? String(origin) : '*';
+        var query = '?parent_origin=' + encodeURIComponent(origin);
+        resume = Math.floor(Number(resume) || 0);
+        if (resume >= RESUME_FROM) query += '&start_from=' + resume;
+        return match[1] + query;
+    }
 
     function yummyVideos(id, rows) {
         var seen = {};
@@ -129,7 +145,7 @@
 
     function kindOf(url) {
         url = String(url || '').replace(/^\/\//, 'https://');
-        if (YUMMY.test(url)) return 'yummyplayer';
+        if (YUMMY_PAGE.test(url)) return 'yummyplayer';
         if (KODIK.test(url)) return 'kodik';
         if (ALLOHA.test(url)) return 'alloha';
         if (CVH.test(url)) return 'cvh';
@@ -397,6 +413,7 @@
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
+        pageUrl: pageUrl,
         yummyVideos: yummyVideos,
         kindOf: kindOf,
         clock: clock

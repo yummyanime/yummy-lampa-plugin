@@ -71,6 +71,12 @@ const alloha = (event, time) => JSON.stringify({event, time});
     assert.strictEqual(videos.length, 1);
     assert.strictEqual(videos[0].data.player, 'YummyPlayer');
     assert.strictEqual(Remote.yummyVideos(4, [row]).length, 0);
+    // The page talks to Lampa only when told its origin; file:// pages get "*".
+    assert.strictEqual(Remote.pageUrl(player, 0, 'http://lampa.mx'), player + '?parent_origin=http%3A%2F%2Flampa.mx');
+    assert.strictEqual(Remote.pageUrl(player, 312.7, 'null'), player + '?parent_origin=*&start_from=312');
+    assert.strictEqual(Remote.pageUrl(player + '?parent_origin=x', 5, ''), player + '?parent_origin=*');
+    assert.strictEqual(Remote.kindOf(Remote.pageUrl(player, 0, 'https://a.b')), 'yummyplayer');
+    assert.strictEqual(Remote.pageUrl('https://kodikplayer.com/seria/1/a/720p', 300, 'http://lampa.mx'), 'https://kodikplayer.com/seria/1/a/720p');
     const {remote, log} = start('yummyplayer', 300);
     pass(1100);
     assert.strictEqual(log.sent.pop(), '{"type":"playback.play"}');
@@ -236,6 +242,9 @@ assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote contr
 assert.match(launch, /if \(!usesEmbeddedRemote\(\) \|\| !card \|\| !selected\) return;/,
     'progress and auto-next of the embedded player are for webOS and Tizen only');
 assert.match(player, /event\.source !== iframe\[0\]\.contentWindow\) return;/, 'messages of other frames must be ignored');
+assert.match(launch, /openEmbeddedEpisode\(card, group, selected, embedded\.pageUrl\(url, resumePosition\(selected\), pageOrigin\(\)\)\)/,
+    'YummyPlayer must be told the origin of Lampa');
+assert.match(launch, /remote\.pageUrl\(url, resumePosition\(video\), pageOrigin\(\)\)/, 'the next episode in the frame too');
 
 // The bridge passes on only known messages, between its own frame and Lampa.
 const bridge = read('embed/alloha.html');
