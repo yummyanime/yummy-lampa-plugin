@@ -764,14 +764,43 @@
     function translationKind(name) {
         var cleaned = String(name || '').replace(/\s+/g, ' ').trim();
         if (!cleaned) return 'voices';
+        // In team names such as "Sub Vost" and "Yaku Sub", Sub is part of
+        // the name. An explicit track label outside the name still wins.
+        var teams = window.LampaYaniTranslationBadges;
+        if (teams && teams.exactTeamId && teams.exactTeamId(cleaned)) return 'voices';
         // JS \b is ASCII-only, so Cyrillic prefixes need an explicit separator.
         if (/^(?:озвучка|озвучення|дубляж|dub(?:bing)?|voice(?:\s*over)?)(?:$|[\s:：\-–—])/i.test(cleaned)) return 'voices';
         if (/^(?:субтитры|субтитри|sub(?:title|titles)?s?|сабы?)(?:$|[\s:：\-–—])/i.test(cleaned)) return 'subtitles';
         if (/(?:soft\s*subs?|hard\s*subs?|fansubs?|softsub|hardsub|софт\s*саб(?:ы)?|хард\s*саб(?:ы)?|closed\s*captions?|(?:^|[\s\[(/_-])(?:subs?|сабы?)(?:$|[\s\])/_-]))/i.test(cleaned)) {
             return 'subtitles';
         }
-        if (/субтитр|субтитри/i.test(cleaned)) return 'subtitles';
+        if (/субтитр|субтитри|[.\s(]subtitles?\)?$/i.test(cleaned)) return 'subtitles';
         return 'voices';
+    }
+
+    // Keep the original label for display and API calls. Only comparison
+    // keys use aliases, and a studio's dub and voice-over remain separate.
+    function translationKey(value) {
+        var raw = String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!raw) return '';
+        var teams = window.LampaYaniTranslationBadges;
+        var id = teams && teams.exactTeamId && teams.exactTeamId(raw);
+        var kind = translationKind(raw) === 'subtitles' ? 'subtitles' : 'voice';
+        var name = raw;
+        if (!id) {
+            if (kind === 'subtitles') {
+                name = raw.replace(/^(?:субтитры|субтитри|subtitles?|subs?|сабы?)[\s:：–—-]+/i, '');
+                if (name === raw) name = raw.replace(/(?:[.\s]+|\s*\()(?:subtitles?|subs?|субтитры|субтитри)\)?$/i, '');
+            } else {
+                if (/^(?:дубляж|dub(?:bing)?)[\s:：–—-]+|\((?:дубляж|dub(?:bing)?)\)$/i.test(raw)) kind = 'dub';
+                name = raw.replace(/^(?:озвучка|озвучення|дубляж|dub(?:bing)?|voice(?:\s*over)?)[\s:：–—-]+/i, '')
+                    .replace(/\s*\((?:дубляж|dub(?:bing)?)\)$/i, '');
+            }
+            name = name.trim() || raw;
+            id = teams && teams.exactTeamId && teams.exactTeamId(name);
+        }
+        var compact = name.replace(/[\s._–—-]+/g, '');
+        return kind + '|' + (id || compact || raw);
     }
 
     function translationLabel(name, kind) {
@@ -841,6 +870,7 @@
         EPISODE_FINISHED_MAX_EPISODE_SECONDS: EPISODE_FINISHED_MAX_EPISODE_SECONDS,
         EPISODE_WATCHED_SECONDS: EPISODE_WATCHED_SECONDS,
         mediaTypeInfo: mediaTypeInfo,
+        translationKey: translationKey,
         translationKind: translationKind,
         translationLabel: translationLabel
     };

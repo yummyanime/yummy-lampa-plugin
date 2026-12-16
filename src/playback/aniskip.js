@@ -169,23 +169,84 @@
         return String(left && left.number || '') !== '' && String(left.number) === String(right && right.number);
     }
 
-    /**
-     * Marks of another dubbing of the same episode. Dubbings are often laid
-     * over the same video; when the durations match to the second the
-     * opening is at the same place, otherwise the marks are not borrowed.
-     */
+    function dubbingKey(video) {
+        var utils = window.LampaYaniUiUtils;
+        var data = utils && utils.videoData ? utils.videoData(video) : video.data || {};
+        var name = data.dubbing || data.translation || data.voice || video.dubbing || video.voice || '';
+        return utils.translationKey(name);
+    }
+
+    var MARK_TOLERANCE = 3;
+
+    function agree(a, b) {
+        return Math.abs(a.start - b.start) <= MARK_TOLERANCE && Math.abs(a.end - b.end) <= MARK_TOLERANCE;
+    }
+
+    function teamMark(copies) {
+        // Check every pair so the provider order cannot hide a conflicting cut.
+        var earliest = copies[0];
+        for (var i = 1; i < copies.length; i++) {
+            var mark = copies[i];
+            for (var j = 0; j < i; j++) {
+                if (!agree(mark, copies[j])) return null;
+            }
+            if (mark.end < earliest.end || (mark.end === earliest.end && mark.start > earliest.start)) earliest = mark;
+        }
+        return earliest;
+    }
+
+    // One vote per dubbing across providers. A conflicting duplicate cannot
+    // break a tie. Unnamed tracks can supply a lone mark but cannot outvote teams.
+    function consensus(votes) {
+        var names = Object.keys(votes);
+        if (names.length > 1) names = names.filter(function (name) { return name !== ''; });
+        var marks = names.map(function (name) { return teamMark(votes[name]); }).filter(Boolean);
+        if (names.length === 1) return marks[0];
+        // Bound the entire group on both axes. Overlapping pairs must
+        // not turn a chain of progressively later marks into a majority.
+        marks.sort(function (a, b) { return a.end - b.end || a.start - b.start; });
+        var best = names.length / 2;
+        var winner;
+        marks.forEach(function (anchor) {
+            var nearby = marks.filter(function (mark) {
+                return mark.start >= anchor.start && mark.start <= anchor.start + MARK_TOLERANCE;
+            });
+            var first = 0;
+            nearby.forEach(function (mark, last) {
+                while (mark.end - nearby[first].end > MARK_TOLERANCE) first++;
+                var count = last - first + 1;
+                if (count > best) {
+                    best = count;
+                    winner = nearby[first];
+                } else if (count === best && winner && !agree(nearby[first], winner)) {
+                    winner = null;
+                }
+            });
+        });
+        return winner;
+    }
+
     function borrowed(video, videos, episodeLength) {
         var duration = Number(video && video.duration) || Number(episodeLength) || 0;
         var intervals = {};
         if (!(duration > 0)) return intervals;
+        var votes = {op: Object.create(null), ed: Object.create(null)};
         (videos || []).forEach(function (other) {
             if (!other || other === video || !sameEpisode(video, other)) return;
             if (video.video_id && other.video_id === video.video_id) return;
             var otherDuration = Number(other.duration) || 0;
             if (!(otherDuration > 0) || Math.abs(otherDuration - duration) > SAME_CUT_SECONDS) return;
             var marks = fromVideo(other, duration);
-            if (marks.op && !intervals.op) intervals.op = marks.op;
-            if (marks.ed && !intervals.ed) intervals.ed = marks.ed;
+            var key = dubbingKey(other);
+            Object.keys(marks).forEach(function (type) {
+                var group = votes[type];
+                if (!group[key]) group[key] = [];
+                group[key].push(marks[type]);
+            });
+        });
+        Object.keys(votes).forEach(function (type) {
+            var mark = consensus(votes[type]);
+            if (mark) intervals[type] = mark;
         });
         return intervals;
     }

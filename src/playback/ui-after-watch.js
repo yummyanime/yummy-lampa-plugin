@@ -55,20 +55,23 @@
     }
 
     function teamName(value) {
-        return String(value || '').split('·')[0].replace(/^[★▶]\s*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        var name = String(value || '').split('·')[0].replace(/^[★▶]\s*/, '');
+        return window.LampaYaniUiUtils.translationKey(name);
     }
 
     // Keep the current dubbing when it has a next episode. When it does not,
     // offer the very next episode from an already loaded alternative: never
     // one further on, which would skip an episode. The same team on another
-    // player comes first, then the dubbing with the most episodes. The caller
+    // player is preferred on Android. Elsewhere prefer the working player.
+    // The caller
     // supplies these alternatives from the playback browser, so no extra API
     // request or source discovery happens after the player closes.
-    function alternativeFor(group, video, context) {
+    function alternativeFor(group, video, context, sourceId) {
         var current = episodeNumber(video);
         var own = context && context.videos || [];
         if (!isFinite(current) || own.some(function (item) { return episodeNumber(item) > current && !item.yani_unavailable; })) return null;
         var team = teamName(group && group.title);
+        var currentSource = sourceId && sourceId(group);
         var candidates = [];
         (context && context.alternatives || []).forEach(function (entry, order) {
             if (!entry || entry.unavailable || entry.group === group) return;
@@ -82,10 +85,11 @@
             });
             if (!next) return;
             var sameTeam = Boolean(team) && teamName(entry.group && entry.group.title || entry.title) === team;
-            candidates.push({entry: entry, video: next.video, number: next.number, sameTeam: sameTeam, count: count, order: order});
+            var sameSource = Boolean(currentSource && sourceId(entry.group) === currentSource);
+            candidates.push({entry: entry, video: next.video, number: next.number, sameSource: sameSource, sameTeam: sameTeam, count: count, order: order});
         });
         candidates.sort(function (a, b) {
-            return a.number - b.number || (b.sameTeam - a.sameTeam) || (b.count - a.count) || (a.order - b.order);
+            return a.number - b.number || (b.sameSource - a.sameSource) || (b.sameTeam - a.sameTeam) || (b.count - a.count) || (a.order - b.order);
         });
         var best = candidates[0];
         return best ? {entry: best.entry, video: best.video, number: best.number} : null;
@@ -259,7 +263,8 @@
         // soon as it is queued.
         function episodeProgress(card, group, video, aired, finished, context) {
             if (!enabled()) return '';
-            var alternative = alternativeFor(group, video, context);
+            var preferSource = deps.isAndroidPlatform && !deps.isAndroidPlatform();
+            var alternative = alternativeFor(group, video, context, preferSource ? deps.sourceId : null);
             var kind = questionFor(card, video, aired, finished, alternative);
             if (!kind) return '';
             if (kind === 'alternative') {

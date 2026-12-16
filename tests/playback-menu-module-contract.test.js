@@ -83,7 +83,10 @@ const context = {
 };
 context.window.LampaYani = {};
 context.Lampa = context.window.Lampa;
-context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
+const stubs = context.window.LampaYaniUiUtils;
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
+vm.runInNewContext(fs.readFileSync('src/playback/ui-translation-badges.js', 'utf8'), context);
+context.LampaYaniUiUtils = Object.assign(context.window.LampaYaniUiUtils, stubs);
 context.LampaYaniEpisode = context.window.LampaYaniEpisode;
 vm.runInNewContext(source, context);
 
@@ -116,14 +119,39 @@ var unevenSources = api.groupVideos([
     {number: '11', iframe_url: 'https://cvh.example/11', date: 110, data: {dubbing: 'Studio', player: 'CVH', player_id: 'cvh'}}
 ]);
 assert.strictEqual(Object.keys(unevenSources).length, 2, 'the same dubbing on different sources must remain separate');
-assert.strictEqual(unevenSources['studio|kodik'].latestEpisode, '12', 'Kodik must report only its own latest episode');
-assert.strictEqual(unevenSources['studio|cvh'].latestEpisode, '11', 'CVH must not inherit the latest episode from Kodik');
+assert.strictEqual(unevenSources['voice|studio|kodik'].latestEpisode, '12', 'Kodik must report only its own latest episode');
+assert.strictEqual(unevenSources['voice|studio|cvh'].latestEpisode, '11', 'CVH must not inherit the latest episode from Kodik');
+const team = context.LampaYaniUiUtils.translationKey;
+const badgeSource = fs.readFileSync('src/playback/ui-translation-badges.js', 'utf8');
+const catalog = {window: {}};
+vm.runInNewContext(badgeSource.replace('var entries = [', 'var entries = window.teams = ['), catalog);
+assert.ok(catalog.window.teams.length);
+for (const entry of catalog.window.teams) {
+    for (const alias of entry.aliases) {
+        assert.strictEqual(team(alias), 'voice|' + entry.id, alias);
+        assert.strictEqual(team('Субтитры ' + alias), 'subtitles|' + entry.id, alias);
+    }
+}
+assert.strictEqual(team('Озвучка: Ani-DUB'), team('АниДаб'));
+assert.strictEqual(team('Студийная Банда'), team('StudioBand'));
+assert.strictEqual(team('Дубляж ReAnimedia'), team('ReAnimedia (Dub)'));
+assert.strictEqual(team('Субтитри JAM'), team('JAM.Subtitles'));
+assert.notStrictEqual(team('Дубляж ReAnimedia'), team('Озвучка ReAnimedia'));
+assert.strictEqual(team('AniDUB'), team('AniDUB Online'));
+assert.notStrictEqual(team('StudioBand'), team('StudioBand Junior'));
+const aniDubGroups = api.groupVideos(['AniDub', 'AniDub Online', 'АниДаб'].map((dubbing, index) => ({
+    number: String(index + 1), iframe_url: 'https://kodik.example/' + index, data: {dubbing, player: 'Kodik'}
+})));
+assert.strictEqual(Object.keys(aniDubGroups).length, 1);
+assert.strictEqual(Object.values(aniDubGroups)[0].episodeCount, 3);
+assert.notStrictEqual(team('AniStar'), team('AniStar & DEEP'));
+assert.notStrictEqual(team('JAM'), team('JAM.Subtitles'));
 var jamAliases = api.groupVideos([
     {number: '1', iframe_url: 'https://kodik.example/1', data: {dubbing: 'JAM', player: 'Kodik', player_id: 'kodik'}},
     {number: '2', iframe_url: 'https://kodik.example/2', data: {dubbing: 'Озвучка JAM CLUB', player: 'Kodik', player_id: 'kodik'}}
 ]);
 assert.strictEqual(Object.keys(jamAliases).length, 1, 'JAM and JAM CLUB from one source must be one dubbing');
-assert.strictEqual(jamAliases['voice|jamclub|kodik'].episodeCount, 2, 'the JAM alias group must retain every episode');
+assert.strictEqual(jamAliases['voice|jam-club|kodik'].episodeCount, 2, 'the JAM alias group must retain every episode');
 var jamBoundaries = api.groupVideos([
     {number: '1', iframe_url: 'https://kodik.example/1', data: {dubbing: 'JAM', player: 'Kodik', player_id: 'kodik'}},
     {number: '1', iframe_url: 'https://cvh.example/1', data: {dubbing: 'JAM CLUB', player: 'CVH', player_id: 'cvh'}},

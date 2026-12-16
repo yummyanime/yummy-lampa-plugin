@@ -385,10 +385,17 @@
         return item.result;
     }
 
-    function resolveKodik(iframeUrl) {
+    function kodikQuality(result, preferredQuality) {
+        var label = String(preferredQuality || '').trim().toLowerCase().replace(/^(\d+)$/, '$1p');
+        if (!/^\d+p$/.test(label) || !result.qualities[label]) return result;
+        // The cache is shared by normal launches and recovery attempts.
+        return Object.assign({}, result, {quality: label, url: result.qualities[label]});
+    }
+
+    function resolveKodik(iframeUrl, preferredQuality) {
         var fullUrl = normalizeUrl(iframeUrl);
         var hit = cached(fullUrl);
-        if (hit) return Promise.resolve(hit);
+        if (hit) return Promise.resolve(kodikQuality(hit, preferredQuality));
         return requestText(fullUrl, {referer: 'https://yani.tv/'}).then(function (html) {
             var flat = String(html || '').replace(/[\n\r]/g, '');
             var urlParamsStr = extractFirst(/\burlParams\s*=\s*'([^']+)'/, flat);
@@ -433,9 +440,11 @@
             });
         }).then(parseQualityMap).then(function (qualities) {
             if (!qualities) throw new Error('Kodik stream links not found');
-            var labels = Object.keys(qualities);
-            var label = labels[labels.length - 1];
-            return cacheResult(fullUrl, {url: qualities[label], quality: label, qualities: qualities, source: 'kodik'});
+            var label = Object.keys(qualities).sort(function (a, b) {
+                return parseInt(b, 10) - parseInt(a, 10);
+            })[0];
+            var result = cacheResult(fullUrl, {url: qualities[label], quality: label, qualities: qualities, source: 'kodik'});
+            return kodikQuality(result, preferredQuality);
         });
     }
 
@@ -971,7 +980,7 @@
         if (!url) return Promise.reject(new Error('Empty stream URL'));
         if (options.force) invalidate(url);
         if (isDirectVideoUrl(url)) return Promise.resolve({url: url, source: 'direct'});
-        if (isKodikUrl(url)) return resolveKodik(url);
+        if (isKodikUrl(url)) return resolveKodik(url, options.preferredQuality);
         if (isCvhUrl(url)) return resolveCvh(url, {
             forceFailover: Boolean(options.force),
             preferredQuality: options.preferredQuality

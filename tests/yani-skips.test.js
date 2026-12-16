@@ -8,6 +8,8 @@ const vm = require('vm');
 const context = {console, setTimeout, clearTimeout, Promise};
 context.window = context;
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('src/playback/ui-translation-badges.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/core/episode.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/playback/aniskip.js', 'utf8'), context);
 const skip = context.LampaYaniAniSkip;
@@ -32,6 +34,28 @@ const pool = [
 ];
 assert.deepStrictEqual(plain(skip.borrowed(unmarked, pool, 1421)), {op: {start: 83, end: 172}, ed: {start: 1349, end: 1420}});
 assert.deepStrictEqual(plain(skip.borrowed({number: '3', video_id: 5, duration: 1480}, pool, 1480)), {}, 'a different cut lends nothing');
+
+function track(dubbing, time, length = 90) {
+    return {number: '3', duration: 1421, data: {dubbing}, skips: {opening: {time, length}}};
+}
+const early = track('Team A', 10);
+const later = track('Team B', 70);
+const close = track('Team C', 73);
+assert.deepStrictEqual(plain(skip.borrowed(unmarked, [early, later, close])), {op: {start: 70, end: 160}});
+assert.deepStrictEqual(plain(skip.borrowed(unmarked, [early, track('TEAM-A', 10), later])), {}, 'duplicate providers do not form a majority');
+assert.deepStrictEqual(plain(skip.borrowed(unmarked, [later, track('Team C', 71, 95)])), {}, 'both boundaries must agree');
+assert.deepStrictEqual(plain(skip.borrowed(unmarked, [early, later, close, track('D', 10)])), {}, 'no tie breaker by array order');
+
+assert.deepStrictEqual(plain(skip.borrowed(unmarked, [later, close, track('D', 76), early])), {}, 'overlapping pairs are not three votes');
+
+const copies = [track('Team B', 73), later, track('Team B', 76)];
+for (const first of copies) {
+    const reordered = [first, ...copies.filter(item => item !== first)];
+    assert.deepStrictEqual(plain(skip.borrowed(unmarked, reordered)), {}, 'conflicting copies are ignored in any order');
+}
+for (const pair of [copies.slice(0, 2), copies.slice(0, 2).reverse()]) {
+    assert.strictEqual(skip.borrowed(unmarked, pair).op.end, 160, 'prefer the earlier end of the opening');
+}
 
 // Own marks win; AniSkip only fills the gaps.
 assert.deepStrictEqual(

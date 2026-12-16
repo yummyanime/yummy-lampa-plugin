@@ -108,6 +108,8 @@
             }
             var episode = window.LampaYaniEpisode;
             var choices = [];
+            var teamKey = window.LampaYaniUiUtils.translationKey;
+            var currentTeam = teamKey(group.title);
             (context.alternatives || []).forEach(function (entry) {
                 if (!episode || !entry.launch || entry.unavailable || deps.sourceId(entry.group) === deps.sourceId(group)) return;
                 var video = entry.videos.filter(function (item) {
@@ -115,7 +117,7 @@
                 })[0];
                 if (!video) return;
                 var choice = {title: entry.title, entry: entry, video: video};
-                if (entry.group.title === group.title) choices.unshift(choice);
+                if (currentTeam && teamKey(entry.group.title) === currentTeam) choices.unshift(choice);
                 else choices.push(choice);
             });
             var items = [{title: t('stream_retry'), retry: true}];
@@ -175,7 +177,11 @@
             if (!isExternalPlayableUrl(url, selected) && window.LampaYaniStreamResolver && LampaYaniStreamResolver.canResolve(url)) {
                 selected.yani_stream_origin = url;
                 setLoading(true);
-                LampaYaniStreamResolver.resolve(url, options.retry ? Object.assign({}, selected, {force: true}) : selected).then(function (result) {
+                var resolveOptions = options.retry ? Object.assign({}, selected, {
+                    force: true,
+                    preferredQuality: selected.yani_stream_quality
+                }) : selected;
+                LampaYaniStreamResolver.resolve(url, resolveOptions).then(function (result) {
                     setLoading(false);
                     if (result && result.url) storeResolvedStream(selected, result);
                     launchResolvedVideo(card, group, videos, selected, videoSourceUrl(selected) || url, options);

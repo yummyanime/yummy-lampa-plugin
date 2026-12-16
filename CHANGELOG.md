@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Changed
+
+- Alternative dubbings for the next episode now favor the current source outside Android. Switching still requires confirmation.
+- Different spellings of the same team name now share one entry per source. Voice-overs, dubs and subtitles stay separate.
+- If opening or ending times differ between dubbings, the player uses the times most teams agree on. Copies of the same dubbing count once.
+
+### Fixed
+
+- Kodik now keeps your selected quality after a playback interruption. If that quality is unavailable, playback resumes at the highest available resolution.
+
 ## [0.64.27] - 2026-12-16
 
 ### Added

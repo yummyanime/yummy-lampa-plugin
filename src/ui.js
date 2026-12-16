@@ -228,6 +228,8 @@
 
 
     var afterWatch = LampaYaniAfterWatch.create({
+        isAndroidPlatform: isAndroidPlatform,
+        sourceId: playbackSourceId,
         t: t,
         showSelect: function (params) { return showYummySelect(params); },
         embeddedOpen: function () { return Boolean(document.body && document.body.classList.contains('yani-player-open')); }
@@ -1843,9 +1845,7 @@
     function rememberPlayer(group) {
         if (!Lampa.Storage) return;
         Lampa.Storage.set('yani_last_player', playerKey(group));
-        var voice = window.LampaYaniUiUtils && window.LampaYaniUiUtils.voiceGroupPart
-            ? window.LampaYaniUiUtils.voiceGroupPart(group && group.title)
-            : String(group && group.title || '').trim().toLowerCase();
+        var voice = String(group && group.title || '').trim();
         if (voice) Lampa.Storage.set('yani_last_voice', voice);
     }
 

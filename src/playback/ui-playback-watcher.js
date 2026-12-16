@@ -697,6 +697,7 @@
 
         function offerAnotherSource(generation, context, state) {
             if (!deps.offerRecovery || playbackWatcher !== state || generation !== playbackWatcherGeneration) return;
+            context.selected.yani_stream_quality = activeStreamQuality(context, state);
             var position = Math.floor(state.lastObservedPosition || 0);
             if (position > 0) context.selected.watched = Object.assign({}, context.selected.watched, {end_time: position});
             beginPlaybackNavigation();

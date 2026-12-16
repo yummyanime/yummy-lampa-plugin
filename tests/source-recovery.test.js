@@ -1,6 +1,8 @@
 'use strict';
 const assert = require('assert');
 global.window = {LampaYaniEpisode: {same: (a, b) => a === b, valueOf: v => v.number}};
+require('../src/ui/ui-utils.js');
+require('../src/playback/ui-translation-badges.js');
 require('../src/playback/ui-playback-launch.js');
 let dialog, played, restored = 0;
 const api = window.LampaYaniPlaybackLaunch.create({

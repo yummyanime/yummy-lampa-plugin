@@ -8,7 +8,7 @@
     var entries = [
         {id: 'aniliberty', aliases: ['aniliberty', 'ani liberty', 'анилиберти'], initials: 'AL', colors: ['#ee4b55', '#a9162b'], glyph: 'play', logo: 'aniliberty'},
         {id: 'anilibria', aliases: ['anilibria', 'ani libria', 'анилибрия'], initials: 'AL', colors: ['#ee4b55', '#a9162b'], glyph: 'play', logo: 'anilibria'},
-        {id: 'anidub', aliases: ['anidub', 'ani dub', 'анидаб'], initials: 'AD', colors: ['#ff9b42', '#d64d18'], glyph: 'bubble', logo: 'anidub'},
+        {id: 'anidub', aliases: ['anidub', 'ani dub', 'анидаб', 'anidub online'], initials: 'AD', colors: ['#ff9b42', '#d64d18'], glyph: 'bubble', logo: 'anidub'},
         {id: 'studio-band', aliases: ['studio band', 'studioband', 'студийная банда', 'vk studio band'], initials: 'SB', colors: ['#9b62ee', '#5130a5'], glyph: 'wave', logo: 'studio-band'},
         {id: 'animevost', aliases: ['animevost', 'anime vost', 'animevostorg', 'анимевост', 'анимевосторг'], initials: 'AV', colors: ['#27b9d6', '#176caa'], glyph: 'wave', logo: 'animevost'},
         {id: 'amazing-dubbing', aliases: ['amazing dubbing', 'amazingdub', 'амейзинг даббинг'], initials: 'AD', colors: ['#ec5fa8', '#8d2c8b'], glyph: 'bolt', logo: 'amazing-dubbing'},
@@ -126,6 +126,26 @@
         return value === true || value === 'true' || value === 1 || value === '1';
     }
 
+    // Prefixes and joint releases can share a logo, but not an episode list.
+    var teamIds;
+    function exactTeamId(name) {
+        if (!teamIds) {
+            teamIds = Object.create(null);
+            entries.forEach(function (entry) {
+                entry.aliases.forEach(function (alias) {
+                    var key = compactName(alias);
+                    if (!key) return;
+                    teamIds[key] = key in teamIds && teamIds[key] !== entry.id ? '' : entry.id;
+                });
+            });
+        }
+        return teamIds[compactName(name)] || '';
+    }
+
+    function compactName(name) {
+        return String(name || '').toLowerCase().replace(/ё/g, 'е').replace(/[\s._–—-]+/g, '');
+    }
+
     function find(key) {
         var found = null;
         entries.some(function (entry) {
@@ -159,8 +179,8 @@
         return found;
     }
 
-    // A sub-project or variant of a known team keeps its badge: "AniDUB
-    // Online", "StudioBand Junior", "SHIZA Project 18+", "Ancord Многоголосый".
+    // A sub-project or variant of a known team keeps its badge:
+    // "StudioBand Junior", "SHIZA Project 18+", "Ancord Многоголосый".
     // The name must start with a whole alias of at least four letters, so
     // short marks such as "JAM" or "NDA" never claim a longer name; the
     // longest matching alias wins.
@@ -256,6 +276,7 @@
     }
 
     window.LampaYaniTranslationBadges = {
+        exactTeamId: exactTeamId,
         normalize: normalize,
         resolve: resolve,
         enabled: enabled,

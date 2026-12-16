@@ -932,7 +932,7 @@
                 var kind = LampaYaniUiUtils.translationKind(raw);
                 var name = LampaYaniUiUtils.translationLabel(raw, kind);
                 var target = kind === 'subtitles' ? subtitles : voices;
-                var key = name.toLowerCase();
+                var key = LampaYaniUiUtils.translationKey(raw);
                 if (!target[key]) target[key] = name;
             });
             var sort = function (values) {

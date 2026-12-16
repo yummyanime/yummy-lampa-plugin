@@ -13,6 +13,8 @@ const context = {console: {log() {}, info() {}, warn() {}, error() {}}, Promise,
 context.window = context;
 context.Lampa = {Storage: {get: (key, fallback) => (key in storage ? storage[key] : fallback), set: (key, value) => { storage[key] = value; }}, Noty: {show() {}}};
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('src/playback/ui-translation-badges.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/core/episode.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('src/playback/ui-after-watch.js', 'utf8'), context);
 const AfterWatch = context.LampaYaniAfterWatch;
@@ -43,11 +45,20 @@ assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {
 }), null, 'an episode further on is not offered: it would skip episode 12');
 const short = {title: 'Dream Cast', group: {title: 'Dream Cast'}, videos: [video(12)]};
 const long = {title: 'AniBaza', group: {title: 'AniBaza'}, videos: [video(10), video(11), video(12)]};
-const sameTeam = {title: 'AniLibria · Kodik', group: {title: 'AniLibria'}, videos: [video(12)]};
+const sameTeam = {title: 'АниЛибрия · Kodik', group: {title: 'АниЛибрия'}, videos: [video(12)]};
 assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {videos: [video(11)], alternatives: [short, long]}).entry, long,
     'the dubbing with more episodes before the first in the list');
 assert.strictEqual(AfterWatch.alternativeFor({title: 'AniLibria'}, video(11), {videos: [video(11)], alternatives: [short, long, sameTeam]}).entry, sameTeam,
     'the same team on another player comes first');
+
+const current = {title: 'AniDub', player: 'Kodik'};
+const otherPlayer = {group: {title: 'AniDub Online', player: 'CVH'}, videos: [video(12)]};
+const samePlayer = {group: {title: 'Dream Cast', player: 'Kodik'}, videos: [video(12)]};
+const options = {videos: [video(11)], alternatives: [samePlayer, otherPlayer]};
+const playerId = group => group.player;
+assert.strictEqual(AfterWatch.alternativeFor(current, video(11), options).entry, otherPlayer);
+assert.strictEqual(AfterWatch.alternativeFor(current, video(11), options, playerId).entry, samePlayer);
+assert.strictEqual(AfterWatch.alternativeFor(current, video(11), {alternatives: [otherPlayer]}, playerId).entry, otherPlayer);
 
 (async () => {
     const shown = [];
