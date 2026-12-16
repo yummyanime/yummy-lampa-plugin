@@ -35,7 +35,7 @@ assert.match(api, /retry: false/);
 assert.match(ui, /function episodeTitlesForCard\(card\)/);
 assert.match(ui, /return Promise\.resolve\(\);/);
 assert.match(menu, /enrichEpisodeTitles\(card\);/);
-assert.match(menu, /enrichEpisodeTitles\(card, item\.group\);\s*chooseEpisode\(card, item\.group, videos\)/);
+assert.match(menu, /enrichEpisodeTitles\(card, item\.group\);\s*chooseEpisode\(card, item\.group, videos, playbackAlternatives\(item\)\)/);
 assert.doesNotMatch(menu, /enrichEpisodeTitles\(card, item\.group\)\.then/);
 assert.doesNotMatch(menu, /enrichEpisodeTitles\(card, voices\[0\]\.group\)\.then/);
 assert.match(detail, /LampaYaniApi\.episodeInfo\(malId\)\.catch/);

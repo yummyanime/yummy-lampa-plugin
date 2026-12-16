@@ -594,6 +594,7 @@
             video.watched = video.watched || {};
             video.watched.end_time = Math.max(0, Math.floor(Number(position) || 0));
             if (duration > 0) video.duration = Math.floor(duration);
+            if (position > 0 && deps.recordSource) deps.recordSource(context, true);
             var saved = rememberPlayback(context.card, context.group, video);
             if (saved) {
                 maybeAutoManageList(context.card, saved, video, position, duration);

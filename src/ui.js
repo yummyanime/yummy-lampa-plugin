@@ -133,7 +133,30 @@
         episodeFlags: function (card) { return episodeFlagsFor(card); }
     });
 
+    // Keep only confirmed playback, independently of history written at launch.
+    function recordSource(context, ok) {
+        var id = playbackSourceId(context.group);
+        var title = String(context.card && context.card.yani_id || '');
+        if (!id || !Lampa.Storage) return;
+        var key = 'yani_source_result_' + id;
+        if (Lampa.Storage.get(key, '') !== (ok ? 'ok' : 'fail')) Lampa.Storage.set(key, ok ? 'ok' : 'fail');
+        if (!ok || !title) return;
+        var list = Lampa.Storage.get('yani_title_sources', []);
+        if (!Array.isArray(list)) list = [];
+        var voice = context.group.title || '';
+        if (list.length && list[0].title === title && list[0].id === id && list[0].voice === voice) return;
+        list = list.filter(function (item) { return item.title !== title; });
+        list.unshift({title: title, id: id, voice: voice});
+        Lampa.Storage.set('yani_title_sources', list.slice(0, 200));
+    }
+
+    function titleSource(card) {
+        var list = Lampa.Storage && Lampa.Storage.get('yani_title_sources', []);
+        return card && Array.isArray(list) && list.filter(function (item) { return item.title === String(card.yani_id); })[0];
+    }
+
     var playbackMenu = LampaYaniPlaybackMenu.create({
+        titleSource: titleSource,
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
         t: t,
         showYummySelect: function (params, snapshot) { return showYummySelect(params, snapshot); },
@@ -211,6 +234,7 @@
     });
 
     var playbackHistoryApi = LampaYaniPlaybackHistory.create({
+        recordSource: recordSource,
         onEpisodeProgress: function (card, group, video, aired, finished, context) { return afterWatch.episodeProgress(card, group, video, aired, finished, context); },
         t: t,
         bindYummyCardRender: function (first, second, third, options) {
@@ -1631,6 +1655,7 @@
         notify: function (numbers) { Lampa.Noty.show(t('filler_skipped') + ' ' + numbers.join(', ')); }
     });
     var playbackWatcherApi = LampaYaniPlaybackWatcher.create({
+        offerRecovery: function (context) { playbackLaunch.offerRecovery(context); },
         t: t,
         fillerSkip: fillerSkip,
         playbackReturnState: playbackReturnState,
@@ -1660,6 +1685,8 @@
     var destroySkipPrompt = playbackWatcherApi.destroySkipPrompt;
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
+        recordSource: recordSource,
+        sourceId: playbackSourceId,
         t: t,
         fillerSkip: fillerSkip,
         videoData: videoData,
@@ -2044,6 +2071,7 @@
         t: t,
         importShikimori: function () { listImport.start(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
+        sourceEnabled: isPlaybackSourceEnabled,
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },
         acknowledgeAllohaWebNotice: function () { return acknowledgeAllohaWebNotice(); },

@@ -97,9 +97,58 @@
             });
         }
 
+        function offerRecovery(context, reason) {
+            var selected = context.selected;
+            var group = context.group;
+            if (deps.recordSource) deps.recordSource(context, false);
+            if (!showPlaybackSelect || !deps.sourceId) {
+                Lampa.Noty.show(reason || t('stream_failed'));
+                restorePlaybackInteraction();
+                return;
+            }
+            var episode = window.LampaYaniEpisode;
+            var choices = [];
+            (context.alternatives || []).forEach(function (entry) {
+                if (!episode || !entry.launch || entry.unavailable || deps.sourceId(entry.group) === deps.sourceId(group)) return;
+                var video = entry.videos.filter(function (item) {
+                    return !item.yani_unavailable && videoSourceUrl(item) && episode.same(episode.valueOf(item), episode.valueOf(selected));
+                })[0];
+                if (!video) return;
+                var choice = {title: entry.title, entry: entry, video: video};
+                if (entry.group.title === group.title) choices.unshift(choice);
+                else choices.push(choice);
+            });
+            var items = [{title: t('stream_retry'), retry: true}];
+            if (choices.length) items.push({title: t('stream_other'), other: true});
+            items.push({title: t('history_remove_cancel')});
+            showPlaybackSelect({
+                title: reason || t('stream_failed'),
+                items: items,
+                onSelect: function (item) {
+                    if (item.retry) {
+                        if (selected.yani_stream_origin) delete selected.yani_stream_url;
+                        return launchVideo(context.card, group, context.videos, selected, {alternatives: context.alternatives, retry: true});
+                    }
+                    if (!item.other) return restorePlaybackInteraction();
+                    showPlaybackSelect({
+                        title: t('stream_other'),
+                        items: choices,
+                        onSelect: function (choice) {
+                            var time = Number(selected.watched && selected.watched.end_time || 0);
+                            if (time > 0) choice.video.watched = Object.assign({}, choice.video.watched, {end_time: time});
+                            choice.entry.launch(choice.video);
+                        }
+                    });
+                }
+            });
+        }
+
         function launchVideo(card, group, videos, selected, options) {
             if (card && card.yani_id && selected) videoData.retain(card.yani_id, selected);
             options = options || {};
+            function failed(reason) {
+                return offerRecovery({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives}, t(reason));
+            }
             var url = videoSourceUrl(selected);
             if (!url) {
                 Lampa.Noty.show(t('no_videos'));
@@ -126,7 +175,7 @@
             if (!isExternalPlayableUrl(url, selected) && window.LampaYaniStreamResolver && LampaYaniStreamResolver.canResolve(url)) {
                 selected.yani_stream_origin = url;
                 setLoading(true);
-                LampaYaniStreamResolver.resolve(url, selected).then(function (result) {
+                LampaYaniStreamResolver.resolve(url, options.retry ? Object.assign({}, selected, {force: true}) : selected).then(function (result) {
                     setLoading(false);
                     if (result && result.url) storeResolvedStream(selected, result);
                     launchResolvedVideo(card, group, videos, selected, videoSourceUrl(selected) || url, options);
@@ -134,21 +183,15 @@
                     setLoading(false);
                     console.warn('[YummyAnime] Stream resolve failed', error);
                     if (isVkPlaybackSource(url, group)) {
-                        Lampa.Noty.show(t('vk_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed('vk_stream_unavailable');
                     }
                     // CVH refuses Lampa's own address (403), so the site's own CVH
                     // page opens instead - where its player script can run at all.
                     if (isCvhPlaybackSource(url, group) && Number(error && error.status) !== 403) {
-                        Lampa.Noty.show(t(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable');
                     }
                     if (isCvhPlaybackSource(url, group) && !cvhPagePlayable()) {
-                        Lampa.Noty.show(t('cvh_device_unsupported'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed('cvh_device_unsupported');
                     }
                     launchResolvedVideo(card, group, videos, selected, url, options);
                 });
@@ -225,8 +268,7 @@
                 return;
             }
 
-            Lampa.Noty.show(url);
-            restorePlaybackInteraction();
+            offerRecovery(playbackWatcherApi.context());
         }
 
         // Both services answer the same question - "give me a direct stream for this
@@ -272,7 +314,7 @@
             }).catch(function (error) {
                 setLoading(false);
                 console.warn('[YummyAnime] Alloha resolve failed; playback blocked', error);
-                blockAllohaPlayback(card, group, selected, url);
+                blockAllohaPlayback(card, group, selected, url, options);
             });
             return true;
         }
@@ -282,7 +324,7 @@
             if (selected && isAllohaUrl(url)) selected.yani_alloha_iframe_url = url;
             var chain = allohaResolvers(card, group, selected, url);
             var webAvailable = allohaIframeEnabled();
-            if (!chain.length) return blockAllohaPlayback(card, group, selected, url);
+            if (!chain.length) return blockAllohaPlayback(card, group, selected, url, options);
 
             // Auto-next must stay uninterrupted. The direct resolver is the only
             // Alloha route that can preserve Lampa's playlist and progress model.
@@ -327,10 +369,9 @@
             return value === true || value === 'true';
         }
 
-        function blockAllohaPlayback(card, group, selected, url) {
+        function blockAllohaPlayback(card, group, selected, url, options) {
             if (url && allohaIframeEnabled() && openAllohaWebPlayer(card, group, selected, url)) return true;
-            Lampa.Noty.show(t('alloha_direct_required'));
-            restorePlaybackInteraction();
+            offerRecovery({card: card, group: group, videos: group.videos || [selected], selected: selected, alternatives: options.alternatives}, t('alloha_direct_required'));
             return true;
         }
 
@@ -401,6 +442,7 @@
             var serverAt = localAt;
             if (deps.fillerSkip) deps.fillerSkip.prepare(card);
             var session = {
+                failed: function () { offerRecovery(context, t('cvh_page_silent')); },
                 resume: resumePosition(selected),
                 progress: function (position, duration, final) {
                     var now = Date.now();
@@ -925,6 +967,7 @@
         }
 
         return {
+            offerRecovery: offerRecovery,
             externalPlayerResult: externalPlayerResult,
             externalResultTimeline: externalResultTimeline,
             launchVideo: launchVideo,

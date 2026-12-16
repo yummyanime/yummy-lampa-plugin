@@ -582,6 +582,14 @@
                     });
                 }
 
+                var preferred = deps.titleSource && deps.titleSource(card);
+                var matches = preferred ? voices.filter(function (voice) {
+                    return !voice.unavailable && voice.sourceId === preferred.id;
+                }) : [];
+                var confirmed = matches.filter(function (voice) {
+                    return normalizeVoiceName(voice.group.title) === normalizeVoiceName(preferred.voice);
+                })[0] || matches[0];
+
                 if (resume) {
                     var playback = card.yani_resume || getPlayback(card.yani_id);
                     var resumeVoice = playback && voices.filter(function (voice) {
@@ -591,6 +599,9 @@
                         })) return true;
                         return playerMatchesPreference(voice.group, playback.player);
                     })[0];
+                    if (confirmed && playback && confirmed.episodes.some(function (video) {
+                        return !videoTemporarilyUnavailable(video) && window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
+                    })) resumeVoice = confirmed;
                     var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
                     var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
                         if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
@@ -607,7 +618,8 @@
                     }
                 }
 
-                var selectedVoice = markLastWatchedVoice(voices, card);
+                var selectedVoice = confirmed ? voices.indexOf(confirmed) : markLastWatchedVoice(voices, card);
+                if (confirmed) confirmed.selected = true;
                 if (openPlaybackBrowser({
                     card: card,
                     voices: voices,
@@ -646,7 +658,7 @@
                         if (item.unavailable) return unavailableNotice();
                         rememberPlayer(item.group);
                         enrichEpisodeTitles(card, item.group);
-                        chooseEpisode(card, item.group, videos);
+                        chooseEpisode(card, item.group, videos, playbackAlternatives(item));
                     }
                 });
             }).catch(function (error) {
@@ -803,7 +815,7 @@
             });
         }
 
-        function chooseEpisode(card, group, allVideos) {
+        function chooseEpisode(card, group, allVideos, alternatives) {
             var videos = group.videos.slice().sort(function (a, b) {
                 if (videoTemporarilyUnavailable(a) !== videoTemporarilyUnavailable(b)) return videoTemporarilyUnavailable(a) ? 1 : -1;
                 var numberA = window.LampaYaniEpisode.number(window.LampaYaniEpisode.valueOf(a));
@@ -821,7 +833,7 @@
             videos = uniqueEpisodes(videos);
             allVideos = Array.isArray(allVideos) ? allVideos : group.videos;
             var resetItems = resettableEpisodes(card, allVideos);
-            if (videos.length === 1 && !resetItems.length && !videoTemporarilyUnavailable(videos[0])) return launchVideo(card, group, videos, applySavedPlaybackPosition(card, videos[0]));
+            if (videos.length === 1 && !resetItems.length && !videoTemporarilyUnavailable(videos[0])) return launchVideo(card, group, videos, applySavedPlaybackPosition(card, videos[0]), {alternatives: alternatives});
             // The marks are a hint, not worth holding the list for: a slow or
             // failed request shows the episodes without them.
             var flagsReady = Promise.race([
@@ -831,7 +843,7 @@
             if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
             flagsReady.then(function (flags) {
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
-                showEpisodeList(card, group, videos, allVideos, resetItems, flags || {});
+                showEpisodeList(card, group, videos, allVideos, resetItems, flags || {}, alternatives);
             });
         }
 
@@ -845,9 +857,9 @@
             return labels.join(' · ');
         }
 
-        function showEpisodeList(card, group, videos, allVideos, resetItems, flags) {
+        function showEpisodeList(card, group, videos, allVideos, resetItems, flags, alternatives) {
             if (videos.length > EPISODE_RANGE_THRESHOLD) {
-                showEpisodeRanges(card, group, videos, allVideos, resetItems, flags);
+                showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives);
                 return;
             }
             var episodes = videos.map(function (video) {
@@ -883,12 +895,12 @@
                     }
                     if (item.action === 'watched') return showWatchedManagement(card, allVideos);
                     if (item.unavailable) return unavailableNotice();
-                    launchVideo(card, group, videos, applySavedPlaybackPosition(card, item.video));
+                    launchVideo(card, group, videos, applySavedPlaybackPosition(card, item.video), {alternatives: alternatives});
                 }
             });
         }
 
-        function showEpisodeRanges(card, group, videos, allVideos, resetItems, flags) {
+        function showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives) {
             var items = [];
             var saved = card && (card.yani_resume || getPlayback(card.yani_id));
             var savedIndex = -1;
@@ -935,15 +947,16 @@
                             title: t('reset_episode_progress'),
                             items: resetItems,
                             onSelect: function (resetItem) { resetEpisode(card, allVideos, resetItem); },
-                            onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags); },
+                            onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives); },
                             restoreOnBack: false
                         });
                     }
                     if (item.action === 'watched') return showWatchedManagement(card, allVideos);
                     var startAt = Number(item.start || 0);
                     showEpisodeRange(card, group, videos.slice(startAt, startAt + EPISODE_RANGE_SIZE), videos, allVideos, resetItems, flags, {
+                        alternatives: alternatives,
                         selected: Number(item.selectedIndex || 0),
-                        onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags); }
+                        onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives); }
                     });
                 }
             });
@@ -967,7 +980,7 @@
                 restoreOnBack: false,
                 onSelect: function (item) {
                     if (item.unavailable) return unavailableNotice();
-                    launchVideo(card, group, playlist, applySavedPlaybackPosition(card, item.video));
+                    launchVideo(card, group, playlist, applySavedPlaybackPosition(card, item.video), {alternatives: options.alternatives});
                 }
             });
         }

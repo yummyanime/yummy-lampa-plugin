@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.64.26',
-        build: {hash: '9a91dc30fc', date: '2026-12-15', type: 'test'},
+        build: {hash: 'caed8b2760', date: '2026-12-15', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -603,6 +603,15 @@ function pluginYummyAnime() {
     messages.ru.settings_playback_section = 'Воспроизведение';
     messages.ru.settings_integrations_section = 'Дополнительные возможности';
     messages.ru.settings_about_section = 'О расширении';
+    messages.ru.check_sources = 'Проверить источники';
+    messages.ru.check_sources_description = 'Проверка API и серверов с этого устройства и результат последнего запуска видео';
+    messages.ru.source_language_off = 'Недоступно для выбранного языка';
+    messages.ru.source_played = 'Последний запуск прошёл успешно';
+    messages.ru.source_failed = 'Ошибка при последнем просмотре';
+    messages.ru.source_unknown = 'Нет данных о просмотре';
+    messages.ru.stream_failed = 'Ошибка воспроизведения';
+    messages.ru.stream_retry = 'Повторить';
+    messages.ru.stream_other = 'Выбрать другой источник';
     messages.ru.build_diagnostics = 'Диагностика сборки';
     messages.ru.build_version = 'Версия';
     messages.ru.build_source_hash = 'Hash исходников';
@@ -794,6 +803,15 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выб�
     messages.en.settings_playback_section = 'Playback';
     messages.en.settings_integrations_section = 'Additional integrations';
     messages.en.settings_about_section = 'About';
+    messages.en.check_sources = 'Check sources';
+    messages.en.check_sources_description = 'Check APIs and servers from this device and see the last playback result';
+    messages.en.source_language_off = 'Unavailable in this language';
+    messages.en.source_played = 'Last playback succeeded';
+    messages.en.source_failed = 'Last playback failed';
+    messages.en.source_unknown = 'No playback data';
+    messages.en.stream_failed = 'Playback failed';
+    messages.en.stream_retry = 'Retry';
+    messages.en.stream_other = 'Choose another source';
     messages.en.build_diagnostics = 'Build diagnostics';
     messages.en.build_version = 'Version';
     messages.en.build_source_hash = 'Source hash';
@@ -1110,6 +1128,15 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.settings_playback_section = 'Відтворення';
     messages.uk.settings_integrations_section = 'Додаткові можливості';
     messages.uk.settings_about_section = 'Про розширення';
+    messages.uk.check_sources = 'Перевірити джерела';
+    messages.uk.check_sources_description = 'Перевірка API та серверів із цього пристрою й результат останнього запуску відео';
+    messages.uk.source_language_off = 'Недоступно для вибраної мови';
+    messages.uk.source_played = 'Останній запуск успішний';
+    messages.uk.source_failed = 'Помилка під час останнього перегляду';
+    messages.uk.source_unknown = 'Немає даних про перегляд';
+    messages.uk.stream_failed = 'Помилка відтворення';
+    messages.uk.stream_retry = 'Повторити';
+    messages.uk.stream_other = 'Вибрати інше джерело';
     messages.uk.build_diagnostics = 'Діагностика збірки';
     messages.uk.build_version = 'Версія';
     messages.uk.build_source_hash = 'Hash джерел';
@@ -9955,6 +9982,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_check_sources', type: 'button'},
+                field: {name: t('check_sources'), description: t('check_sources_description')},
+                onChange: showSourceCheck
+            });
+
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_self_check', type: 'button'},
                 field: {name: t('self_check'), description: t('self_check_description')},
                 onChange: showSelfCheck
@@ -10101,6 +10135,55 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         // Settings → Self-check: every service the plugin talks to, checked
         // from this device at once.
+        function showSourceCheck() {
+            if (selfCheckRunning || !window.LampaYaniSelfCheck) return;
+            var sites = window.LampaYaniResolverSources;
+            var language = LampaYaniI18n.getLanguage();
+            var sources = PLAYBACK_SOURCE_IDS.map(function (id) {
+                var site = RESOLVER_SITE_IDS.indexOf(id) >= 0 || id === 'animeon';
+                var check = site ? 'resolver' : id === 'aniliberty' || id === 'animevost' ? id : 'api';
+                if (!deps.sourceEnabled(id)) return {id: id, note: 'self_check_source_off'};
+                if (site && sites && !sites.sitesFor(language, deps.sourceEnabled).some(function (item) { return item.id === id; })) {
+                    return {id: id, note: 'source_language_off'};
+                }
+                return {id: id, check: check};
+            });
+            var checks = LampaYaniSelfCheck.checks.filter(function (check) {
+                return sources.some(function (source) { return source.check === check.id; });
+            });
+            selfCheckRunning = true;
+            Lampa.Noty.show(t('self_check_running'));
+            LampaYaniSelfCheck.run(checks).then(function (rows) {
+                selfCheckRunning = false;
+                var items = sources.map(function (source) {
+                    var row = rows.filter(function (result) { return result.id === source.check; })[0];
+                    var notes = [];
+                    if (source.note) notes.push(t(source.note));
+                    if (row) {
+                        notes.push(t('self_check_' + row.id) + ' ' + SELF_CHECK_MARKS[row.status]);
+                        notes.push(selfCheckSubtitle(row));
+                        var last = Lampa.Storage.get('yani_source_result_' + source.id, '');
+                        notes.push(t(last === 'ok' ? 'source_played' : last === 'fail' ? 'source_failed' : 'source_unknown'));
+                    }
+                    return {title: playbackSourceLabel(source.id), subtitle: notes.filter(Boolean).join(' · ')};
+                });
+                items.push({title: t('self_check_again'), again: true});
+                Lampa.Select.show({
+                    title: t('check_sources'),
+                    items: items,
+                    onSelect: function (item) {
+                        if (item && item.again) return showSourceCheck();
+                        backToSettings();
+                    },
+                    onBack: function () { backToSettings(); }
+                });
+            }).catch(function (error) {
+                selfCheckRunning = false;
+                console.warn('[YummyAnime] Source check failed', error);
+                backToSettings();
+            });
+        }
+
         function showSelfCheck() {
             if (!window.LampaYaniSelfCheck || selfCheckRunning) return;
             selfCheckRunning = true;
@@ -13675,6 +13758,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             video.watched = video.watched || {};
             video.watched.end_time = Math.max(0, Math.floor(Number(position) || 0));
             if (duration > 0) video.duration = Math.floor(duration);
+            if (position > 0 && deps.recordSource) deps.recordSource(context, true);
             var saved = rememberPlayback(context.card, context.group, video);
             if (saved) {
                 maybeAutoManageList(context.card, saved, video, position, duration);
@@ -15701,6 +15785,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     });
                 }
 
+                var preferred = deps.titleSource && deps.titleSource(card);
+                var matches = preferred ? voices.filter(function (voice) {
+                    return !voice.unavailable && voice.sourceId === preferred.id;
+                }) : [];
+                var confirmed = matches.filter(function (voice) {
+                    return normalizeVoiceName(voice.group.title) === normalizeVoiceName(preferred.voice);
+                })[0] || matches[0];
+
                 if (resume) {
                     var playback = card.yani_resume || getPlayback(card.yani_id);
                     var resumeVoice = playback && voices.filter(function (voice) {
@@ -15710,6 +15802,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                         })) return true;
                         return playerMatchesPreference(voice.group, playback.player);
                     })[0];
+                    if (confirmed && playback && confirmed.episodes.some(function (video) {
+                        return !videoTemporarilyUnavailable(video) && window.LampaYaniEpisode.same(window.LampaYaniEpisode.valueOf(video), playback.number);
+                    })) resumeVoice = confirmed;
                     var resumePlaylist = resumeVoice && uniqueEpisodes(resumeVoice.group.videos);
                     var resumeVideo = resumePlaylist && resumePlaylist.filter(function (video) {
                         if (playback.video_id && String(video.video_id || video.id || '') === String(playback.video_id)) return true;
@@ -15726,7 +15821,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     }
                 }
 
-                var selectedVoice = markLastWatchedVoice(voices, card);
+                var selectedVoice = confirmed ? voices.indexOf(confirmed) : markLastWatchedVoice(voices, card);
+                if (confirmed) confirmed.selected = true;
                 if (openPlaybackBrowser({
                     card: card,
                     voices: voices,
@@ -15765,7 +15861,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                         if (item.unavailable) return unavailableNotice();
                         rememberPlayer(item.group);
                         enrichEpisodeTitles(card, item.group);
-                        chooseEpisode(card, item.group, videos);
+                        chooseEpisode(card, item.group, videos, playbackAlternatives(item));
                     }
                 });
             }).catch(function (error) {
@@ -15922,7 +16018,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }
 
-        function chooseEpisode(card, group, allVideos) {
+        function chooseEpisode(card, group, allVideos, alternatives) {
             var videos = group.videos.slice().sort(function (a, b) {
                 if (videoTemporarilyUnavailable(a) !== videoTemporarilyUnavailable(b)) return videoTemporarilyUnavailable(a) ? 1 : -1;
                 var numberA = window.LampaYaniEpisode.number(window.LampaYaniEpisode.valueOf(a));
@@ -15940,7 +16036,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             videos = uniqueEpisodes(videos);
             allVideos = Array.isArray(allVideos) ? allVideos : group.videos;
             var resetItems = resettableEpisodes(card, allVideos);
-            if (videos.length === 1 && !resetItems.length && !videoTemporarilyUnavailable(videos[0])) return launchVideo(card, group, videos, applySavedPlaybackPosition(card, videos[0]));
+            if (videos.length === 1 && !resetItems.length && !videoTemporarilyUnavailable(videos[0])) return launchVideo(card, group, videos, applySavedPlaybackPosition(card, videos[0]), {alternatives: alternatives});
             // The marks are a hint, not worth holding the list for: a slow or
             // failed request shows the episodes without them.
             var flagsReady = Promise.race([
@@ -15950,7 +16046,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (Lampa.Loading && Lampa.Loading.start) Lampa.Loading.start();
             flagsReady.then(function (flags) {
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
-                showEpisodeList(card, group, videos, allVideos, resetItems, flags || {});
+                showEpisodeList(card, group, videos, allVideos, resetItems, flags || {}, alternatives);
             });
         }
 
@@ -15964,9 +16060,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return labels.join(' · ');
         }
 
-        function showEpisodeList(card, group, videos, allVideos, resetItems, flags) {
+        function showEpisodeList(card, group, videos, allVideos, resetItems, flags, alternatives) {
             if (videos.length > EPISODE_RANGE_THRESHOLD) {
-                showEpisodeRanges(card, group, videos, allVideos, resetItems, flags);
+                showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives);
                 return;
             }
             var episodes = videos.map(function (video) {
@@ -16002,12 +16098,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     }
                     if (item.action === 'watched') return showWatchedManagement(card, allVideos);
                     if (item.unavailable) return unavailableNotice();
-                    launchVideo(card, group, videos, applySavedPlaybackPosition(card, item.video));
+                    launchVideo(card, group, videos, applySavedPlaybackPosition(card, item.video), {alternatives: alternatives});
                 }
             });
         }
 
-        function showEpisodeRanges(card, group, videos, allVideos, resetItems, flags) {
+        function showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives) {
             var items = [];
             var saved = card && (card.yani_resume || getPlayback(card.yani_id));
             var savedIndex = -1;
@@ -16054,15 +16150,16 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                             title: t('reset_episode_progress'),
                             items: resetItems,
                             onSelect: function (resetItem) { resetEpisode(card, allVideos, resetItem); },
-                            onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags); },
+                            onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives); },
                             restoreOnBack: false
                         });
                     }
                     if (item.action === 'watched') return showWatchedManagement(card, allVideos);
                     var startAt = Number(item.start || 0);
                     showEpisodeRange(card, group, videos.slice(startAt, startAt + EPISODE_RANGE_SIZE), videos, allVideos, resetItems, flags, {
+                        alternatives: alternatives,
                         selected: Number(item.selectedIndex || 0),
-                        onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags); }
+                        onBack: function () { showEpisodeRanges(card, group, videos, allVideos, resetItems, flags, alternatives); }
                     });
                 }
             });
@@ -16086,7 +16183,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 restoreOnBack: false,
                 onSelect: function (item) {
                     if (item.unavailable) return unavailableNotice();
-                    launchVideo(card, group, playlist, applySavedPlaybackPosition(card, item.video));
+                    launchVideo(card, group, playlist, applySavedPlaybackPosition(card, item.video), {alternatives: options.alternatives});
                 }
             });
         }
@@ -16898,14 +16995,27 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return true;
         }
 
+        function offerAnotherSource(generation, context, state) {
+            if (!deps.offerRecovery || playbackWatcher !== state || generation !== playbackWatcherGeneration) return;
+            var position = Math.floor(state.lastObservedPosition || 0);
+            if (position > 0) context.selected.watched = Object.assign({}, context.selected.watched, {end_time: position});
+            beginPlaybackNavigation();
+            var session = playbackReturnState.session;
+            stopPlaybackWatcher();
+            closeInternalPlayer(state.video).then(function () {
+                if (session === playbackReturnState.session && playbackContext === context) deps.offerRecovery(context);
+            });
+        }
+
         function recoverInternalPlayback(generation, context, state, event) {
             if (!event || !event.fatal || generation !== playbackWatcherGeneration || playbackWatcher !== state) return;
             if (!state.recovering && context && context.selected && endedWithError(generation, context, state, event)) return;
-            if (state.recovering || state.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT || !context || !context.selected) return;
-            if (Number(context.selected.yani_internal_recovery_total || 0) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT) return;
+            if (state.recovering || !context || !context.selected) return;
+            if (state.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT) return offerAnotherSource(generation, context, state);
+            if (Number(context.selected.yani_internal_recovery_total || 0) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT) return offerAnotherSource(generation, context, state);
             var origin = videoResolverUrl(context.selected);
             if (!origin || isDirectVideoUrl(origin) || !window.LampaYaniStreamResolver ||
-                !LampaYaniStreamResolver.canResolve(origin)) return;
+                !LampaYaniStreamResolver.canResolve(origin)) return offerAnotherSource(generation, context, state);
 
             state.recovering = true;
             state.recoveryAttempts += 1;
@@ -16927,7 +17037,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('internal_player_recovering'));
 
             LampaYaniStreamResolver.resolve(origin, {force: true, preferredQuality: preferredQuality}).then(function (result) {
-                if (generation !== playbackWatcherGeneration || playbackWatcher !== state || !result || !result.url) return;
+                if (generation !== playbackWatcherGeneration || playbackWatcher !== state) return;
+                if (!result || !result.url) return offerAnotherSource(generation, context, state);
                 context.selected.yani_stream_url = result.url;
                 context.selected.yani_stream_quality = result.quality || '';
                 context.selected.yani_stream_qualities = result.qualities || null;
@@ -16942,12 +17053,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     if (playbackReturnState.session !== recoverySession || playbackContext !== context) return;
                     launchResolvedVideo(context.card, context.group, context.videos, context.selected, result.url, {
                         autoAdvance: true,
+                        alternatives: context.alternatives,
                         recovery: true
                     });
                 });
             }).catch(function (error) {
                 state.recovering = false;
                 console.warn('[YummyAnime] Could not refresh an interrupted stream', error);
+                offerAnotherSource(generation, context, state);
             });
         }
 
@@ -16997,8 +17110,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
 
             var cvhSource = isCvhPlaybackSource(videoResolverUrl(context.selected), context.group);
-            if (cvhSource && !video.paused && !video.ended && !state.recovering &&
-                state.recoveryAttempts < INTERNAL_PLAYBACK_RECOVERY_LIMIT) {
+            if (cvhSource && !video.paused && !video.ended && !state.recovering) {
                 var now = Date.now();
                 var startupStalled = position <= 0.25 && now - state.startedAt >= CVH_STARTUP_STALL_MS;
                 var playbackStalled = position > 0.25 && now - state.lastProgressAt >= CVH_PLAYBACK_STALL_MS;
@@ -17907,9 +18019,58 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }
 
+        function offerRecovery(context, reason) {
+            var selected = context.selected;
+            var group = context.group;
+            if (deps.recordSource) deps.recordSource(context, false);
+            if (!showPlaybackSelect || !deps.sourceId) {
+                Lampa.Noty.show(reason || t('stream_failed'));
+                restorePlaybackInteraction();
+                return;
+            }
+            var episode = window.LampaYaniEpisode;
+            var choices = [];
+            (context.alternatives || []).forEach(function (entry) {
+                if (!episode || !entry.launch || entry.unavailable || deps.sourceId(entry.group) === deps.sourceId(group)) return;
+                var video = entry.videos.filter(function (item) {
+                    return !item.yani_unavailable && videoSourceUrl(item) && episode.same(episode.valueOf(item), episode.valueOf(selected));
+                })[0];
+                if (!video) return;
+                var choice = {title: entry.title, entry: entry, video: video};
+                if (entry.group.title === group.title) choices.unshift(choice);
+                else choices.push(choice);
+            });
+            var items = [{title: t('stream_retry'), retry: true}];
+            if (choices.length) items.push({title: t('stream_other'), other: true});
+            items.push({title: t('history_remove_cancel')});
+            showPlaybackSelect({
+                title: reason || t('stream_failed'),
+                items: items,
+                onSelect: function (item) {
+                    if (item.retry) {
+                        if (selected.yani_stream_origin) delete selected.yani_stream_url;
+                        return launchVideo(context.card, group, context.videos, selected, {alternatives: context.alternatives, retry: true});
+                    }
+                    if (!item.other) return restorePlaybackInteraction();
+                    showPlaybackSelect({
+                        title: t('stream_other'),
+                        items: choices,
+                        onSelect: function (choice) {
+                            var time = Number(selected.watched && selected.watched.end_time || 0);
+                            if (time > 0) choice.video.watched = Object.assign({}, choice.video.watched, {end_time: time});
+                            choice.entry.launch(choice.video);
+                        }
+                    });
+                }
+            });
+        }
+
         function launchVideo(card, group, videos, selected, options) {
             if (card && card.yani_id && selected) videoData.retain(card.yani_id, selected);
             options = options || {};
+            function failed(reason) {
+                return offerRecovery({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives}, t(reason));
+            }
             var url = videoSourceUrl(selected);
             if (!url) {
                 Lampa.Noty.show(t('no_videos'));
@@ -17936,7 +18097,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (!isExternalPlayableUrl(url, selected) && window.LampaYaniStreamResolver && LampaYaniStreamResolver.canResolve(url)) {
                 selected.yani_stream_origin = url;
                 setLoading(true);
-                LampaYaniStreamResolver.resolve(url, selected).then(function (result) {
+                LampaYaniStreamResolver.resolve(url, options.retry ? Object.assign({}, selected, {force: true}) : selected).then(function (result) {
                     setLoading(false);
                     if (result && result.url) storeResolvedStream(selected, result);
                     launchResolvedVideo(card, group, videos, selected, videoSourceUrl(selected) || url, options);
@@ -17944,21 +18105,15 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     setLoading(false);
                     console.warn('[YummyAnime] Stream resolve failed', error);
                     if (isVkPlaybackSource(url, group)) {
-                        Lampa.Noty.show(t('vk_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed('vk_stream_unavailable');
                     }
                     // CVH refuses Lampa's own address (403), so the site's own CVH
                     // page opens instead - where its player script can run at all.
                     if (isCvhPlaybackSource(url, group) && Number(error && error.status) !== 403) {
-                        Lampa.Noty.show(t(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed(error && error.code === 'CVH_REGION_BLOCKED' ? 'cvh_region_blocked' : 'cvh_stream_unavailable');
                     }
                     if (isCvhPlaybackSource(url, group) && !cvhPagePlayable()) {
-                        Lampa.Noty.show(t('cvh_device_unsupported'));
-                        restorePlaybackInteraction();
-                        return;
+                        return failed('cvh_device_unsupported');
                     }
                     launchResolvedVideo(card, group, videos, selected, url, options);
                 });
@@ -18035,8 +18190,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 return;
             }
 
-            Lampa.Noty.show(url);
-            restorePlaybackInteraction();
+            offerRecovery(playbackWatcherApi.context());
         }
 
         // Both services answer the same question - "give me a direct stream for this
@@ -18082,7 +18236,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }).catch(function (error) {
                 setLoading(false);
                 console.warn('[YummyAnime] Alloha resolve failed; playback blocked', error);
-                blockAllohaPlayback(card, group, selected, url);
+                blockAllohaPlayback(card, group, selected, url, options);
             });
             return true;
         }
@@ -18092,7 +18246,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (selected && isAllohaUrl(url)) selected.yani_alloha_iframe_url = url;
             var chain = allohaResolvers(card, group, selected, url);
             var webAvailable = allohaIframeEnabled();
-            if (!chain.length) return blockAllohaPlayback(card, group, selected, url);
+            if (!chain.length) return blockAllohaPlayback(card, group, selected, url, options);
 
             // Auto-next must stay uninterrupted. The direct resolver is the only
             // Alloha route that can preserve Lampa's playlist and progress model.
@@ -18137,10 +18291,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return value === true || value === 'true';
         }
 
-        function blockAllohaPlayback(card, group, selected, url) {
+        function blockAllohaPlayback(card, group, selected, url, options) {
             if (url && allohaIframeEnabled() && openAllohaWebPlayer(card, group, selected, url)) return true;
-            Lampa.Noty.show(t('alloha_direct_required'));
-            restorePlaybackInteraction();
+            offerRecovery({card: card, group: group, videos: group.videos || [selected], selected: selected, alternatives: options.alternatives}, t('alloha_direct_required'));
             return true;
         }
 
@@ -18211,6 +18364,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var serverAt = localAt;
             if (deps.fillerSkip) deps.fillerSkip.prepare(card);
             var session = {
+                failed: function () { offerRecovery(context, t('cvh_page_silent')); },
                 resume: resumePosition(selected),
                 progress: function (position, duration, final) {
                     var now = Date.now();
@@ -18735,6 +18889,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         return {
+            offerRecovery: offerRecovery,
             externalPlayerResult: externalPlayerResult,
             externalResultTimeline: externalResultTimeline,
             launchVideo: launchVideo,
@@ -23594,8 +23749,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             silenceTimer = setTimeout(function () {
                 silenceTimer = null;
                 if (closing) return;
+                var failed = session && session.failed;
                 close();
-                Lampa.Noty.show(t('cvh_page_silent'));
+                if (failed) failed();
+                else Lampa.Noty.show(t('cvh_page_silent'));
             }, 25000);
         }
         function stopSilenceWatch() {
@@ -32031,7 +32188,30 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeFlags: function (card) { return episodeFlagsFor(card); }
     });
 
+    // Keep only confirmed playback, independently of history written at launch.
+    function recordSource(context, ok) {
+        var id = playbackSourceId(context.group);
+        var title = String(context.card && context.card.yani_id || '');
+        if (!id || !Lampa.Storage) return;
+        var key = 'yani_source_result_' + id;
+        if (Lampa.Storage.get(key, '') !== (ok ? 'ok' : 'fail')) Lampa.Storage.set(key, ok ? 'ok' : 'fail');
+        if (!ok || !title) return;
+        var list = Lampa.Storage.get('yani_title_sources', []);
+        if (!Array.isArray(list)) list = [];
+        var voice = context.group.title || '';
+        if (list.length && list[0].title === title && list[0].id === id && list[0].voice === voice) return;
+        list = list.filter(function (item) { return item.title !== title; });
+        list.unshift({title: title, id: id, voice: voice});
+        Lampa.Storage.set('yani_title_sources', list.slice(0, 200));
+    }
+
+    function titleSource(card) {
+        var list = Lampa.Storage && Lampa.Storage.get('yani_title_sources', []);
+        return card && Array.isArray(list) && list.filter(function (item) { return item.title === String(card.yani_id); })[0];
+    }
+
     var playbackMenu = LampaYaniPlaybackMenu.create({
+        titleSource: titleSource,
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
         t: t,
         showYummySelect: function (params, snapshot) { return showYummySelect(params, snapshot); },
@@ -32109,6 +32289,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     });
 
     var playbackHistoryApi = LampaYaniPlaybackHistory.create({
+        recordSource: recordSource,
         onEpisodeProgress: function (card, group, video, aired, finished, context) { return afterWatch.episodeProgress(card, group, video, aired, finished, context); },
         t: t,
         bindYummyCardRender: function (first, second, third, options) {
@@ -33529,6 +33710,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         notify: function (numbers) { Lampa.Noty.show(t('filler_skipped') + ' ' + numbers.join(', ')); }
     });
     var playbackWatcherApi = LampaYaniPlaybackWatcher.create({
+        offerRecovery: function (context) { playbackLaunch.offerRecovery(context); },
         t: t,
         fillerSkip: fillerSkip,
         playbackReturnState: playbackReturnState,
@@ -33558,6 +33740,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var destroySkipPrompt = playbackWatcherApi.destroySkipPrompt;
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
+        recordSource: recordSource,
+        sourceId: playbackSourceId,
         t: t,
         fillerSkip: fillerSkip,
         videoData: videoData,
@@ -33942,6 +34126,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         t: t,
         importShikimori: function () { listImport.start(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
+        sourceEnabled: isPlaybackSourceEnabled,
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },
         acknowledgeAllohaWebNotice: function () { return acknowledgeAllohaWebNotice(); },

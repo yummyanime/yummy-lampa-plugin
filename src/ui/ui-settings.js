@@ -565,6 +565,13 @@
 
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_check_sources', type: 'button'},
+                field: {name: t('check_sources'), description: t('check_sources_description')},
+                onChange: showSourceCheck
+            });
+
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_self_check', type: 'button'},
                 field: {name: t('self_check'), description: t('self_check_description')},
                 onChange: showSelfCheck
@@ -711,6 +718,55 @@
 
         // Settings → Self-check: every service the plugin talks to, checked
         // from this device at once.
+        function showSourceCheck() {
+            if (selfCheckRunning || !window.LampaYaniSelfCheck) return;
+            var sites = window.LampaYaniResolverSources;
+            var language = LampaYaniI18n.getLanguage();
+            var sources = PLAYBACK_SOURCE_IDS.map(function (id) {
+                var site = RESOLVER_SITE_IDS.indexOf(id) >= 0 || id === 'animeon';
+                var check = site ? 'resolver' : id === 'aniliberty' || id === 'animevost' ? id : 'api';
+                if (!deps.sourceEnabled(id)) return {id: id, note: 'self_check_source_off'};
+                if (site && sites && !sites.sitesFor(language, deps.sourceEnabled).some(function (item) { return item.id === id; })) {
+                    return {id: id, note: 'source_language_off'};
+                }
+                return {id: id, check: check};
+            });
+            var checks = LampaYaniSelfCheck.checks.filter(function (check) {
+                return sources.some(function (source) { return source.check === check.id; });
+            });
+            selfCheckRunning = true;
+            Lampa.Noty.show(t('self_check_running'));
+            LampaYaniSelfCheck.run(checks).then(function (rows) {
+                selfCheckRunning = false;
+                var items = sources.map(function (source) {
+                    var row = rows.filter(function (result) { return result.id === source.check; })[0];
+                    var notes = [];
+                    if (source.note) notes.push(t(source.note));
+                    if (row) {
+                        notes.push(t('self_check_' + row.id) + ' ' + SELF_CHECK_MARKS[row.status]);
+                        notes.push(selfCheckSubtitle(row));
+                        var last = Lampa.Storage.get('yani_source_result_' + source.id, '');
+                        notes.push(t(last === 'ok' ? 'source_played' : last === 'fail' ? 'source_failed' : 'source_unknown'));
+                    }
+                    return {title: playbackSourceLabel(source.id), subtitle: notes.filter(Boolean).join(' · ')};
+                });
+                items.push({title: t('self_check_again'), again: true});
+                Lampa.Select.show({
+                    title: t('check_sources'),
+                    items: items,
+                    onSelect: function (item) {
+                        if (item && item.again) return showSourceCheck();
+                        backToSettings();
+                    },
+                    onBack: function () { backToSettings(); }
+                });
+            }).catch(function (error) {
+                selfCheckRunning = false;
+                console.warn('[YummyAnime] Source check failed', error);
+                backToSettings();
+            });
+        }
+
         function showSelfCheck() {
             if (!window.LampaYaniSelfCheck || selfCheckRunning) return;
             selfCheckRunning = true;

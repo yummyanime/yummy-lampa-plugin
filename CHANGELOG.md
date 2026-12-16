@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Added
+
+- Source diagnostics in Settings show service checks from the device and the last observed playback result for each enabled source.
+- When playback fails, retry or choose another source for the same episode. Matching dubbings appear first and the player carries over the position when available.
+- The playback browser remembers the last source and dubbing that reported playback progress for each title on this device.
+
 ### Fixed
 
 - The self-hosted Alloha resolver sends the appropriate playback header for HLS playlists and segments.

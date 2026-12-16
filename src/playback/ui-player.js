@@ -204,8 +204,10 @@
             silenceTimer = setTimeout(function () {
                 silenceTimer = null;
                 if (closing) return;
+                var failed = session && session.failed;
                 close();
-                Lampa.Noty.show(t('cvh_page_silent'));
+                if (failed) failed();
+                else Lampa.Noty.show(t('cvh_page_silent'));
             }, 25000);
         }
         function stopSilenceWatch() {

@@ -101,7 +101,7 @@ assert.match(watcher, /INTERNAL_PLAYBACK_RECOVERY_LIMIT = 3/,
     'signed streams should receive the same bounded three-attempt recovery budget as YummyTV');
 assert.match(watcher, /state\.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT/,
     'fatal-error recovery must stop after the shared attempt budget is exhausted');
-assert.match(watcher, /state\.recoveryAttempts < INTERNAL_PLAYBACK_RECOVERY_LIMIT/,
+assert.match(watcher, /state\.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT\) return offerAnotherSource\(generation, context, state\)/,
     'the CVH stall watchdog must use the same bounded recovery budget');
 // Lampa's internal player resumes only from `timeline.time` and ignores the
 // playlist item's `time`, so a refreshed stream restarted the episode from zero
@@ -126,7 +126,7 @@ assert.match(watcher, /if \(!nearEnd && resumeTo > 10 && position < resumeTo - 5
 // The per-outage budget refills after healthy playback, so a stream that keeps
 // failing needs an overall cap or it is refreshed forever.
 assert.match(watcher, /INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT = 8/, 'recoveries per episode must be capped');
-assert.match(watcher, /yani_internal_recovery_total \|\| 0\) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT\) return;/,
+assert.match(watcher, /yani_internal_recovery_total \|\| 0\) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT\) return offerAnotherSource\(generation, context, state\);/,
     'the overall cap must stop further recoveries');
 assert.match(playbackLaunch, /if \(!options\.recovery\) \{[\s\S]{0,200}yani_internal_recovery_total = 0;/,
     'a deliberate launch must start with a clean recovery state');
@@ -162,8 +162,8 @@ assert.match(watcher, /function recoverInternalPlayback\([\s\S]{0,320}endedWithE
     // The site's page refuses frames of file:// pages (the LG webOS app).
     assert.match(launchSource, /window\.location\.protocol === 'file:'\) return \(cvhPageSupport = false\)/);
     // The player covers Lampa's notices, so it closes before the message.
-    assert.match(playerSource, /close\(\);\s*Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);
-    assert.match(launchSource, /!cvhPagePlayable\(\)\) \{\s*Lampa\.Noty\.show\(t\('cvh_device_unsupported'\)\)/);
+    assert.match(playerSource, /close\(\);\s*if \(failed\) failed\(\);\s*else Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);
+    assert.match(launchSource, /!cvhPagePlayable\(\)\) \{\s*return failed\('cvh_device_unsupported'\)/);
     assert.match(playerSource, /if \(remoteKind === 'cvh'\) watchSilence\(\);/);
     assert.match(playerSource, /Lampa\.Noty\.show\(t\('cvh_page_silent'\)\)/);
     assert.match(playerSource, /function onPageMessage[\s\S]{0,200}stopSilenceWatch\(\);/);

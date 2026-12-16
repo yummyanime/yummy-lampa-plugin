@@ -695,14 +695,27 @@
             return true;
         }
 
+        function offerAnotherSource(generation, context, state) {
+            if (!deps.offerRecovery || playbackWatcher !== state || generation !== playbackWatcherGeneration) return;
+            var position = Math.floor(state.lastObservedPosition || 0);
+            if (position > 0) context.selected.watched = Object.assign({}, context.selected.watched, {end_time: position});
+            beginPlaybackNavigation();
+            var session = playbackReturnState.session;
+            stopPlaybackWatcher();
+            closeInternalPlayer(state.video).then(function () {
+                if (session === playbackReturnState.session && playbackContext === context) deps.offerRecovery(context);
+            });
+        }
+
         function recoverInternalPlayback(generation, context, state, event) {
             if (!event || !event.fatal || generation !== playbackWatcherGeneration || playbackWatcher !== state) return;
             if (!state.recovering && context && context.selected && endedWithError(generation, context, state, event)) return;
-            if (state.recovering || state.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT || !context || !context.selected) return;
-            if (Number(context.selected.yani_internal_recovery_total || 0) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT) return;
+            if (state.recovering || !context || !context.selected) return;
+            if (state.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT) return offerAnotherSource(generation, context, state);
+            if (Number(context.selected.yani_internal_recovery_total || 0) >= INTERNAL_PLAYBACK_RECOVERY_TOTAL_LIMIT) return offerAnotherSource(generation, context, state);
             var origin = videoResolverUrl(context.selected);
             if (!origin || isDirectVideoUrl(origin) || !window.LampaYaniStreamResolver ||
-                !LampaYaniStreamResolver.canResolve(origin)) return;
+                !LampaYaniStreamResolver.canResolve(origin)) return offerAnotherSource(generation, context, state);
 
             state.recovering = true;
             state.recoveryAttempts += 1;
@@ -724,7 +737,8 @@
             if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(t('internal_player_recovering'));
 
             LampaYaniStreamResolver.resolve(origin, {force: true, preferredQuality: preferredQuality}).then(function (result) {
-                if (generation !== playbackWatcherGeneration || playbackWatcher !== state || !result || !result.url) return;
+                if (generation !== playbackWatcherGeneration || playbackWatcher !== state) return;
+                if (!result || !result.url) return offerAnotherSource(generation, context, state);
                 context.selected.yani_stream_url = result.url;
                 context.selected.yani_stream_quality = result.quality || '';
                 context.selected.yani_stream_qualities = result.qualities || null;
@@ -739,12 +753,14 @@
                     if (playbackReturnState.session !== recoverySession || playbackContext !== context) return;
                     launchResolvedVideo(context.card, context.group, context.videos, context.selected, result.url, {
                         autoAdvance: true,
+                        alternatives: context.alternatives,
                         recovery: true
                     });
                 });
             }).catch(function (error) {
                 state.recovering = false;
                 console.warn('[YummyAnime] Could not refresh an interrupted stream', error);
+                offerAnotherSource(generation, context, state);
             });
         }
 
@@ -794,8 +810,7 @@
             }
 
             var cvhSource = isCvhPlaybackSource(videoResolverUrl(context.selected), context.group);
-            if (cvhSource && !video.paused && !video.ended && !state.recovering &&
-                state.recoveryAttempts < INTERNAL_PLAYBACK_RECOVERY_LIMIT) {
+            if (cvhSource && !video.paused && !video.ended && !state.recovering) {
                 var now = Date.now();
                 var startupStalled = position <= 0.25 && now - state.startedAt >= CVH_STARTUP_STALL_MS;
                 var playbackStalled = position > 0.25 && now - state.lastProgressAt >= CVH_PLAYBACK_STALL_MS;

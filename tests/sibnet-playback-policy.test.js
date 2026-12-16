@@ -20,7 +20,7 @@ const resolverSource = fs.readFileSync('src/playback/stream-resolver.js', 'utf8'
 assert.match(resolverSource, /source: 'sibnet',[\s\S]{0,700}headersRequired: true/,
     'Sibnet must declare that its file is refused without the referrer');
 assert.ok(
-    launchPolicy.indexOf('isSibnetPlaybackSource(sibnetPageUrl, group)') < launchPolicy.indexOf('LampaYaniStreamResolver.resolve(url, selected)'),
+    launchPolicy.indexOf('isSibnetPlaybackSource(sibnetPageUrl, group)') < launchPolicy.indexOf('LampaYaniStreamResolver.resolve(url,'),
     'Sibnet iframe routing must happen before direct stream extraction');
 
 console.log('Sibnet playback policy tests passed');
