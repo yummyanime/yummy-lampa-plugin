@@ -62,6 +62,30 @@ function start(kind, resume) {
 const kodik = (name, value) => ({key: 'kodik_player_' + name, value});
 const alloha = (event, time) => JSON.stringify({event, time});
 
+{
+    const player = 'https://yummyplayer.me/player/3/1';
+    const row = {episode: '1', status: 'ready', player};
+    assert.strictEqual(Remote.kindOf(player), 'yummyplayer');
+    const videos = Remote.yummyVideos(3, [row, row, {...row, status: 'processing'},
+        {...row, player: player.replace('.me/', '.me.example/')}, {...row, episode: '2'}]);
+    assert.strictEqual(videos.length, 1);
+    assert.strictEqual(videos[0].data.player, 'YummyPlayer');
+    assert.strictEqual(Remote.yummyVideos(4, [row]).length, 0);
+    const {remote, log} = start('yummyplayer', 300);
+    pass(1100);
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.play"}');
+    remote.receive({type: 'duration', data: {duration: 1400}});
+    remote.receive({type: 'play'});
+    remote.receive({type: 'time', data: {time: 1}});
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.seek","data":{"to":300}}');
+    remote.receive({type: 'seeked', data: {time: 301}});
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.pause"}');
+    remote.receive({type: 'ended'});
+    assert.strictEqual(log.ended, 1);
+    remote.destroy();
+}
+
 // CVH: the page of the YummyAnime site.
 {
     const cvh = (name, value) => ({key: 'player_' + name, value});

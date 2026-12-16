@@ -10,7 +10,7 @@
         // Longer lists are shown one range of episodes at a time.
         var EPISODE_RANGE_THRESHOLD = 48;
         var SOURCE_COLOR_CLASSES = {
-            kodik: 'coral',
+            kodik: 'lime',
             vk: 'azure',
             alloha: 'orange',
             cvh: 'violet',
@@ -18,6 +18,7 @@
             aksor: 'gold',
             aniliberty: 'red',
             animevost: 'cyan',
+            yummyplayer: 'coral',
             anidub: 'tangerine',
             amedia: 'magenta',
             sameband: 'indigo',

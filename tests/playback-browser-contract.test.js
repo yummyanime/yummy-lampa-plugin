@@ -100,7 +100,8 @@ const browser = context.LampaYaniPlaybackBrowser.create({t: function (key) { ret
 const badges = context.LampaYaniTranslationBadges;
 
 assert.strictEqual(browser.sourceColorClass('vk'), 'yani-playback-browser__source--azure');
-assert.strictEqual(browser.sourceColorClass('kodik'), 'yani-playback-browser__source--coral');
+assert.strictEqual(browser.sourceColorClass('kodik'), 'yani-playback-browser__source--lime');
+assert.strictEqual(browser.sourceColorClass('yummyplayer'), 'yani-playback-browser__source--coral');
 assert.strictEqual(browser.sourceColorClass('future-source'), browser.sourceColorClass('future-source'));
 assert.match(browser.sourceColorClass('future-source'), /^yani-playback-browser__source--tone-[0-7]$/);
 // A scroll without minus() grows with its content and never moves, so the

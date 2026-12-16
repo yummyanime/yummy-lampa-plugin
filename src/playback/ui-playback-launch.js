@@ -157,6 +157,10 @@
                 restorePlaybackInteraction();
                 return;
             }
+            var embedded = window.LampaYaniEmbeddedRemote;
+            if (embedded && embedded.kindOf(url) === 'yummyplayer') {
+                return openEmbeddedEpisode(card, group, selected, url) || failed('no_videos');
+            }
             var allohaPageUrl = selected.yani_alloha_iframe_url || (isAllohaUrl(selected.iframe_url) ? selected.iframe_url : url);
             var allohaSource = isAllohaUrl(allohaPageUrl) || /alloha/i.test(String(group && (group.player || group.title) || ''));
             var resolvedAlloha = ALLOHA_RESOLVED_SOURCES.indexOf(String(selected.yani_stream_source || '').toLowerCase()) >= 0;

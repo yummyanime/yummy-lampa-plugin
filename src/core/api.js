@@ -727,6 +727,17 @@
         malTitles: malTitles,
         anilibertyRelease: anilibertyRelease,
         anilibertySearch: anilibertySearch,
+        yummyPlayerEpisodes: function (id) {
+            if (!/^[1-9][0-9]*$/.test(String(id))) return Promise.resolve([]);
+            var path = '/media/' + id + '/episodes';
+            var options = {retry: false, timeout: 3500};
+            return externalRequest('https://yummyplayer.me/api/v1', path, options).catch(function () {
+                // Some browser origins cannot read the public API directly.
+                var resolver = window.LampaYaniResolver;
+                var base = resolver && resolver.baseUrl && resolver.baseUrl();
+                return base ? externalRequest(base, '/yummyplayer' + path, options) : [];
+            });
+        },
         animevostSearch: animevostSearch,
         animevostPlaylist: animevostPlaylist,
         detail: function (id) {

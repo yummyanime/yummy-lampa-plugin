@@ -3351,13 +3351,14 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__source.active { border-color: var(--yani-source-color, #ef6470); }
 .yani-playback-browser__source.active:after { opacity: .18; }
 .yani-playback-browser__source.focus:after { opacity: 0; }
-.yani-playback-browser__source--coral { --yani-source-color: #f05b72; }
+.yani-playback-browser__source--coral { --yani-source-color: #ef6470; }
 .yani-playback-browser__source--azure { --yani-source-color: #2787f5; }
 .yani-playback-browser__source--orange { --yani-source-color: #ff8a3d; }
 .yani-playback-browser__source--violet { --yani-source-color: #9a6bff; }
 .yani-playback-browser__source--emerald { --yani-source-color: #35b58b; }
 .yani-playback-browser__source--gold { --yani-source-color: #e2b93b; }
 .yani-playback-browser__source--red { --yani-source-color: #e8505b; }
+.yani-playback-browser__source--lime { --yani-source-color: #b5e853; }
 .yani-playback-browser__source--cyan { --yani-source-color: #21b7d1; }
 .yani-playback-browser__source--tangerine { --yani-source-color: #ff7c35; }
 .yani-playback-browser__source--magenta { --yani-source-color: #c84de0; }

@@ -381,6 +381,7 @@
                     sibnet: 'sibnet_source_description',
                     aniliberty: 'aniliberty_source_description',
                     animevost: 'animevost_source_description',
+                    yummyplayer: 'yummyplayer_source_description',
                     animeon: 'animeon_source_description'
                 };
                 if (own[sourceId]) return t(own[sourceId]);

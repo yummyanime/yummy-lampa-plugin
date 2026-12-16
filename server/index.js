@@ -392,6 +392,17 @@ const server = http.createServer((request, response) => {
         return response.end();
     }
 
+    const yummy = /^\/yummyplayer\/media\/([1-9]\d*)\/episodes$/.exec(path);
+    if (yummy && request.method === 'GET') {
+        return fetch('https://yummyplayer.me/api/v1/media/' + yummy[1] + '/episodes', {
+            redirect: 'error', signal: AbortSignal.timeout(3000)
+        }).then(result => {
+            if (!result.ok) throw new Error('YummyPlayer unavailable');
+            return result.json();
+        }).then(rows => sendJson(response, 200, Array.isArray(rows) ? rows : []))
+            .catch(() => sendJson(response, 502, {error: 'YummyPlayer unavailable'}));
+    }
+
     if (path === '/health') return sendJson(response, 200, {ok: true, version: VERSION, sessions: sessions.size, sources: SOURCE_IDS, players: ['aksor'], features: ['kodik-thumbnails']});
     if (path.indexOf('/sources/') === 0 && sourceRoutes(request, response, path, parsed.searchParams)) return undefined;
     if (path.indexOf('/aksor/') === 0 && aksorRoute(request, response, path)) return undefined;

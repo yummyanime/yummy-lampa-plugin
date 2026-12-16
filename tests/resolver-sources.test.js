@@ -69,7 +69,7 @@ const card = {yani_id: 10661, title: 'Провожающая в последни
     assert.strictEqual((await failing.videos({yani_id: 3, title: 'Другой тайтл', yani_year: 2020})).length, 0, 'a failing resolver resolves empty');
 
     const ui = fs.readFileSync('src/ui.js', 'utf8');
-    assert.match(ui, /'animevost', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'\]/);
+    assert.match(ui, /'animevost', 'yummyplayer', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'\]/);
     assert.match(ui, /return resolverSources\.withVideos\(card, withAnimeVost\)/);
     assert.match(fs.readFileSync('build.js', 'utf8'), /src\/playback\/resolver-sources\.js/);
     assert.match(fs.readFileSync('src/playback/yani-resolver.js', 'utf8'), /requestJson: requestJson,/);

@@ -37,7 +37,42 @@
 
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
+    var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
+
+    function yummyVideos(id, rows) {
+        var seen = {};
+        var videos = [];
+        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+            var match = row && row.status === 'ready' && YUMMY.exec(row.player);
+            if (!match || match[1] !== String(id) || match[2] !== String(row.episode)) return;
+            var number = Number(match[2]);
+            if (seen[number]) return;
+            seen[number] = true;
+            videos.push({
+                video_id: '', number: match[2], index: number, iframe_url: row.player,
+                data: {player: 'YummyPlayer', dubbing: 'YummyPlayer'}
+            });
+        });
+        return videos.sort(function (a, b) { return a.index - b.index; });
+    }
+
     var ADAPTERS = {
+        yummyplayer: {
+            autoplayDelay: 1000,
+            command: function (name, value) {
+                if (name === 'duration') return null;
+                if (name === 'seek') return {type: 'playback.seek', data: {to: value}};
+                return {type: 'playback.' + name};
+            },
+            read: function (message) {
+                var type = message && message.type;
+                var data = message && message.data || {};
+                if (type === 'time' || type === 'seeked') return {type: 'time', value: positive(data.time)};
+                if (type === 'duration') return {type: 'duration', value: positive(data.duration)};
+                if (type === 'play' || type === 'pause' || type === 'ended') return {type: type};
+                return null;
+            }
+        },
         kodik: {
             // The page waits for a click on its play button unless told to play.
             autoplayDelay: 1000,
@@ -94,6 +129,7 @@
 
     function kindOf(url) {
         url = String(url || '').replace(/^\/\//, 'https://');
+        if (YUMMY.test(url)) return 'yummyplayer';
         if (KODIK.test(url)) return 'kodik';
         if (ALLOHA.test(url)) return 'alloha';
         if (CVH.test(url)) return 'cvh';
@@ -361,6 +397,7 @@
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
+        yummyVideos: yummyVideos,
         kindOf: kindOf,
         clock: clock
     };

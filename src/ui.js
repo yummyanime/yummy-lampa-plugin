@@ -119,10 +119,21 @@
     // Sources outside the YummyAnime API, each adding its episodes to the
     // payload in turn. A source that fails returns the payload unchanged.
     function withExtraVideos(card, payload) {
+        var yummy = isPlaybackSourceEnabled('yummyplayer') && card && card.yani_id
+            ? LampaYaniApi.yummyPlayerEpisodes(card.yani_id).catch(function () { return []; })
+            : Promise.resolve([]);
         return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
             return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
         }).then(function (withAnimeVost) {
             return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
+        }).then(function (result) {
+            return yummy.then(function (rows) {
+                var extra = LampaYaniEmbeddedRemote.yummyVideos(card && card.yani_id, rows);
+                if (!extra.length) return result;
+                var list = result && result.response || result;
+                var merged = (Array.isArray(list) ? list : []).concat(extra);
+                return result && result.response ? Object.assign({}, result, {response: merged}) : merged;
+            });
         });
     }
 
@@ -1577,8 +1588,8 @@
             : false;
     }
 
-    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'];
-    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost', anidub: 'AniDub', amedia: 'Amedia', sameband: 'SameBand', animebesst: 'Animebesst', animeon: 'AnimeOn'};
+    var PLAYBACK_SOURCE_IDS = ['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'yummyplayer', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon'];
+    var PLAYBACK_SOURCE_LABELS = {kodik: 'Kodik', vk: 'VK', alloha: 'Alloha', cvh: 'CVH', sibnet: 'Sibnet', aksor: 'Aksor', aniliberty: 'AniLiberty', animevost: 'AnimeVost', yummyplayer: 'YummyPlayer', anidub: 'AniDub', amedia: 'Amedia', sameband: 'SameBand', animebesst: 'Animebesst', animeon: 'AnimeOn'};
     var EXPERIMENTAL_PLAYBACK_SOURCE_IDS = ['alloha', 'cvh'];
 
     function playbackSourceDefaultEnabled(sourceId) {
