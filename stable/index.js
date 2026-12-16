@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.64.29',
-        build: {hash: '4878564fcb', date: '2026-12-17', type: 'production'},
+        version: '0.64.30',
+        build: {hash: 'd7e26ab8d0', date: '2026-12-17', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -18282,7 +18282,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             var embedded = window.LampaYaniEmbeddedRemote;
             if (embedded && embedded.kindOf(url) === 'yummyplayer') {
-                return openEmbeddedEpisode(card, group, selected, url) || failed('no_videos');
+                return openEmbeddedEpisode(card, group, selected, embedded.pageUrl(url, resumePosition(selected), pageOrigin())) || failed('no_videos');
             }
             var allohaPageUrl = selected.yani_alloha_iframe_url || (isAllohaUrl(selected.iframe_url) ? selected.iframe_url : url);
             var allohaSource = isAllohaUrl(allohaPageUrl) || /alloha/i.test(String(group && (group.player || group.title) || ''));
@@ -18608,7 +18608,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var url = video.yani_alloha_iframe_url || videoResolverUrl(video);
             if (isAllohaUrl(url)) return allohaEmbedUrl(url);
             var remote = window.LampaYaniEmbeddedRemote;
-            return remote && remote.kindOf(url) ? url : '';
+            return remote && remote.kindOf(url) ? remote.pageUrl(url, resumePosition(video), pageOrigin()) : '';
+        }
+
+        function pageOrigin() {
+            return window.location && window.location.origin || '';
         }
 
         function episodeTitle(card, video) {
@@ -23424,6 +23428,22 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
     var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
+    var YUMMY_PAGE = /^(https:\/\/(?:test\.)?yummyplayer\.me\/player\/[1-9]\d*\/\d+(?:\.\d+)?)(?:\?[^#]*)?$/;
+
+    // YummyPlayer posts its events to, and takes commands from, only the
+    // origin named in `parent_origin`; without it that is its own site, so
+    // Lampa hears nothing and is not obeyed. A page served from file:// (the
+    // TV apps) has the origin "null", which postMessage cannot target, so
+    // there it is "*". `start_from` makes the page open at the saved place.
+    function pageUrl(url, resume, origin) {
+        var match = YUMMY_PAGE.exec(String(url || '').replace(/^\/\//, 'https://'));
+        if (!match) return url;
+        origin = /^https?:\/\/[^\/?#]+$/i.test(String(origin || '')) ? String(origin) : '*';
+        var query = '?parent_origin=' + encodeURIComponent(origin);
+        resume = Math.floor(Number(resume) || 0);
+        if (resume >= RESUME_FROM) query += '&start_from=' + resume;
+        return match[1] + query;
+    }
 
     function yummyVideos(id, rows) {
         var seen = {};
@@ -23515,7 +23535,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
     function kindOf(url) {
         url = String(url || '').replace(/^\/\//, 'https://');
-        if (YUMMY.test(url)) return 'yummyplayer';
+        if (YUMMY_PAGE.test(url)) return 'yummyplayer';
         if (KODIK.test(url)) return 'kodik';
         if (ALLOHA.test(url)) return 'alloha';
         if (CVH.test(url)) return 'cvh';
@@ -23783,6 +23803,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
+        pageUrl: pageUrl,
         yummyVideos: yummyVideos,
         kindOf: kindOf,
         clock: clock
