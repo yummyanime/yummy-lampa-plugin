@@ -238,7 +238,13 @@
             panel.state.toggleClass('yani-player__state--paused', !view.playing);
             panel.time.text(clock(view.position) + (view.duration > 0 ? ' / ' + clock(view.duration) : ''));
             panel.fill.css('width', (view.duration > 0 ? Math.min(100, view.position / view.duration * 100) : 0) + '%');
-            panel.hint.text(view.hint ? t(view.hint === 'start' ? 'embedded_remote_start' : 'embedded_remote_keys') : '');
+            panel.hint.text(hintText(view));
+        }
+
+        function hintText(view) {
+            if (view.hint === 'audio') return t('embedded_remote_audio') + ': ' + (view.label || t('embedded_remote_original'));
+            var key = {start: 'embedded_remote_start', keys: 'embedded_remote_keys', keys_audio: 'embedded_remote_keys_audio', skip: 'embedded_remote_skip'}[view.hint];
+            return key ? t(key) : '';
         }
 
         function playNext() {
@@ -255,21 +261,31 @@
             if (remoteKind === 'cvh') { stopSilenceWatch(); watchSilence(); }
         }
 
+        // YummyPlayer is also listened to where its page has the keys
+        // (Android): the page keeps its own controls, and Lampa still learns
+        // the position, starts the next episode and picks the dubbing.
         function startRemote(url) {
             var api = window.LampaYaniEmbeddedRemote;
-            if (!reclaimFocus || !api) return;
-            remoteKind = api.kindOf(url);
+            if (!api) return;
+            var kind = api.kindOf(url);
+            if (!reclaimFocus && kind !== 'yummyplayer') return;
+            remoteKind = kind;
+            var yummy = session && session.yummy || {};
             remote = api.create({
                 kind: remoteKind,
                 send: postToPage,
-                view: drawPanel,
+                view: reclaimFocus ? drawPanel : null,
                 progress: function (position, duration, final) {
                     if (session && session.progress) session.progress(position, duration, final);
                 },
-                ended: playNext
+                ended: playNext,
+                audio: yummy.audio,
+                audioChosen: yummy.audioChosen,
+                skipMode: yummy.skipMode,
+                hideChrome: reclaimFocus
             });
             if (!remote) return;
-            buildPanel();
+            if (reclaimFocus) buildPanel();
             if (window.addEventListener) window.addEventListener('message', onPageMessage);
             remote.open({resume: session && session.resume});
             if (remoteKind === 'cvh') watchSilence();
@@ -346,7 +362,7 @@
                     enter: focusPlayer,
                     back: close
                 };
-                if (remote) {
+                if (remote && reclaimFocus) {
                     Object.keys(remote.controls).forEach(function (name) { controls[name] = remote.controls[name]; });
                     controls.stop = close;
                 }

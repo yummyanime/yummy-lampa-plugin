@@ -27,6 +27,10 @@
         var isAndroidPlatform = deps.isAndroidPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
         var usesEmbeddedRemote = deps.usesEmbeddedRemote || function () { return false; };
+        // The viewer's dubbings for a title, best first, and the one last chosen
+        // in YummyPlayer itself.
+        var preferredVoices = deps.preferredVoices || function () { return []; };
+        var yummyAudioMemory = deps.yummyAudioMemory || {get: function () { return ''; }, set: function () {}};
         var playbackWatcherApi = deps.playbackWatcherApi;
         var updatePlaybackProgress = deps.updatePlaybackProgress || function () {};
         var stopPlaybackWatcher = deps.stopPlaybackWatcher;
@@ -407,6 +411,8 @@
         function openEmbeddedEpisode(card, group, selected, url) {
             if (!url || !Lampa.Activity || !Lampa.Activity.push) return false;
             try {
+                // Read before this launch writes YummyPlayer as the dubbing.
+                var voices = preferredVoices(card);
                 rememberPlayback(card, group, selected);
                 addToLampaHistory(card);
                 // The embedded site player is still a watch, so the account has to
@@ -418,7 +424,7 @@
                 // pages are cross-origin, so remove the unusable old prompt.
                 stopPlaybackWatcher();
                 destroySkipPrompt();
-                openEmbeddedSession(card, group, selected);
+                openEmbeddedSession(card, group, selected, url, voices);
                 Lampa.Activity.push({
                     url: 'yani/player',
                     title: episodeTitle(card, selected),
@@ -447,9 +453,30 @@
             return utils && utils.isEpisodeFinished && utils.isEpisodeFinished(position, video && video.duration, watched) ? 0 : position;
         }
 
-        function openEmbeddedSession(card, group, selected) {
+        // What YummyPlayer is told: the dubbing to start with and the skip setting.
+        function yummyPlayerOptions(card, voices) {
+            var remote = window.LampaYaniEmbeddedRemote;
+            var utils = window.LampaYaniUiUtils;
+            return {
+                audio: function (audios) {
+                    var own = yummyAudioMemory.get(card);
+                    return remote.pickAudio(audios, (own ? [own] : []).concat(voices || []), utils && utils.translationKey);
+                },
+                audioChosen: function (value) {
+                    yummyAudioMemory.set(card, value.label || value.alias);
+                },
+                skipMode: function () {
+                    return Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
+                }
+            };
+        }
+
+        function openEmbeddedSession(card, group, selected, url, voices) {
             embeddedSession = null;
-            if (!usesEmbeddedRemote() || !card || !selected) return;
+            var remote = window.LampaYaniEmbeddedRemote;
+            // YummyPlayer is listened to on every platform, see ui-player.js.
+            var yummy = Boolean(remote && remote.kindOf(url) === 'yummyplayer');
+            if ((!usesEmbeddedRemote() && !yummy) || !card || !selected) return;
             var known = playbackWatcherApi.context && playbackWatcherApi.context();
             var context = known && known.selected === selected ? known
                 : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: []};
@@ -480,7 +507,8 @@
                     syncServerProgress(next);
                     return {url: url, resume: resumePosition(next), title: episodeTitle(card, next)};
                 },
-                close: function () { if (embeddedSession === session) embeddedSession = null; }
+                close: function () { if (embeddedSession === session) embeddedSession = null; },
+                yummy: yummy ? yummyPlayerOptions(card, voices) : null
             };
             embeddedSession = session;
         }

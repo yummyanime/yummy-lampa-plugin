@@ -166,6 +166,40 @@
         return card && Array.isArray(list) && list.filter(function (item) { return item.title === String(card.yani_id); })[0];
     }
 
+    // Dubbings the viewer watched, best first: the last one of this title, the
+    // one that last played it to the end, then the last one at all. YummyPlayer
+    // itself is not a dubbing, it carries several.
+    function preferredVoices(card) {
+        var playback = card && getPlayback(card.yani_id);
+        var source = titleSource(card);
+        var last = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_last_voice', '') : '';
+        var seen = {};
+        return [playback && playback.voice, source && source.voice, last].filter(function (voice) {
+            voice = String(voice || '').trim();
+            if (!voice || /yummyplayer/i.test(voice) || seen[voice]) return false;
+            seen[voice] = true;
+            return true;
+        });
+    }
+
+    // The dubbing last picked with the remote inside YummyPlayer, per title.
+    var yummyAudioMemory = {
+        get: function (card) {
+            var map = Lampa.Storage && Lampa.Storage.get('yani_yummyplayer_audio', {});
+            return card && map && typeof map === 'object' ? String(map['t' + card.yani_id] || '') : '';
+        },
+        set: function (card, value) {
+            if (!card || !card.yani_id || !value || !Lampa.Storage) return;
+            var map = Lampa.Storage.get('yani_yummyplayer_audio', {});
+            if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+            delete map['t' + card.yani_id];
+            map['t' + card.yani_id] = String(value);
+            var keys = Object.keys(map);
+            keys.slice(0, Math.max(0, keys.length - 200)).forEach(function (key) { delete map[key]; });
+            Lampa.Storage.set('yani_yummyplayer_audio', map);
+        }
+    };
+
     var playbackMenu = LampaYaniPlaybackMenu.create({
         titleSource: titleSource,
         withExtraVideos: function (card, payload) { return withExtraVideos(card, payload); },
@@ -1610,6 +1644,9 @@
             var fromFile = Boolean(window.location && window.location.protocol === 'file:');
             return isAndroidPlatform() || (isWebOsPlatform() && !fromFile);
         }
+        // YummyPlayer is still being finished; it is on by default only on
+        // Android, where the focus goes into its page and it obeys the remote.
+        if (sourceId === 'yummyplayer') return isAndroidPlatform();
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
 
@@ -1745,7 +1782,9 @@
         isAllohaUrl: isAllohaUrl,
         isVkPlaybackSource: isVkPlaybackSource,
         isSibnetPlaybackSource: isSibnetPlaybackSource,
-        isCvhPlaybackSource: isCvhPlaybackSource
+        isCvhPlaybackSource: isCvhPlaybackSource,
+        preferredVoices: preferredVoices,
+        yummyAudioMemory: yummyAudioMemory
     });
     var launchVideo = playbackLaunch.launchVideo;
     var launchResolvedVideo = playbackLaunch.launchResolvedVideo;
@@ -1867,7 +1906,8 @@
         if (!Lampa.Storage) return;
         Lampa.Storage.set('yani_last_player', playerKey(group));
         var voice = String(group && group.title || '').trim();
-        if (voice) Lampa.Storage.set('yani_last_voice', voice);
+        // YummyPlayer is a source carrying several dubbings, not a dubbing.
+        if (voice && !/yummyplayer/i.test(voice)) Lampa.Storage.set('yani_last_voice', voice);
     }
 
     function episodeOptionTitle(card, video) {

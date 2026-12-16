@@ -72,12 +72,38 @@
         return videos.sort(function (a, b) { return a.index - b.index; });
     }
 
+    // The dubbing of the page to start with: the first of the viewer's own
+    // dubbings, in their order, that the page has. Names are compared by `key`
+    // (the team-name key of ui-utils); "original" is the Japanese track.
+    function pickAudio(audios, voices, key) {
+        key = key || function (value) { return String(value || '').trim().toLowerCase(); };
+        var list = Array.isArray(audios) ? audios : [];
+        var wanted = Array.isArray(voices) ? voices : [];
+        for (var i = 0; i < wanted.length; i += 1) {
+            var name = key(wanted[i]);
+            if (!name) continue;
+            for (var j = 0; j < list.length; j += 1) {
+                var item = list[j];
+                if (item && (item.alias === wanted[i] || item.label && key(item.label) === name)) return item.alias;
+            }
+        }
+        return '';
+    }
+
     var ADAPTERS = {
         yummyplayer: {
             autoplayDelay: 1000,
+            // The page also carries several dubbings and knows its own opening
+            // and ending, so it gets the commands below as well.
+            extras: true,
             command: function (name, value) {
                 if (name === 'duration') return null;
                 if (name === 'seek') return {type: 'playback.seek', data: {to: value}};
+                if (name === 'audio') return {type: 'source.setAudio', data: {audio: value}};
+                if (name === 'skip') return {type: 'playback.skipSegment'};
+                // Skipping is decided here, by the viewer's own setting.
+                if (name === 'features') return {type: 'features.set', data: {autoSkip: false}};
+                if (name === 'chrome') return {type: 'ui.setChromeVisible', data: {visible: Boolean(value)}};
                 return {type: 'playback.' + name};
             },
             read: function (message) {
@@ -86,6 +112,9 @@
                 if (type === 'time' || type === 'seeked') return {type: 'time', value: positive(data.time)};
                 if (type === 'duration') return {type: 'duration', value: positive(data.duration)};
                 if (type === 'play' || type === 'pause' || type === 'ended') return {type: type};
+                if (type === 'audios') return {type: 'audios', value: Array.isArray(data.audios) ? data.audios : []};
+                if (type === 'audio') return {type: 'audio', value: data};
+                if (type === 'segment') return {type: 'segment', value: data};
                 return null;
             }
         },
@@ -172,6 +201,10 @@
      * @param {function} deps.view - draws {playing, position, duration, hint, visible}
      * @param {function} deps.progress - (position, duration, final)
      * @param {function} deps.ended - the episode played to its end
+     * @param {function} [deps.audio] - (audios) alias of the dubbing to start with
+     * @param {function} [deps.audioChosen] - ({alias, label}) the viewer switched it
+     * @param {function} [deps.skipMode] - the viewer's skip setting: off, op, ed, op_ed, suggest
+     * @param {boolean} [deps.hideChrome] - the page's own controls give way to the panel
      */
     function create(deps) {
         var adapter = ADAPTERS[deps.kind];
@@ -192,7 +225,8 @@
                 playing: state.playing !== false,
                 position: state.target === null ? state.position : state.target,
                 duration: state.duration,
-                hint: state.hint,
+                hint: state.hint === 'keys' && adapter.extras && state.audios.length > 1 ? 'keys_audio' : state.hint,
+                label: state.label,
                 visible: visible
             });
         }
@@ -252,7 +286,73 @@
             stopAutoplay();
             // The page may have restored a later position of its own.
             if (state.resume >= RESUME_FROM && state.position < state.resume - RESUME_FROM) jump(state.resume);
+            if (adapter.extras) {
+                send('features');
+                if (deps.hideChrome) send('chrome', false);
+                pickAudio();
+            }
             show(PANEL_TIME * 2);
+        }
+
+        // The page switches dubbings only once it plays, so the choice waits
+        // for both the start and the list.
+        function pickAudio() {
+            if (!state.started || state.audioPicked || !state.audios.length || !deps.audio) return;
+            state.audioPicked = true;
+            var alias = deps.audio(state.audios);
+            var active = state.audios.filter(function (item) { return item && item.active; })[0];
+            if (alias && (!active || active.alias !== alias)) send('audio', alias);
+        }
+
+        function audioIndex() {
+            var current = state.audio && state.audio.alias;
+            for (var i = 0; i < state.audios.length; i += 1) {
+                if (current ? state.audios[i].alias === current : state.audios[i].active) return i;
+            }
+            return 0;
+        }
+
+        function cycleAudio(direction) {
+            if (!adapter.extras || state.audios.length < 2 || !state.started) return show();
+            var next = state.audios[(audioIndex() + direction + state.audios.length) % state.audios.length];
+            state.audio = next;
+            state.byKey = true;
+            state.hint = 'audio';
+            state.label = next.label || '';
+            send('audio', next.alias);
+            show();
+        }
+
+        // Openings and endings come from the page: it knows them for its own
+        // file. Whether they are skipped follows the viewer's setting.
+        function segment(value) {
+            var kind = value && value.kind;
+            if (kind !== 'opening' && kind !== 'ending') return;
+            if (value.action !== 'entered') {
+                if (state.segment && state.segment.kind === kind) {
+                    state.segment = null;
+                    if (state.hint === 'skip') state.hint = '';
+                    if (panelTimer) draw(true);
+                }
+                return;
+            }
+            var mode = deps.skipMode ? String(deps.skipMode() || 'off') : 'off';
+            if (mode === 'op_ed' || mode === 'op' && kind === 'opening' || mode === 'ed' && kind === 'ending') {
+                send('skip');
+                return;
+            }
+            if (mode === 'off') return;
+            state.segment = value;
+            state.hint = 'skip';
+            show(Math.max(PANEL_TIME, (Number(value.end) - Number(value.start)) * 1000 || 0));
+        }
+
+        function enter() {
+            if (!state.segment) return toggle();
+            state.segment = null;
+            state.hint = '';
+            send('skip');
+            show();
         }
 
         function sendSeek() {
@@ -323,6 +423,15 @@
                 if (panelTimer) draw(true);
             } else if (event.type === 'ended') {
                 finish();
+            } else if (event.type === 'audios') {
+                state.audios = event.value.filter(function (item) { return item && typeof item.alias === 'string'; });
+                pickAudio();
+            } else if (event.type === 'audio') {
+                state.audio = event.value;
+                if (state.byKey && deps.audioChosen && event.value && event.value.alias) deps.audioChosen(event.value);
+                state.byKey = false;
+            } else if (event.type === 'segment') {
+                segment(event.value);
             }
         }
 
@@ -374,6 +483,8 @@
                 presses: 0, pressedAt: 0, direction: 0,
                 resume: Math.max(0, Number(options.resume) || 0),
                 hint: 'keys',
+                label: '',
+                audios: [], audio: null, audioPicked: false, byKey: false, segment: null,
                 // Last words of the page that was in the frame before.
                 ignoreUntil: options.replaced ? Date.now() + 1000 : 0
             };
@@ -396,7 +507,7 @@
             destroy: destroy,
             // Lampa's controller handlers; Back stays with the player screen.
             controls: {
-                enter: toggle,
+                enter: enter,
                 playpause: toggle,
                 play: play,
                 pause: pause,
@@ -404,8 +515,8 @@
                 right: function () { rewind(1); },
                 rewindBack: function () { rewind(-1); },
                 rewindForward: function () { rewind(1); },
-                up: function () { show(); },
-                down: function () { show(); }
+                up: function () { cycleAudio(-1); },
+                down: function () { cycleAudio(1); }
             }
         };
     }
@@ -414,6 +525,7 @@
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
         pageUrl: pageUrl,
+        pickAudio: pickAudio,
         yummyVideos: yummyVideos,
         kindOf: kindOf,
         clock: clock

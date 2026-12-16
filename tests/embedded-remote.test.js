@@ -46,10 +46,11 @@ assert.strictEqual(Remote.create({kind: ''}), null);
 assert.strictEqual(Remote.clock(65), '1:05');
 assert.strictEqual(Remote.clock(3725), '1:02:05');
 
-function start(kind, resume) {
+function start(kind, resume, extra) {
     timers = [];
     const log = {sent: [], progress: [], ended: 0, view: null};
     const remote = Remote.create({
+        ...extra,
         kind,
         send: (message) => log.sent.push(typeof message === 'string' ? message : JSON.stringify(message)),
         view: (view) => { log.view = view; },
@@ -83,12 +84,78 @@ const alloha = (event, time) => JSON.stringify({event, time});
     remote.receive({type: 'duration', data: {duration: 1400}});
     remote.receive({type: 'play'});
     remote.receive({type: 'time', data: {time: 1}});
-    assert.strictEqual(log.sent.pop(), '{"type":"playback.seek","data":{"to":300}}');
+    assert.deepStrictEqual(log.sent.splice(0).slice(-2), ['{"type":"playback.seek","data":{"to":300}}',
+        '{"type":"features.set","data":{"autoSkip":false}}']);
     remote.receive({type: 'seeked', data: {time: 301}});
     remote.controls.enter();
     assert.strictEqual(log.sent.pop(), '{"type":"playback.pause"}');
     remote.receive({type: 'ended'});
     assert.strictEqual(log.ended, 1);
+    remote.destroy();
+}
+
+// YummyPlayer: the dubbing of the viewer's choice, keys for the others and
+// openings skipped by the viewer's own setting.
+{
+    const chosen = [];
+    let mode = 'suggest';
+    const audios = [
+        {active: true, alias: 'original', label: null, language: 'ja'},
+        {active: false, alias: 'a1', label: 'AniDUB', language: 'ru'},
+        {active: false, alias: 'a2', label: 'AniLibria', language: 'ru'}
+    ];
+    const {remote, log} = start('yummyplayer', 0, {
+        audio: (list) => { assert.strictEqual(list.length, 3); return 'a2'; },
+        audioChosen: (value) => chosen.push(value.label),
+        skipMode: () => mode,
+        hideChrome: true
+    });
+    remote.receive({type: 'audios', data: {audios}});
+    assert.ok(!log.sent.some((item) => /setAudio/.test(item)), 'the page switches dubbings only once it plays');
+    remote.receive({type: 'time', data: {time: 1}});
+    assert.deepStrictEqual(log.sent.splice(0).slice(-3), ['{"type":"features.set","data":{"autoSkip":false}}',
+        '{"type":"ui.setChromeVisible","data":{"visible":false}}', '{"type":"source.setAudio","data":{"audio":"a2"}}']);
+    remote.receive({type: 'audio', data: {alias: 'a2', label: 'AniLibria'}});
+    assert.deepStrictEqual(chosen, [], 'the automatic choice is not the viewer\'s');
+    assert.strictEqual(log.view.hint, 'keys_audio');
+    remote.controls.down();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"original"}}');
+    remote.controls.up();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"a2"}}');
+    remote.controls.up();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"a1"}}');
+    assert.deepStrictEqual([log.view.hint, log.view.label], ['audio', 'AniDUB']);
+    remote.receive({type: 'audio', data: {alias: 'a1', label: 'AniDUB'}});
+    assert.deepStrictEqual(chosen, ['AniDUB']);
+    // Suggest: OK skips while the opening plays, and pauses again after it.
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    assert.strictEqual(log.view.hint, 'skip');
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.skipSegment"}');
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.pause"}');
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'ending', start: 1400, end: 1419}});
+    remote.receive({type: 'segment', data: {action: 'exited', kind: 'ending', start: 1400, end: 1419}});
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.play"}', 'the hint ends with the segment');
+    // Openings only: skipped at once, the ending is left alone.
+    mode = 'op';
+    log.sent.length = 0;
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    assert.deepStrictEqual(log.sent.splice(0), ['{"type":"playback.skipSegment"}']);
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'ending', start: 1400, end: 1419}});
+    assert.deepStrictEqual(log.sent.splice(0), []);
+    mode = 'off';
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    assert.deepStrictEqual(log.sent.splice(0), []);
+    remote.destroy();
+}
+// Other pages get none of these commands.
+{
+    const {remote, log} = start('kodik', 0, {audio: () => 'x', skipMode: () => 'op_ed', hideChrome: true});
+    remote.receive(kodik('time_update', 2));
+    remote.controls.up();
+    assert.ok(!log.sent.some((item) => /audio|skip|features|chrome/i.test(item)));
     remote.destroy();
 }
 
@@ -233,14 +300,30 @@ const alloha = (event, time) => JSON.stringify({event, time});
     assert.match(log.sent[sent], /"play"/);
 }
 
-// Only webOS and Tizen: everywhere else the embedded player works as before.
+// The keys go to the remote on webOS and Tizen only. YummyPlayer is also
+// listened to elsewhere (position, next episode, dubbing), keys untouched.
 const player = read('src/playback/ui-player.js');
 const launch = read('src/playback/ui-playback-launch.js');
 const ui = read('src/ui.js');
 assert.match(ui, /reclaimFocus: LampaYaniUiUtils\.usesEmbeddedRemote\(\)/);
-assert.match(player, /if \(!reclaimFocus \|\| !api\) return;/, 'the remote control starts on TVs with a key Back only');
-assert.match(launch, /if \(!usesEmbeddedRemote\(\) \|\| !card \|\| !selected\) return;/,
-    'progress and auto-next of the embedded player are for webOS and Tizen only');
+assert.match(player, /if \(!reclaimFocus && kind !== 'yummyplayer'\) return;/, 'the remote control starts on TVs with a key Back only');
+assert.match(player, /if \(remote && reclaimFocus\) \{\s*Object\.keys\(remote\.controls\)/, 'keys are taken only on TVs with a key Back');
+assert.match(player, /view: reclaimFocus \? drawPanel : null/, 'no panel over a page that keeps its own controls');
+assert.match(launch, /if \(\(!usesEmbeddedRemote\(\) && !yummy\) \|\| !card \|\| !selected\) return;/,
+    'progress and auto-next of the embedded player are for webOS and Tizen, and YummyPlayer');
+assert.match(launch, /var voices = preferredVoices\(card\);\s*rememberPlayback\(card, group, selected\);/,
+    'the dubbing is read before this launch writes YummyPlayer over it');
+assert.match(ui, /preferredVoices: preferredVoices,\s*yummyAudioMemory: yummyAudioMemory/);
+
+// The dubbing to start with, by the team-name key.
+{
+    const audios = [{alias: 'original', label: null}, {alias: 'a1', label: 'AniDUB'}, {alias: 'a2', label: 'AniLibria'}];
+    assert.strictEqual(Remote.pickAudio(audios, ['JAM', 'anilibria', 'AniDUB']), 'a2');
+    assert.strictEqual(Remote.pickAudio(audios, ['original']), 'original');
+    assert.strictEqual(Remote.pickAudio(audios, ['JAM', '']), '');
+    assert.strictEqual(Remote.pickAudio(audios, ['Anidub TV'], (value) => String(value || '').toLowerCase().replace(/ tv$/, '')), 'a1');
+    assert.strictEqual(Remote.pickAudio(null, ['AniDUB']), '');
+}
 assert.match(player, /event\.source !== iframe\[0\]\.contentWindow\) return;/, 'messages of other frames must be ignored');
 assert.match(launch, /openEmbeddedEpisode\(card, group, selected, embedded\.pageUrl\(url, resumePosition\(selected\), pageOrigin\(\)\)\)/,
     'YummyPlayer must be told the origin of Lampa');

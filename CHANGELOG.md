@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.31] - 2026-12-17
+
+### Added
+
+- YummyPlayer starts with the dub you last watched the title with. On webOS and Tizen, up and down switch dubs
+- YummyPlayer openings and endings follow your skip setting. When skipping is only offered, OK skips
+
+### Changed
+
+- YummyPlayer now saves your position and moves on to the next episode on all devices
+
 ## [0.64.30] - 2026-12-17
 
 ### Fixed
