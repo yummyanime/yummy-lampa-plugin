@@ -100,7 +100,7 @@
         var t = deps.t || function (key) { return key; };
         var api = deps.api || window.LampaYaniApi;
         var authorized = deps.authorized || function () { return Boolean(window.LampaYaniAuth && LampaYaniAuth.token()); };
-        var showSelect = deps.showSelect || function (params) { if (window.Lampa && Lampa.Select) Lampa.Select.show(params); };
+        var showSelect = deps.showSelect || function (params) { if (window.Lampa && Lampa.Select) Lampa.Select.show(window.LampaYaniUiUtils && LampaYaniUiUtils.safeSelectParams ? LampaYaniUiUtils.safeSelectParams(params) : params); };
         var playerOpen = deps.playerOpen || function () {
             return Boolean(window.Lampa && Lampa.Player && Lampa.Player.opened && Lampa.Player.opened());
         };

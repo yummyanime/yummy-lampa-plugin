@@ -3593,3 +3593,6 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
     .yani-report__block--wide .yani-report__row { width: 100%; }
     .yani-report__column + .yani-report__column { margin-left: 0; }
 }
+
+/* Emoji in comments: the site's pack and Twemoji, a line high. */
+.yani-emoji { display: inline-block; width: 1.25em; height: 1.25em; margin: 0 .08em; vertical-align: -0.25em; object-fit: contain; }

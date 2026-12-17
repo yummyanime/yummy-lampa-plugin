@@ -34,7 +34,7 @@ This is the technical documentation. For installation and everyday use, see the 
 - instant notifications over YummyAnime's live connection (the one its website keeps open), with the unread count checked every 5 minutes when it is unavailable;
 - live updates of the open title page: a list, favourite or rating changed on the website or another device shows at once over the same connection;
 - Kodik frames as episode previews when nothing else has one: read directly on Android, elsewhere through the resolver server (1.4.0) or your own CORS proxy;
-- viewing comments, with spoilers hidden until a comment is selected and replies shown as a tree;
+- viewing comments, with spoilers hidden until a comment is selected, replies shown as a tree and emoji drawn as on the site (the YummyAnime pack from the site, other emoji from Twemoji, CC BY 4.0, via jsDelivr); a long OK on a comment likes or dislikes it when signed in;
 - dubbing and source selection, then playback in the internal Lampa player, an external Android player or the LG system player;
 - per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;
 - preferred-player setting: ask every time, internal Lampa player, or an external one (the app chooser on Android, the system player on LG webOS); locked to internal Lampa on other platforms;
@@ -207,7 +207,7 @@ The optional YummyTV integration is available only on Android TV, is disabled by
 - a personal event feed, related titles, and trailers;
 - favorites and user lists;
 - Bearer token refresh through `/profile/token`;
-- read-only comments.
+- comments: reading, plus like or dislike with a long OK (no writing).
 
 Lampa settings include a `YummyAnime` section with a YummyAnime resource and API availability check.
 

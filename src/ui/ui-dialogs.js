@@ -105,7 +105,7 @@
                 }
                 return result;
             };
-            Lampa.Select.show(params);
+            Lampa.Select.show(window.LampaYaniUiUtils && LampaYaniUiUtils.safeSelectParams ? LampaYaniUiUtils.safeSelectParams(params) : params);
             return true;
         }
 

@@ -1370,6 +1370,8 @@
             showYummySelect: showYummySelect,
             openYummyDetail: openYummyDetail,
             commentItem: commentItem,
+            voteComment: function (comment, done) { return comments.voteMenu(comment, done); },
+            restoreTransientInteraction: restoreTransientInteraction,
             revealCommentSpoiler: revealSpoiler,
             commentReplies: commentReplies,
             commentsMenu: commentsMenu,

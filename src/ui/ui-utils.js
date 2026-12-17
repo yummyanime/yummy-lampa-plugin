@@ -826,8 +826,47 @@
         return withoutPrefix;
     }
 
+    function escapeHtml(value) {
+        return String(value === undefined || value === null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Lampa's Select puts the window title and every item's title and
+    // subtitle into the page as HTML. Text from the server (comments, names,
+    // titles) must reach it escaped, or markup in it would run inside Lampa.
+    // An item that builds its own markup from escaped text says so with
+    // `yani_html: true`.
+    function safeSelectParams(params) {
+        params = Object.assign({}, params || {});
+        if (params.title !== undefined && !params.yani_html_title) params.title = escapeHtml(params.title);
+        if (Array.isArray(params.items)) {
+            params.items = params.items.map(function (item) {
+                if (!item || typeof item !== 'object' || item.yani_html) return item;
+                var copy = Object.assign({}, item);
+                if (copy.title !== undefined) copy.title = escapeHtml(copy.title);
+                if (copy.subtitle !== undefined) copy.subtitle = escapeHtml(copy.subtitle);
+                copy.yani_source_item = item;
+                return copy;
+            });
+            // Handlers get the item they built, with its text as it was.
+            ['onSelect', 'onLong', 'onCheck', 'onFocus'].forEach(function (name) {
+                var handler = params[name];
+                if (typeof handler !== 'function') return;
+                params[name] = function (item) {
+                    var args = Array.prototype.slice.call(arguments);
+                    if (item && item.yani_source_item) args[0] = item.yani_source_item;
+                    return handler.apply(this, args);
+                };
+            });
+        }
+        return params;
+    }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.UiUtils = window.LampaYaniUiUtils = {
+        escapeHtml: escapeHtml,
+        safeSelectParams: safeSelectParams,
         videoData: videoData,
         normalizeVideoUrl: normalizeVideoUrl,
         mediaExtensionHint: mediaExtensionHint,

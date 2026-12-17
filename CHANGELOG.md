@@ -11,9 +11,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.64.36] - 2026-12-18
 
+### Added
+
+- Emoji in comments drawn as on the site: the YummyAnime pack and Twemoji pictures
+- Like or dislike for a comment with a long OK on the remote, when signed in
+
 ### Changed
 
 - The YummyAnime score on tiles is shown as on the site: a plate in the score's colour with a white star
+
+### Fixed
+
+- Text from the server is escaped in Lampa's choice lists
 
 ## [0.64.35] - 2026-12-18
 

@@ -10,7 +10,7 @@
         var getYummyId = deps.getYummyId || function () { return null; };
         var hasYummyCardData = deps.hasYummyCardData || function () { return false; };
         var openYummyDetail = deps.openYummyDetail || function () {};
-        var showSelect = deps.showSelect || function (params) { Lampa.Select.show(params); };
+        var showSelect = deps.showSelect || function (params) { Lampa.Select.show(window.LampaYaniUiUtils && LampaYaniUiUtils.safeSelectParams ? LampaYaniUiUtils.safeSelectParams(params) : params); };
         var toCard = deps.toCard || function (item) { return item; };
         var formatRating = deps.formatRating || function (value) { return String(value || ''); };
         var standardCardOpening = false;
@@ -1131,7 +1131,7 @@
                 openYummyDetail(matches[0], false);
                 return;
             }
-            Lampa.Select.show({
+            showSelect({
                 title: 'YummyAnime',
                 items: matches.map(function (card) {
                     var type = card.yani_type && typeof card.yani_type === 'object' ? card.yani_type.name : '';

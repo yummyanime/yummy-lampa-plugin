@@ -376,6 +376,8 @@
         var showYummySelect = deps.showYummySelect;
         var openYummyDetail = deps.openYummyDetail;
         var commentItem = deps.commentItem;
+        var voteComment = deps.voteComment;
+        var restoreTransientInteraction = deps.restoreTransientInteraction || function () {};
         var revealCommentSpoiler = deps.revealCommentSpoiler || function () { return false; };
         var commentReplies = deps.commentReplies;
         var commentsMenu = deps.commentsMenu;
@@ -1387,23 +1389,37 @@
                     var item = commentItem(comment);
                     var row = $('<div class="yani-detail__comment selector"></div>')
                         .attr('data-yani-focus-key', 'comment:' + String(comment.id || comment.comment_id || comment.date || ''));
-                    var titleNode = $('<div class="yani-detail__comment-title"></div>').text(item.title);
-                    var statsNode = $('<div class="yani-detail__comment-stats"></div>').text(item.subtitle || '');
+                    // commentItem escapes the text itself and adds emoji pictures.
+                    var titleNode = $('<div class="yani-detail__comment-title"></div>').html(item.title);
+                    var statsNode = $('<div class="yani-detail__comment-stats"></div>').html(item.subtitle || '');
+                    function refresh() {
+                        item = commentItem(comment);
+                        titleNode.html(item.title);
+                        statsNode.html(item.subtitle || '');
+                        if (item.subtitle && !statsNode.parent().length) row.append(statsNode);
+                        if (!item.subtitle) statsNode.remove();
+                    }
                     row.append(titleNode);
                     if (item.subtitle) row.append(statsNode);
                     row.on('hover:focus', function () { row.addClass('focus'); });
                     row.on('hover:enter click.yaniComment', function () {
                         // The first OK on a comment with a spoiler opens it in place.
                         if (item.spoiler && revealCommentSpoiler(comment)) {
-                            item = commentItem(comment);
-                            titleNode.text(item.title);
-                            statsNode.text(item.subtitle || '');
-                            if (!item.subtitle) statsNode.remove();
+                            refresh();
                             return;
                         }
                         var navigation = transientNavigationSnapshot();
                         if (Number(comment.children_count) > 0) commentReplies(comment, 0, [], null, navigation);
                         else commentsMenu(cardData.yani_id, 0, [], navigation);
+                    });
+                    // A long OK rates the comment, then focus comes back here.
+                    row.on('hover:long', function () {
+                        if (!voteComment) return;
+                        var navigation = transientNavigationSnapshot();
+                        voteComment(comment, function () {
+                            refresh();
+                            restoreTransientInteraction(navigation);
+                        });
                     });
                     list.append(row);
                     bindDetailScrollTargets(row);

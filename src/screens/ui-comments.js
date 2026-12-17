@@ -52,13 +52,26 @@
             });
         }
 
-        function renderCommentList(title, comments, onMore, onBack, navigation) {
+        function renderCommentList(title, comments, onMore, onBack, navigation, focusId) {
             navigation = navigation || transientNavigationSnapshot();
-            var items = comments.map(commentItem);
+            var items = comments.map(function (comment) {
+                var item = commentItem(comment);
+                if (focusId !== undefined && comment && comment.id === focusId) item.selected = true;
+                return item;
+            });
             if (onMore) items.push({title: t('load_more'), load_more: true});
+            function again(id) {
+                setTimeout(function () {
+                    renderCommentList(title, comments, onMore, onBack, navigation, id);
+                }, 0);
+            }
             var params = {
                 title: title,
                 items: items,
+                // A long OK rates the comment.
+                onLong: function (item) {
+                    if (item && item.comment) voteMenu(item.comment, again);
+                },
                 onSelect: function (item) {
                     if (item.load_more) return onMore();
                     // The first OK on a comment with a spoiler opens the spoiler.
@@ -82,6 +95,42 @@
             };
             if (onBack) params.onBack = onBack;
             showYummySelect(params, navigation);
+        }
+
+        function signedIn() {
+            return Boolean(window.LampaYaniAuth && LampaYaniAuth.token && LampaYaniAuth.token());
+        }
+
+        // Like, dislike or take the vote back; the list comes back on the
+        // same comment either way.
+        function voteMenu(comment, reopen) {
+            if (!signedIn()) {
+                Lampa.Noty.show(t('comment_vote_login'));
+                return;
+            }
+            var mine = Number(comment.vote) || 0;
+            var items = [
+                {title: '👍 ' + t('comment_like') + ' · ' + (Number(comment.likes) || 0), action: 1, selected: mine > 0},
+                {title: '👎 ' + t('comment_dislike') + ' · ' + (Number(comment.dislikes) || 0), action: -1, selected: mine < 0}
+            ];
+            if (mine) items.push({title: t('comment_vote_remove'), action: 0});
+            showYummySelect({
+                title: t('comment_vote_title'),
+                items: items,
+                onBack: function () { reopen(comment.id); },
+                onSelect: function (item) {
+                    var action = item && item.action;
+                    if (action === mine) return reopen(comment.id);
+                    LampaYaniApi.commentVote(comment.id, action).then(function (payload) {
+                        var result = payload && payload.response || payload || {};
+                        if (result.likes !== undefined) comment.likes = Number(result.likes) || 0;
+                        if (result.dislikes !== undefined) comment.dislikes = Number(result.dislikes) || 0;
+                        comment.vote = action;
+                    }).catch(function () {
+                        Lampa.Noty.show(t('comment_vote_error'));
+                    }).then(function () { reopen(comment.id); });
+                }
+            });
         }
 
         // Deepest step of the reply tree; replies further down stay at this one.
@@ -167,16 +216,77 @@
             var branch = depth > 1 ? new Array(depth).join('│ ') + '↳ ' : depth === 1 ? '↳ ' : '';
             var date = Number(comment.time) > 0 ? new Date(Number(comment.time) * 1000).toLocaleDateString(locale()) : '';
             var stats = [];
-            if (Number(comment.likes) > 0) stats.push('♥ ' + comment.likes);
-            if (Number(comment.dislikes) > 0) stats.push('−' + comment.dislikes);
+            var mine = Number(comment.vote) || 0;
+            if (Number(comment.likes) > 0 || mine > 0) stats.push((mine > 0 ? '👍 ' : '♥ ') + (Number(comment.likes) || 0));
+            if (Number(comment.dislikes) > 0 || mine < 0) stats.push((mine < 0 ? '👎 ' : '−') + (Number(comment.dislikes) || 0));
             if (Number(comment.children_count) > 0) stats.push('↳ ' + comment.children_count + ' ' + t('replies'));
             if (spoiler) stats.push(t('spoiler_reveal_hint'));
+            // The text is escaped here and emoji become pictures, so the item
+            // carries its own markup.
             return {
-                title: branch + author + (date ? ' · ' + date : '') + ': ' + text,
-                subtitle: stats.join(' · '),
+                title: escapeHtml(branch + author + (date ? ' · ' + date : '') + ': ') + emojify(escapeHtml(text)),
+                subtitle: emojify(escapeHtml(stats.join(' · '))),
+                yani_html: true,
                 comment: comment,
                 spoiler: spoiler
             };
+        }
+
+        function escapeHtml(value) {
+            var utils = window.LampaYaniUiUtils;
+            if (utils && utils.escapeHtml) return utils.escapeHtml(value);
+            return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // The site's own pack: ":popcorn:" in the text, a picture on the site.
+        var YUMMY_EMOJI_BASE = 'https://en.yummyani.me/assets/';
+        var YUMMY_EMOJI = {
+            'angry': 'Angry', 'butterfly': 'Butterfly', 'capiyummy': 'CapiYummy', 'chill': 'Chill',
+            'clown': 'Clown', 'cry-new': 'Cry%20(New)', 'cry': 'Cry', 'dislike': 'Dislike', 'editor': 'Editor',
+            'ghost': 'Ghost', 'heheee': 'Heheee', 'hit': 'Hit', 'huh': 'Huh', 'laught': 'Laught', 'like': 'Like',
+            'love': 'Love', 'moneeey': 'Moneeey', 'nerd': 'Nerd', 'pat': 'Pat', 'popcorn': 'Popcorn',
+            'reviewer': 'Reviewer', 'shock': 'Shock', 'sleep': 'Sleep', 'spy': 'Spy', 'think-2': 'Think%202',
+            'think': 'Think', 'tired': 'Tired', 'where': 'Where', 'yeeey': 'Yeeey', 'idk': 'idk', 'smug': 'smug'
+        };
+        // Other emoji are drawn like on the site, from the Twemoji set (CC BY
+        // 4.0): TVs often have no colour emoji font.
+        var TWEMOJI_BASE = 'https://cdn.jsdelivr.net/npm/emoji-datasource-twitter@15.0.1/img/twitter/64/';
+        var EMOJI_SEQUENCE = (function () {
+            // Older TV engines cannot parse Unicode property escapes; there
+            // the characters stay as they are.
+            try {
+                return new RegExp('\\p{Extended_Pictographic}(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}]|\\u200D\\p{Extended_Pictographic}\\uFE0F?)*', 'gu');
+            } catch (error) {
+                return null;
+            }
+        }());
+
+        function emojiImage(src, alt, retry) {
+            return '<img class="yani-emoji" src="' + src + '" alt="' + alt + '"' +
+                (retry ? ' onerror="this.onerror=null;this.src=\'' + retry + '\'"' : '') + '>';
+        }
+
+        // Works on escaped text: names are letters, digits and dashes, and
+        // emoji characters are never touched by escaping.
+        function emojify(html) {
+            html = String(html || '').replace(/:([a-z0-9-]{2,20}):/gi, function (match, name) {
+                var file = YUMMY_EMOJI[name.toLowerCase()];
+                return file ? emojiImage(YUMMY_EMOJI_BASE + file + '.avif', match) : match;
+            });
+            if (!EMOJI_SEQUENCE) return html;
+            return html.replace(EMOJI_SEQUENCE, function (sequence) {
+                var codes = [];
+                for (var i = 0; i < sequence.length; i++) {
+                    var code = sequence.codePointAt(i);
+                    if (code > 0xffff) i += 1;
+                    codes.push(code.toString(16));
+                }
+                var padded = codes.map(function (code) { return code.length < 4 ? ('0000' + code).slice(-4) : code; });
+                var name = padded.join('-');
+                // Twemoji keeps the variation selector in some names (❤ is 2764-fe0f).
+                var retry = padded.indexOf('fe0f') < 0 ? TWEMOJI_BASE + name + '-fe0f.png' : TWEMOJI_BASE + padded.filter(function (code) { return code !== 'fe0f'; }).join('-') + '.png';
+                return emojiImage(TWEMOJI_BASE + name + '.png', sequence, retry);
+            });
         }
 
         // [спойлер="…"]…[/спойлер] and [spoiler]…[/spoiler], possibly nested or
@@ -230,6 +340,8 @@
             commentsMenu: commentsMenu,
             commentReplies: commentReplies,
             commentItem: commentItem,
+            emojify: emojify,
+            voteMenu: voteMenu,
             revealSpoiler: revealSpoiler,
             replyTree: replyTree,
             hideSpoilers: hideSpoilers,

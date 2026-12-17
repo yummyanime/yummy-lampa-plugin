@@ -837,6 +837,18 @@
         listStats: function (id) {
             return request('/anime/' + encodeURIComponent(id) + '/lists', {auth: true});
         },
+        // 1 = like, -1 = dislike, 0 = take the vote back. The answer carries
+        // the new counts, so it is sent at once rather than queued.
+        commentVote: function (id, action) {
+            var path = '/comments/' + encodeURIComponent(id) + '/vote';
+            if (!action) return request(path, {method: 'DELETE', auth: true});
+            return request(path, {
+                method: 'PUT',
+                auth: true,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: action > 0 ? 1 : -1})
+            });
+        },
         rate: function (id, value) {
             return request('/anime/' + encodeURIComponent(id) + '/rate', {
                 method: 'PUT',

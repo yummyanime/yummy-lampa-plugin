@@ -743,7 +743,7 @@
             var sections = window.LampaYaniHomeSections;
             if (!Lampa.Select || !Lampa.Select.show || !sections || !sections.hideHistoryTitle) return;
             var controller = Lampa.Controller && Lampa.Controller.enabled ? Lampa.Controller.enabled().name : 'content';
-            Lampa.Select.show({
+            Lampa.Select.show(LampaYaniUiUtils.safeSelectParams({
                 title: t('history_remove_title').replace('{title}', card.title || ''),
                 items: [
                     {title: t('history_remove_cancel')},
@@ -757,7 +757,7 @@
                     }
                     if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle(controller);
                 }
-            });
+            }));
         }
 
         function bindHistoryCardRender(first, second, third) {
