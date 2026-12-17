@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.34] - 2026-12-17
+
+### Added
+
+- Logo of Студийный Огурчик
+
 ## [0.64.33] - 2026-12-17
 
 ### Added

@@ -10,4 +10,4 @@ On 2026-12-06 the maintainer supplied a second set: 33 more teams, first images 
 
 On 2026-12-12 the maintainer added images for ТО Перезапись, SEKAI PROJECT, MC Entertainment, Bezdari Sound, Voice Acting Team, Nineteg Studio, AniMaunt, MedusaSub, Onibaku, TVShows, Манипулятор, AniFilm and Kazoku Project, converted the same way.
 
-On 2026-12-17 the maintainer added images for Сербин and NoNameDUB Project, converted the same way.
+On 2026-12-17 the maintainer added images for Сербин, NoNameDUB Project and Студийный Огурчик, converted the same way.
