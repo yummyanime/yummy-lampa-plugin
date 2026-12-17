@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.36] - 2026-12-18
+
+### Changed
+
+- The YummyAnime score on tiles is shown as on the site: a plate in the score's colour with a white star
+
 ## [0.64.35] - 2026-12-18
 
 ### Added

@@ -1857,6 +1857,21 @@ body.yani-player-open .head--simple {
     letter-spacing: 0.01em;
 }
 
+/* The YummyAnime score on a tile looks like the site's: a plate in the
+   score's colour with a white star and number. */
+.yani-card-rating--plate {
+    gap: 0.25em;
+    padding: 0.12em 0.4em;
+    border: 0;
+    border-radius: 0.38em;
+    font-weight: 600;
+}
+.yani-card-rating--plate.yani-card-rating--low { background: #F66; }
+.yani-card-rating--plate.yani-card-rating--mid { background: #F2B800; }
+.yani-card-rating--plate.yani-card-rating--high { background: #3CCE7B; }
+.yani-card-rating--plate .yani-card-rating__value { color: #fff; }
+.yani-card-rating__star { width: 0.95em; height: 0.95em; flex: none; fill: #fff; }
+
 .card.focus .yani-card-rating {
     border-color: rgba(255, 255, 255, 0.62);
 }

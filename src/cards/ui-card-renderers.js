@@ -501,6 +501,8 @@
                 .attr('aria-label', rating.title || rating.key);
         }
 
+        var RATING_STAR = '<svg class="yani-card-rating__star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.5l6-.8z"/></svg>';
+
         function visibleCardRatings(ratings) {
             var positive = (ratings || []).filter(function (rating) {
                 return rating && Number(rating.value) > 0;
@@ -528,12 +530,18 @@
             ratings.forEach(function (rating) {
                 var badge = $('<div class="yani-card-rating yani-card-rating--' + rating.key + '"></div>');
                 badge.attr('title', (rating.title || rating.key) + ' ' + formatRating(rating.value));
-                badge.append(createRatingLogo(rating, 'yani-card-rating__logo'));
                 var value = $('<span class="yani-card-rating__value"></span>').text(formatRating(rating.value));
                 var tier = rating.key === 'yummy' && window.LampaYaniUiUtils && window.LampaYaniUiUtils.ratingColorTier
                     ? window.LampaYaniUiUtils.ratingColorTier(rating.value)
                     : '';
-                if (tier) value.addClass('yani-card-rating__value--' + tier);
+                if (tier) {
+                    // As on the site's tiles: the plate takes the score's
+                    // colour, with a white star and number.
+                    badge.addClass('yani-card-rating--plate yani-card-rating--' + tier);
+                    badge.append(RATING_STAR);
+                } else {
+                    badge.append(createRatingLogo(rating, 'yani-card-rating__logo'));
+                }
                 badge.append(value);
                 block.append(badge);
             });

@@ -104,4 +104,15 @@ assert.match(fs.readFileSync('src/cards/ui-standard-card.js', 'utf8'), /if \(tie
     'the YummyAnime rating on Lampa\'s own full card is coloured too');
 assert.match(fs.readFileSync('src/screens/ui-detail.js', 'utf8'), /'yani-rating--' \+ LampaYaniUiUtils\.ratingColorTier\(value\)/);
 assert.match(fs.readFileSync('style.css', 'utf8'), /\.full-start__rate\.yani-rating--high > div:first-child \{ color: #3CCE7B; \}/);
+// The YummyAnime score on a tile is a plate in the score's colour with a
+// white star, as on the site; other sources keep their logo chips.
+{
+    const renderers = fs.readFileSync('src/cards/ui-card-renderers.js', 'utf8');
+    assert.match(renderers, /badge\.addClass\('yani-card-rating--plate yani-card-rating--' \+ tier\);\s*badge\.append\(RATING_STAR\);/);
+    const styles = fs.readFileSync('style.css', 'utf8');
+    assert.match(styles, /\.yani-card-rating--plate\.yani-card-rating--low \{ background: #F66; \}/);
+    assert.match(styles, /\.yani-card-rating--plate\.yani-card-rating--mid \{ background: #F2B800; \}/);
+    assert.match(styles, /\.yani-card-rating--plate\.yani-card-rating--high \{ background: #3CCE7B; \}/);
+}
+
 console.log('unified ratings panel contract checks passed');
