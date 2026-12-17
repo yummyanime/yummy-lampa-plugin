@@ -243,7 +243,8 @@
 
         function hintText(view) {
             if (view.hint === 'audio') return t('embedded_remote_audio') + ': ' + (view.label || t('embedded_remote_original'));
-            var key = {start: 'embedded_remote_start', keys: 'embedded_remote_keys', keys_audio: 'embedded_remote_keys_audio', skip: 'embedded_remote_skip'}[view.hint];
+            if (view.hint === 'quality') return t('embedded_remote_quality') + ': ' + (view.label || t('embedded_remote_auto'));
+            var key = {start: 'embedded_remote_start', keys: 'embedded_remote_keys', keys_extras: 'embedded_remote_keys_extras', skip: 'embedded_remote_skip'}[view.hint];
             return key ? t(key) : '';
         }
 
@@ -282,6 +283,8 @@
                 audio: yummy.audio,
                 audioChosen: yummy.audioChosen,
                 skipMode: yummy.skipMode,
+                quality: yummy.quality,
+                qualityChosen: yummy.qualityChosen,
                 hideChrome: reclaimFocus
             });
             if (!remote) return;

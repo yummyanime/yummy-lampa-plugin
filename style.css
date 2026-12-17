@@ -3394,9 +3394,13 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__translation.focus .yani-playback-browser__translation-meta { color: rgba(25,24,31,.62); }
 .yani-playback-browser .disabled { opacity: .42; }
 .yani-playback-browser__hint { padding: 1.1em; border-radius: .5em; background: #414141; color: rgba(255,255,255,.62); font-size: .8em; }
+.yani-playback-browser__kind-title { display: flex; align-items: center; gap: .4em; }
+.yani-playback-browser__kind-title svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.yani-playback-browser__dub-tag { flex: none; padding: .1em .4em; border-radius: .3em; background: #f66; color: #fff; font-size: .7em; font-weight: 700; line-height: 1.3; }
 .yani-playback-browser__ranges { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .75em; }
 .yani-playback-browser__range { padding: .42em .75em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; white-space: nowrap; }
 .yani-playback-browser__range.active { border-color: #f66; background: #4a4444; color: #fff; }
+.yani-playback-browser__filter { margin-right: .5em; }
 .yani-playback-browser__range.focus { z-index: 3; border-color: #fff; outline: .14em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.045); }
 .yani-playback-browser__episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.2em, 1fr)); gap: .7em; }
 .yani-playback-browser__episode { position: relative; box-sizing: border-box; min-height: 7.2em; overflow: hidden; padding: .85em .88em 1.05em; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .16s ease, background .16s ease, border-color .16s ease; }

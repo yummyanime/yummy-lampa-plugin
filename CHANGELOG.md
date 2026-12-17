@@ -9,6 +9,18 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.33] - 2026-12-17
+
+### Added
+
+- The episode list can hide watched episodes: the «All episodes / Unwatched» button next to the episode ranges
+- On webOS and Tizen, up on the remote changes YummyPlayer quality; the choice is kept for every title
+- The player says when the episode that starts is a filler or a recap
+
+### Changed
+
+- Dubbing and subtitle sections in the episode list have icons, and full dubbing is shown with a «Дубляж» tag
+
 ## [0.64.32] - 2026-12-17
 
 ### Added

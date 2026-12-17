@@ -100,6 +100,7 @@
                 if (name === 'duration') return null;
                 if (name === 'seek') return {type: 'playback.seek', data: {to: value}};
                 if (name === 'audio') return {type: 'source.setAudio', data: {audio: value}};
+                if (name === 'quality') return {type: 'source.setQuality', data: {height: value}};
                 if (name === 'skip') return {type: 'playback.skipSegment'};
                 // Skipping is decided here, by the viewer's own setting.
                 if (name === 'features') return {type: 'features.set', data: {autoSkip: false}};
@@ -115,6 +116,7 @@
                 if (type === 'audios') return {type: 'audios', value: Array.isArray(data.audios) ? data.audios : []};
                 if (type === 'audio') return {type: 'audio', value: data};
                 if (type === 'segment') return {type: 'segment', value: data};
+                if (type === 'quality') return {type: 'quality', value: data};
                 return null;
             }
         },
@@ -204,6 +206,8 @@
      * @param {function} [deps.audio] - (audios) alias of the dubbing to start with
      * @param {function} [deps.audioChosen] - ({alias, label}) the viewer switched it
      * @param {function} [deps.skipMode] - the viewer's skip setting: off, op, ed, op_ed, suggest
+     * @param {function} [deps.quality] - the saved quality: 'auto' or a frame height
+     * @param {function} [deps.qualityChosen] - ('auto' or height) the viewer switched it
      * @param {boolean} [deps.hideChrome] - the page's own controls give way to the panel
      */
     function create(deps) {
@@ -225,7 +229,7 @@
                 playing: state.playing !== false,
                 position: state.target === null ? state.position : state.target,
                 duration: state.duration,
-                hint: state.hint === 'keys' && adapter.extras && state.audios.length > 1 ? 'keys_audio' : state.hint,
+                hint: state.hint === 'keys' && adapter.extras ? 'keys_extras' : state.hint,
                 label: state.label,
                 visible: visible
             });
@@ -290,6 +294,7 @@
                 send('features');
                 if (deps.hideChrome) send('chrome', false);
                 pickAudio();
+                pickQuality();
             }
             show(PANEL_TIME * 2);
         }
@@ -302,6 +307,39 @@
             var alias = deps.audio(state.audios);
             var active = state.audios.filter(function (item) { return item && item.active; })[0];
             if (alias && (!active || active.alias !== alias)) send('audio', alias);
+        }
+
+        // Frame heights the page offers, best first, after "auto".
+        function qualities() {
+            var list = (state.quality && Array.isArray(state.quality.available) ? state.quality.available : [])
+                .map(Number).filter(function (value) { return value > 0; })
+                .sort(function (a, b) { return b - a; });
+            return list.length ? ['auto'].concat(list) : [];
+        }
+
+        // The saved height, or the nearest lower one the page has.
+        function pickQuality() {
+            if (!state.started || state.qualityPicked || !state.quality || !deps.quality) return;
+            var list = qualities();
+            if (!list.length) return;
+            state.qualityPicked = true;
+            var wanted = deps.quality();
+            if (!wanted || wanted === 'auto') return;
+            var height = list.filter(function (value) { return value !== 'auto' && value <= Number(wanted); })[0] || list[list.length - 1];
+            if (height !== 'auto' && (state.quality.auto || Number(state.quality.height) !== height)) send('quality', height);
+        }
+
+        function cycleQuality() {
+            var list = qualities();
+            if (!adapter.extras || list.length < 2 || !state.started) return show();
+            var current = state.quality.auto ? 'auto' : Number(state.quality.height);
+            var next = list[(list.indexOf(current) + 1) % list.length];
+            state.quality = Object.assign({}, state.quality, {auto: next === 'auto', height: next === 'auto' ? state.quality.height : next});
+            state.hint = 'quality';
+            state.label = next === 'auto' ? '' : next + 'p';
+            send('quality', next);
+            if (deps.qualityChosen) deps.qualityChosen(next);
+            show();
         }
 
         function audioIndex() {
@@ -432,6 +470,9 @@
                 state.byKey = false;
             } else if (event.type === 'segment') {
                 segment(event.value);
+            } else if (event.type === 'quality') {
+                state.quality = event.value || null;
+                pickQuality();
             }
         }
 
@@ -485,6 +526,7 @@
                 hint: 'keys',
                 label: '',
                 audios: [], audio: null, audioPicked: false, byKey: false, segment: null,
+                quality: null, qualityPicked: false,
                 // Last words of the page that was in the frame before.
                 ignoreUntil: options.replaced ? Date.now() + 1000 : 0
             };
@@ -515,7 +557,7 @@
                 right: function () { rewind(1); },
                 rewindBack: function () { rewind(-1); },
                 rewindForward: function () { rewind(1); },
-                up: function () { cycleAudio(-1); },
+                up: cycleQuality,
                 down: function () { cycleAudio(1); }
             }
         };

@@ -467,6 +467,13 @@
                 },
                 skipMode: function () {
                     return Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
+                },
+                // One quality for every title, chosen with the remote.
+                quality: function () {
+                    return Lampa.Storage && Lampa.Storage.get ? String(Lampa.Storage.get('yani_yummyplayer_quality', 'auto')) : 'auto';
+                },
+                qualityChosen: function (value) {
+                    if (Lampa.Storage && Lampa.Storage.set) Lampa.Storage.set('yani_yummyplayer_quality', String(value));
                 }
             };
         }

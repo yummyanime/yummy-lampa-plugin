@@ -108,6 +108,8 @@ const alloha = (event, time) => JSON.stringify({event, time});
         audio: (list) => { assert.strictEqual(list.length, 3); return 'a2'; },
         audioChosen: (value) => chosen.push(value.label),
         skipMode: () => mode,
+        quality: () => '720',
+        qualityChosen: (value) => chosen.push('q' + value),
         hideChrome: true
     });
     remote.receive({type: 'audios', data: {audios}});
@@ -117,16 +119,28 @@ const alloha = (event, time) => JSON.stringify({event, time});
         '{"type":"ui.setChromeVisible","data":{"visible":false}}', '{"type":"source.setAudio","data":{"audio":"a2"}}']);
     remote.receive({type: 'audio', data: {alias: 'a2', label: 'AniLibria'}});
     assert.deepStrictEqual(chosen, [], 'the automatic choice is not the viewer\'s');
-    assert.strictEqual(log.view.hint, 'keys_audio');
+    assert.strictEqual(log.view.hint, 'keys_extras');
     remote.controls.down();
     assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"original"}}');
-    remote.controls.up();
-    assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"a2"}}');
-    remote.controls.up();
+    remote.controls.down();
     assert.strictEqual(log.sent.pop(), '{"type":"source.setAudio","data":{"audio":"a1"}}');
     assert.deepStrictEqual([log.view.hint, log.view.label], ['audio', 'AniDUB']);
     remote.receive({type: 'audio', data: {alias: 'a1', label: 'AniDUB'}});
     assert.deepStrictEqual(chosen, ['AniDUB']);
+    // Quality: the saved 720 (or the next lower height) once the list arrives,
+    // then up goes round auto and the heights, best first.
+    remote.receive({type: 'quality', data: {auto: true, available: [480, 1080, 720], height: 480}});
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setQuality","data":{"height":720}}');
+    remote.receive({type: 'quality', data: {auto: false, available: [480, 1080, 720], height: 720}});
+    assert.ok(!log.sent.some((item) => /setQuality/.test(item)), 'chosen only once per episode');
+    remote.controls.up();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setQuality","data":{"height":480}}');
+    remote.controls.up();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setQuality","data":{"height":"auto"}}');
+    assert.deepStrictEqual([log.view.hint, log.view.label], ['quality', '']);
+    remote.controls.up();
+    assert.strictEqual(log.sent.pop(), '{"type":"source.setQuality","data":{"height":1080}}');
+    assert.deepStrictEqual(chosen.slice(-3), ['q480', 'qauto', 'q1080']);
     // Suggest: OK skips while the opening plays, and pauses again after it.
     remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
     assert.strictEqual(log.view.hint, 'skip');

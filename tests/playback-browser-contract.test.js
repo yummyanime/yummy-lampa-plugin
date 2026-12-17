@@ -219,6 +219,20 @@ assert.strictEqual(browser.rangeIndexOf(browser.episodeRanges(numbered(100, 160)
 assert.match(source, /if \(nextRange\(\)\) return;/);
 assert.match(css, /\.yani-playback-browser__range\.focus/);
 
+// "All / Unwatched" filter: one setting for every title, offered once a
+// series has a watched episode, shown first in the row of the ranges.
+assert.match(source, /storage\.get\('yani_playback_filter', 'all'\) === 'unwatched'/);
+assert.match(source, /episodes\.filter\(function \(video\) \{ return !episodeFinished\(video\); \}\)/);
+assert.match(source, /all\.some\(episodeFinished\)\) \? renderFilter\(\) : null/);
+assert.match(source, /episodeRanges\(shownEpisodes\(\)\)/);
+assert.ok(!/episodeRanges\(voiceEpisodes\(\)\)/.test(source), 'ranges follow the filter');
+assert.match(source, /t\('episodes_all_watched'\)/);
+
+// Section headings carry the title page's marks; "(Дубляж)" becomes a tag.
+assert.match(source, /yani-playback-browser__kind-title"><\/h2>'\)\.append\(KIND_ICONS\[kind\] \|\| ''\)/);
+assert.match(source, /if \(named\.tag\) heading\.append\(\$\('<span class="yani-playback-browser__dub-tag"><\/span>'\)\.text\(named\.tag\)\);/);
+assert.match(css, /\.yani-playback-browser__dub-tag \{/);
+
 assert.strictEqual(browser.open({card: {yani_id: 42, title: 'Test'}, voices: []}), true);
 assert.strictEqual(pushed.length, 1);
 assert.strictEqual(pushed[0].component, 'yani_playback_browser');

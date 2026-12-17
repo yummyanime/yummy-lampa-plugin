@@ -21,6 +21,8 @@
         var isExternalPlayableUrl = deps.isExternalPlayableUrl;
         var isCvhPlaybackSource = deps.isCvhPlaybackSource;
         var loadTitleVideos = deps.loadTitleVideos || function () { return Promise.resolve([]); };
+        // Says once an episode starts that it is a filler or a recap.
+        var episodeNotice = deps.episodeNotice || function () {};
 
         // Set right before playback is dispatched so the watcher knows which title
         // and episode started, whichever of the three entry points ran.
@@ -259,6 +261,7 @@
             state.timer = setInterval(function () { watchPlayback(generation, context, state); }, 1000);
             var initialLength = Number(context.selected && context.selected.duration || 0);
             if (skipMode !== 'off' && initialLength >= 60) loadSkipSegments(generation, context, state, skipMode, initialLength);
+            episodeNotice(context, function () { return generation === playbackWatcherGeneration; });
         }
 
         function flushPlaybackProgress(remote, expectedContext) {

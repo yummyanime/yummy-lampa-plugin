@@ -36,4 +36,11 @@ const episode = {card: {yani_id: 1}};
 api.setContext(episode);
 assert.strictEqual(api.context(), episode);
 
+// Every started episode (also one Lampa switched to itself) is checked for a
+// filler or recap mark; the note respects the marks setting and is dropped
+// when another episode has started meanwhile.
+assert.match(source, /episodeNotice\(context, function \(\) \{ return generation === playbackWatcherGeneration; \}\);/);
+assert.match(ui, /episodeNotice: episodeNotice,/);
+assert.match(ui, /episodeFlagsFor\(card\)\.then\(function \(flags\) \{\s*var mark = flags && flags\[String\(number\)\];\s*if \(!mark \|\| !current\(\)\) return;/);
+
 console.log('playback watcher module contract checks passed');
