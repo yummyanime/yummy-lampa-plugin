@@ -221,15 +221,28 @@
             if (Number(comment.dislikes) > 0 || mine < 0) stats.push((mine < 0 ? '👎 ' : '−') + (Number(comment.dislikes) || 0));
             if (Number(comment.children_count) > 0) stats.push('↳ ' + comment.children_count + ' ' + t('replies'));
             if (spoiler) stats.push(t('spoiler_reveal_hint'));
+            // Own comments say "You" by the name; rated ones get a coral mark.
+            var own = isOwnComment(comment);
+            var mark = mine ? '<span class="yani-comment-mark"></span>' : '';
             // The text is escaped here and emoji become pictures, so the item
             // carries its own markup.
             return {
-                title: escapeHtml(branch + author + (date ? ' · ' + date : '') + ': ') + emojify(escapeHtml(text)),
+                title: mark + escapeHtml(branch + author) + (own ? ' <span class="yani-comment-you">' + escapeHtml(t('comment_you')) + '</span>' : '') +
+                    escapeHtml((date ? ' · ' + date : '') + ': ') + emojify(escapeHtml(text)),
+                yani_own: own,
+                yani_voted: Boolean(mine),
                 subtitle: emojify(escapeHtml(stats.join(' · '))),
                 yani_html: true,
                 comment: comment,
                 spoiler: spoiler
             };
+        }
+
+        function isOwnComment(comment) {
+            var auth = window.LampaYaniAuth;
+            var stored = auth && auth.token && auth.token() && auth.get ? auth.get() : null;
+            var id = stored && Number(stored.user_id);
+            return Boolean(id) && Number(comment && (comment.user_id || comment.author && comment.author.id)) === id;
         }
 
         function escapeHtml(value) {

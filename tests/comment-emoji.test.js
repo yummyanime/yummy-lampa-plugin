@@ -37,4 +37,11 @@ assert.strictEqual(safe.items[1].title, '<u>');
 safe.onSelect(safe.items[0]);
 assert.strictEqual(got, source);
 
+// Own comment and own vote are marked.
+context.LampaYaniAuth = {token: () => 'x', get: () => ({user_id: 5})};
+const mineItem = comments.commentItem({name: 'me', user_id: 5, text: 'hi', time: 0, vote: -1});
+assert.ok(mineItem.title.includes('yani-comment-you') && mineItem.title.includes('yani-comment-mark'), mineItem.title);
+const other = comments.commentItem({name: 'x', user_id: 6, text: 'hi', time: 0});
+assert.ok(!other.title.includes('yani-comment-you') && !other.title.includes('yani-comment-mark'), other.title);
+
 console.log('comment emoji checks passed');

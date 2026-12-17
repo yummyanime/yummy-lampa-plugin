@@ -15,6 +15,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - Emoji in comments drawn as on the site: the YummyAnime pack and Twemoji pictures
 - Like or dislike for a comment with a long OK on the remote, when signed in
+- Your own comments are marked "You" and the ones you rated have a coral mark
 
 ### Changed
 

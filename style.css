@@ -3596,3 +3596,6 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 
 /* Emoji in comments: the site's pack and Twemoji, a line high. */
 .yani-emoji { display: inline-block; width: 1.25em; height: 1.25em; margin: 0 .08em; vertical-align: -0.25em; object-fit: contain; }
+/* Comments: your vote is a coral bar before the name, your own comment says "You". */
+.yani-comment-mark { display: inline-block; width: 0.22em; height: 1em; margin-right: 0.45em; vertical-align: -0.12em; border-radius: 0.1em; background: #F66; }
+.yani-comment-you { display: inline-block; padding: 0 0.35em; border-radius: 0.3em; background: #F66; color: #fff; font-size: .8em; line-height: 1.4; vertical-align: 0.08em; }

@@ -107,6 +107,7 @@
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
     messages.ru.yummyplayer_beta_notice = 'YummyPlayer пока в тестовом режиме и иногда не запускается. Если серия не играет, выберите другой источник.';
+    messages.ru.comment_you = 'Вы';
     messages.ru.comment_like = 'Нравится';
     messages.ru.comment_dislike = 'Не нравится';
     messages.ru.comment_vote_remove = 'Убрать оценку';
@@ -252,6 +253,7 @@
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
     messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in testing and sometimes does not start. If an episode does not play, choose another source.';
+    messages.en.comment_you = 'You';
     messages.en.comment_like = 'Like';
     messages.en.comment_dislike = 'Dislike';
     messages.en.comment_vote_remove = 'Remove my vote';
@@ -1090,6 +1092,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
     messages.uk.yummyplayer_beta_notice = 'YummyPlayer поки в тестовому режимі й іноді не запускається. Якщо серія не грає, виберіть інше джерело.';
+    messages.uk.comment_you = 'Ви';
     messages.uk.comment_like = 'Подобається';
     messages.uk.comment_dislike = 'Не подобається';
     messages.uk.comment_vote_remove = 'Прибрати оцінку';
