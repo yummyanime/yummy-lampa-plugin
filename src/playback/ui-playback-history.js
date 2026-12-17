@@ -547,6 +547,8 @@
             var episode = playback.last_watched_episode || playback.number;
             var label = episode ? t('episode') + ' ' + episode : t('continue_watching');
             if (percent) label += ' · ' + percent + '%';
+            var fresh = Math.max(0, Number(playback.new_episodes || 0));
+            if (fresh) label += ' · ' + t('new_episodes_count').replace('{count}', fresh);
             var awaiting = Number(playback.awaiting_episode || 0);
             if (playback.title_finished) {
                 label = t('title_watched');

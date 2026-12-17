@@ -164,6 +164,34 @@ const alloha = (event, time) => JSON.stringify({event, time});
     assert.deepStrictEqual(log.sent.splice(0), []);
     remote.destroy();
 }
+// Delay of the skip settings: a countdown on the panel, OK skips at once,
+// leaving the opening (a seek) cancels it.
+{
+    let delay = 3;
+    const {remote, log} = start('yummyplayer', 0, {skipMode: () => 'op_ed', skipDelay: () => delay});
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    assert.deepStrictEqual([log.view.hint, log.view.label], ['skip_in', '3']);
+    assert.ok(!log.sent.some((item) => /skipSegment/.test(item)), 'not at once');
+    pass(1000);
+    assert.strictEqual(log.view.label, '2');
+    pass(2000);
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.skipSegment"}');
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'ending', start: 1400, end: 1419}});
+    remote.controls.enter();
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.skipSegment"}', 'OK skips at once');
+    pass(5000);
+    assert.ok(!log.sent.some((item) => /skipSegment/.test(item)), 'and only once');
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    remote.receive({type: 'segment', data: {action: 'exited', kind: 'opening', start: 21, end: 110}});
+    pass(5000);
+    assert.ok(!log.sent.some((item) => /skipSegment/.test(item)), 'a seek out cancels it');
+    delay = 0;
+    remote.receive({type: 'segment', data: {action: 'entered', kind: 'opening', start: 21, end: 110}});
+    assert.strictEqual(log.sent.pop(), '{"type":"playback.skipSegment"}');
+    remote.destroy();
+}
+assert.match(read('src/playback/ui-playback-launch.js'), /Lampa\.Storage\.get\(kind === 'ending' \? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0\)/);
+
 // Other pages get none of these commands.
 {
     const {remote, log} = start('kodik', 0, {audio: () => 'x', skipMode: () => 'op_ed', hideChrome: true});
@@ -348,5 +376,23 @@ const bridge = read('embed/alloha.html');
 assert.match(bridge, /event\.source === frame\.contentWindow && event\.origin === target\.origin/);
 assert.match(bridge, /COMMANDS = \['play', 'pause', 'seek', 'duration'\]/);
 assert.match(bridge, /postMessage\(JSON\.stringify\(command\), target\.origin\)/);
+
+// YummyPlayer switches to the next episode inside its page once it has
+// listed it; an unlisted episode (or another page) loads the page again.
+{
+    assert.strictEqual(JSON.stringify(Remote.episodeOf('https://yummyplayer.me/player/27233/5?parent_origin=x')), '{"title":"27233","episode":"5"}');
+    assert.strictEqual(Remote.episodeOf('https://kodik.info/seria/1'), null);
+    const {remote, log} = start('yummyplayer', 0);
+    assert.strictEqual(remote.switchEpisode('6', 0), false, 'no list yet');
+    remote.receive({type: 'episodes', data: {episodes: [{id: '5'}, {id: '6'}]}});
+    assert.strictEqual(remote.switchEpisode('7', 0), false, 'not in the list');
+    assert.strictEqual(remote.switchEpisode('6', 120), true);
+    assert.strictEqual(log.sent.pop(), '{"type":"episodes.select","data":{"id":"6"}}');
+    const kodikRemote = start('kodik', 0).remote;
+    kodikRemote.receive(JSON.stringify({key: 'kodik_player_episodes', value: [{id: '6'}]}));
+    assert.strictEqual(kodikRemote.switchEpisode('6', 0), false);
+}
+const playerSource = fs.readFileSync('src/playback/ui-player.js', 'utf8');
+assert.match(playerSource, /if \(target && shown && target\.title === shown\.title && remote\.switchEpisode\(target\.episode, next\.resume\)\) return;\s*remote\.open\(\{resume: next\.resume, replaced: true\}\);\s*iframe\.attr\('src', next\.url\);/);
 
 console.log('Embedded player remote control tests passed');

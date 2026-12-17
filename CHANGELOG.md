@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.35] - 2026-12-18
+
+### Added
+
+- Logo of XL Media
+- Logos of Sanae, Saturn Union, Paru Project, Dreamland Sound and Project Reviv, and a new logo of Sekai Project
+- YummyPlayer goes on to the next episode inside its page, without loading it again
+- YummyPlayer waits the delay of the skip settings before skipping an opening or ending, with a countdown on webOS and Tizen
+- Watch history tiles of ongoing titles show how many new episodes are out
+
 ## [0.64.34] - 2026-12-18
 
 ### Added

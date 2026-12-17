@@ -243,6 +243,7 @@
 
         function hintText(view) {
             if (view.hint === 'audio') return t('embedded_remote_audio') + ': ' + (view.label || t('embedded_remote_original'));
+            if (view.hint === 'skip_in') return t('embedded_remote_skip_in').replace('{seconds}', view.label);
             if (view.hint === 'quality') return t('embedded_remote_quality') + ': ' + (view.label || t('embedded_remote_auto'));
             var key = {start: 'embedded_remote_start', keys: 'embedded_remote_keys', keys_extras: 'embedded_remote_keys_extras', skip: 'embedded_remote_skip'}[view.hint];
             return key ? t(key) : '';
@@ -257,6 +258,11 @@
                 return;
             }
             if (panel) panel.title.text(next.title || '');
+            // YummyPlayer moves on inside its page: no reload, no black screen.
+            var api = window.LampaYaniEmbeddedRemote;
+            var target = remoteKind === 'yummyplayer' && api && api.episodeOf ? api.episodeOf(next.url) : null;
+            var shown = target ? api.episodeOf(iframe.attr('src')) : null;
+            if (target && shown && target.title === shown.title && remote.switchEpisode(target.episode, next.resume)) return;
             remote.open({resume: next.resume, replaced: true});
             iframe.attr('src', next.url);
             if (remoteKind === 'cvh') { stopSilenceWatch(); watchSilence(); }
@@ -283,6 +289,7 @@
                 audio: yummy.audio,
                 audioChosen: yummy.audioChosen,
                 skipMode: yummy.skipMode,
+                skipDelay: yummy.skipDelay,
                 quality: yummy.quality,
                 qualityChosen: yummy.qualityChosen,
                 hideChrome: reclaimFocus

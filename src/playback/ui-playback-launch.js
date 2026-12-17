@@ -468,6 +468,12 @@
                 skipMode: function () {
                     return Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
                 },
+                // The same delays as in Lampa's own player: 0, 3, 5 or 10 s.
+                skipDelay: function (kind) {
+                    if (!Lampa.Storage || !Lampa.Storage.get) return 0;
+                    var value = Number(Lampa.Storage.get(kind === 'ending' ? 'yani_skip_ed_delay' : 'yani_skip_op_delay', 0));
+                    return [0, 3, 5, 10].indexOf(value) >= 0 ? value : 0;
+                },
                 // One quality for every title, chosen with the remote.
                 quality: function () {
                     return Lampa.Storage && Lampa.Storage.get ? String(Lampa.Storage.get('yani_yummyplayer_quality', 'auto')) : 'auto';

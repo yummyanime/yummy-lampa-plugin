@@ -38,6 +38,12 @@
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
     var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
+    // Title and episode of a YummyPlayer page address, or null.
+    function episodeOf(url) {
+        var match = YUMMY_PAGE.test(String(url || '')) && String(url).match(/\/player\/(\d+)\/(\d+(?:\.\d+)?)/);
+        return match ? {title: match[1], episode: match[2]} : null;
+    }
+
     var YUMMY_PAGE = /^(https:\/\/(?:test\.)?yummyplayer\.me\/player\/[1-9]\d*\/\d+(?:\.\d+)?)(?:\?[^#]*)?$/;
 
     // YummyPlayer posts its events to, and takes commands from, only the
@@ -101,6 +107,7 @@
                 if (name === 'seek') return {type: 'playback.seek', data: {to: value}};
                 if (name === 'audio') return {type: 'source.setAudio', data: {audio: value}};
                 if (name === 'quality') return {type: 'source.setQuality', data: {height: value}};
+                if (name === 'episode') return {type: 'episodes.select', data: {id: String(value)}};
                 if (name === 'skip') return {type: 'playback.skipSegment'};
                 // Skipping is decided here, by the viewer's own setting.
                 if (name === 'features') return {type: 'features.set', data: {autoSkip: false}};
@@ -117,6 +124,7 @@
                 if (type === 'audio') return {type: 'audio', value: data};
                 if (type === 'segment') return {type: 'segment', value: data};
                 if (type === 'quality') return {type: 'quality', value: data};
+                if (type === 'episodes') return {type: 'episodes', value: data && data.episodes};
                 return null;
             }
         },
@@ -206,6 +214,7 @@
      * @param {function} [deps.audio] - (audios) alias of the dubbing to start with
      * @param {function} [deps.audioChosen] - ({alias, label}) the viewer switched it
      * @param {function} [deps.skipMode] - the viewer's skip setting: off, op, ed, op_ed, suggest
+     * @param {function} [deps.skipDelay] - ('opening'|'ending') seconds to wait before an automatic skip
      * @param {function} [deps.quality] - the saved quality: 'auto' or a frame height
      * @param {function} [deps.qualityChosen] - ('auto' or height) the viewer switched it
      * @param {boolean} [deps.hideChrome] - the page's own controls give way to the panel
@@ -363,20 +372,52 @@
 
         // Openings and endings come from the page: it knows them for its own
         // file. Whether they are skipped follows the viewer's setting.
+        var countdownTimer = null;
+
+        function stopCountdown() {
+            if (countdownTimer) clearTimeout(countdownTimer);
+            countdownTimer = null;
+        }
+
+        // An automatic skip after the delay of the skip settings; OK skips at
+        // once, leaving the segment (a seek) cancels it.
+        function countdown(value, left) {
+            stopCountdown();
+            if (state.segment !== value) return;
+            if (left <= 0) {
+                state.segment = null;
+                state.hint = '';
+                send('skip');
+                if (panelTimer) draw(true);
+                return;
+            }
+            state.hint = 'skip_in';
+            state.label = String(left);
+            show(PANEL_TIME);
+            countdownTimer = setTimeout(function () { countdown(value, left - 1); }, 1000);
+        }
+
         function segment(value) {
             var kind = value && value.kind;
             if (kind !== 'opening' && kind !== 'ending') return;
             if (value.action !== 'entered') {
                 if (state.segment && state.segment.kind === kind) {
+                    stopCountdown();
                     state.segment = null;
-                    if (state.hint === 'skip') state.hint = '';
+                    if (state.hint === 'skip' || state.hint === 'skip_in') state.hint = '';
                     if (panelTimer) draw(true);
                 }
                 return;
             }
             var mode = deps.skipMode ? String(deps.skipMode() || 'off') : 'off';
             if (mode === 'op_ed' || mode === 'op' && kind === 'opening' || mode === 'ed' && kind === 'ending') {
-                send('skip');
+                var delay = deps.skipDelay ? Math.max(0, Math.floor(Number(deps.skipDelay(kind)) || 0)) : 0;
+                if (!delay) {
+                    send('skip');
+                    return;
+                }
+                state.segment = value;
+                countdown(value, delay);
                 return;
             }
             if (mode === 'off') return;
@@ -387,6 +428,7 @@
 
         function enter() {
             if (!state.segment) return toggle();
+            stopCountdown();
             state.segment = null;
             state.hint = '';
             send('skip');
@@ -470,6 +512,8 @@
                 state.byKey = false;
             } else if (event.type === 'segment') {
                 segment(event.value);
+            } else if (event.type === 'episodes') {
+                if (Array.isArray(event.value)) episodes = event.value.map(function (item) { return item && String(item.id); });
             } else if (event.type === 'quality') {
                 state.quality = event.value || null;
                 pickQuality();
@@ -513,9 +557,22 @@
             }, SEEK_DELAY);
         }
 
+        // Episode ids the page has in its own list (YummyPlayer).
+        var episodes = [];
+
+        // The page switches to another episode of its list itself, without
+        // loading again: false when it does not list that episode.
+        function switchEpisode(id, resume) {
+            if (!adapter.extras || destroyed || episodes.indexOf(String(id)) < 0) return false;
+            open({resume: resume, replaced: true});
+            send('episode', id);
+            return true;
+        }
+
         // Opens an episode, the first one or the next in the same frame.
         function open(options) {
             options = options || {};
+            stopCountdown();
             if (seekTimer) clearTimeout(seekTimer);
             seekTimer = null;
             state = {
@@ -541,10 +598,12 @@
             if (seekTimer) clearTimeout(seekTimer);
             if (panelTimer) clearTimeout(panelTimer);
             seekTimer = panelTimer = null;
+            stopCountdown();
         }
 
         return {
             open: open,
+            switchEpisode: switchEpisode,
             receive: receive,
             destroy: destroy,
             // Lampa's controller handlers; Back stays with the player screen.
@@ -567,6 +626,7 @@
     window.LampaYani.EmbeddedRemote = window.LampaYaniEmbeddedRemote = {
         create: create,
         pageUrl: pageUrl,
+        episodeOf: episodeOf,
         pickAudio: pickAudio,
         yummyVideos: yummyVideos,
         kindOf: kindOf,

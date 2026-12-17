@@ -551,7 +551,16 @@
             }
             stats.finished_title += 1;
             return options.includeFinished ? Object.assign({}, annotated, {title_finished: true}) : null;
-        }).filter(Boolean);
+        }).filter(Boolean).map(function (entry) {
+            // Released episodes of an ongoing title past the furthest one
+            // watched: the tile tells that something new is out.
+            var key = animeKey(entry);
+            var release = (knownTitles || {})[key];
+            var ceiling = ceilings[key] || 0;
+            if (!release || !release.ongoing || !ceiling || entry.awaiting_next || entry.title_finished) return entry;
+            var fresh = ceiling - Math.max(reach[key] || 0, Number(entry.max_episode || 0));
+            return fresh > 0 ? Object.assign({}, entry, {new_episodes: fresh}) : entry;
+        });
         lastContinueStats = stats;
         queue.sort(function (a, b) { return Number(b.updated_at || 0) - Number(a.updated_at || 0); });
         if (queue.length) return queue;
@@ -639,6 +648,7 @@
         card.yani_resume.awaiting_episode = entry.awaiting_next ? Number(entry.next_episode || 0) : 0;
         card.yani_resume.next_date = entry.awaiting_next ? Number(entry.next_date || 0) : 0;
         card.yani_resume.title_finished = Boolean(entry.title_finished);
+        card.yani_resume.new_episodes = Math.max(0, Number(entry.new_episodes || 0));
         card.yani_history_entry = entry;
         return card;
     }
