@@ -95,7 +95,7 @@ const pagesWorkflow = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
 
 assert.match(config, /allohaEmbedUrl: 'https:\/\/[^']+\/embed\/alloha\.html'/, 'the bridge address must be configured');
 assert.match(playbackLaunch, /function allohaEmbedUrl\(url\)/, 'the embed must go through the bridge');
-assert.match(playbackLaunch, /openEmbeddedEpisode\(card, group, selected, allohaEmbedUrl\(url\)\)/);
+assert.match(playbackLaunch, /openEmbeddedEpisode\(card, group, selected, allohaEmbedUrl\(url\), alternatives\)/);
 assert.match(pagesWorkflow, /cp -R embed _pages\/embed/, 'the bridge must be published with the site');
 
 // The bridge must never become a way to embed arbitrary sites through the

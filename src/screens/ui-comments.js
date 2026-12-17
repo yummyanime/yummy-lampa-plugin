@@ -23,7 +23,9 @@
                 if (!comments.length) return Lampa.Noty.show(t('comments_empty'));
                 renderCommentList(t('comments_title'), comments, page.length >= 20 ? function () {
                     commentsMenu(id, skip + page.length, comments, navigation);
-                } : null, null, navigation);
+                } : null, null, navigation, undefined, function () {
+                    chooseSort(function () { commentsMenu(id, 0, [], navigation); });
+                });
             }).catch(function (error) {
                 if (Lampa.Loading && Lampa.Loading.stop) Lampa.Loading.stop();
                 console.error('[YummyAnime Comments]', error);
@@ -52,7 +54,25 @@
             });
         }
 
-        function renderCommentList(title, comments, onMore, onBack, navigation, focusId) {
+        var SORT_KEYS = {new: 'comments_sort_new', old: 'comments_sort_old', nice: 'comments_sort_nice'};
+
+        // Lets the viewer pick the order; the list is loaded again from the start.
+        function chooseSort(reload) {
+            var current = LampaYaniApi.commentSort();
+            showYummySelect({
+                title: t('comments_sort'),
+                items: Object.keys(SORT_KEYS).map(function (key) {
+                    return {title: t(SORT_KEYS[key]), sort: key, selected: key === current};
+                }),
+                onBack: function () { setTimeout(reload, 0); },
+                onSelect: function (item) {
+                    if (item && item.sort) Lampa.Storage.set('yani_comments_sort', item.sort);
+                    setTimeout(reload, 0);
+                }
+            });
+        }
+
+        function renderCommentList(title, comments, onMore, onBack, navigation, focusId, onSort) {
             navigation = navigation || transientNavigationSnapshot();
             var items = comments.map(function (comment) {
                 var item = commentItem(comment);
@@ -60,9 +80,11 @@
                 return item;
             });
             if (onMore) items.push({title: t('load_more'), load_more: true});
+            // Only the top list of a title can be sorted; replies keep their order.
+            if (onSort) items.unshift({title: t('comments_sort') + ': ' + t(SORT_KEYS[LampaYaniApi.commentSort()]), sort_menu: true});
             function again(id) {
                 setTimeout(function () {
-                    renderCommentList(title, comments, onMore, onBack, navigation, id);
+                    renderCommentList(title, comments, onMore, onBack, navigation, id, onSort);
                 }, 0);
             }
             var params = {
@@ -74,10 +96,11 @@
                 },
                 onSelect: function (item) {
                     if (item.load_more) return onMore();
+                    if (item.sort_menu) return onSort();
                     // The first OK on a comment with a spoiler opens the spoiler.
                     if (item.spoiler && revealSpoiler(item.comment)) {
                         setTimeout(function () {
-                            renderCommentList(title, comments, onMore, onBack, navigation);
+                            renderCommentList(title, comments, onMore, onBack, navigation, item.comment.id, onSort);
                         }, 0);
                         return;
                     }
@@ -87,7 +110,7 @@
                             // the parent on the next turn so that it is not removed
                             // together with the child dialog.
                             setTimeout(function () {
-                                renderCommentList(title, comments, onMore, onBack, navigation);
+                                renderCommentList(title, comments, onMore, onBack, navigation, item.comment.id, onSort);
                             }, 0);
                         }, navigation);
                     }

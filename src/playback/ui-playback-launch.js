@@ -168,7 +168,7 @@
             }
             var embedded = window.LampaYaniEmbeddedRemote;
             if (embedded && embedded.kindOf(url) === 'yummyplayer') {
-                return openEmbeddedEpisode(card, group, selected, embedded.pageUrl(url, resumePosition(selected), pageOrigin())) || failed('no_videos');
+                return openEmbeddedEpisode(card, group, selected, embedded.pageUrl(url, resumePosition(selected), pageOrigin()), options.alternatives) || failed('no_videos');
             }
             var allohaPageUrl = selected.yani_alloha_iframe_url || (isAllohaUrl(selected.iframe_url) ? selected.iframe_url : url);
             var allohaSource = isAllohaUrl(allohaPageUrl) || /alloha/i.test(String(group && (group.player || group.title) || ''));
@@ -185,7 +185,7 @@
             // page, which the focus handover in the player component is for.
             var sibnetPageUrl = selected.iframe_url || url;
             if (isSibnetPlaybackSource(sibnetPageUrl, group)) {
-                return openEmbeddedEpisode(card, group, selected, sibnetPageUrl);
+                return openEmbeddedEpisode(card, group, selected, sibnetPageUrl, options.alternatives);
             }
             if (!isExternalPlayableUrl(url, selected) && window.LampaYaniStreamResolver && LampaYaniStreamResolver.canResolve(url)) {
                 selected.yani_stream_origin = url;
@@ -367,7 +367,7 @@
                 ],
                 onSelect: function (item) {
                     if (item && item.action === 'web') {
-                        openAllohaWebPlayer(card, group, selected, url);
+                        openAllohaWebPlayer(card, group, selected, url, options && options.alternatives);
                         return;
                     }
                     launchAllohaDirect(card, group, selected, url, chain, options);
@@ -389,7 +389,7 @@
         }
 
         function blockAllohaPlayback(card, group, selected, url, options) {
-            if (url && allohaIframeEnabled() && openAllohaWebPlayer(card, group, selected, url)) return true;
+            if (url && allohaIframeEnabled() && openAllohaWebPlayer(card, group, selected, url, options && options.alternatives)) return true;
             offerRecovery({card: card, group: group, videos: group.videos || [selected], selected: selected, alternatives: options.alternatives}, t('alloha_direct_required'));
             return true;
         }
@@ -403,12 +403,14 @@
             Lampa.Noty.show(t('alloha_web_player_notice'));
         }
 
-        function openAllohaWebPlayer(card, group, selected, url) {
+        function openAllohaWebPlayer(card, group, selected, url, alternatives) {
             acknowledgeAllohaWebNotice();
-            return openAllohaEmbed(card, group, selected, url);
+            return openAllohaEmbed(card, group, selected, url, alternatives);
         }
 
-        function openEmbeddedEpisode(card, group, selected, url) {
+        // `alternatives` = the other sources of the playback browser, offered
+        // when the page fails.
+        function openEmbeddedEpisode(card, group, selected, url, alternatives) {
             if (!url || !Lampa.Activity || !Lampa.Activity.push) return false;
             try {
                 // Read before this launch writes YummyPlayer as the dubbing.
@@ -424,7 +426,7 @@
                 // pages are cross-origin, so remove the unusable old prompt.
                 stopPlaybackWatcher();
                 destroySkipPrompt();
-                openEmbeddedSession(card, group, selected, url, voices);
+                openEmbeddedSession(card, group, selected, url, voices, alternatives);
                 Lampa.Activity.push({
                     url: 'yani/player',
                     title: episodeTitle(card, selected),
@@ -484,7 +486,7 @@
             };
         }
 
-        function openEmbeddedSession(card, group, selected, url, voices) {
+        function openEmbeddedSession(card, group, selected, url, voices, alternatives) {
             embeddedSession = null;
             var remote = window.LampaYaniEmbeddedRemote;
             // YummyPlayer is listened to on every platform, see ui-player.js.
@@ -492,12 +494,12 @@
             if ((!usesEmbeddedRemote() && !yummy) || !card || !selected) return;
             var known = playbackWatcherApi.context && playbackWatcherApi.context();
             var context = known && known.selected === selected ? known
-                : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: []};
+                : {card: card, group: group, videos: group && group.videos || [selected], selected: selected, alternatives: alternatives || []};
             var localAt = Date.now();
             var serverAt = localAt;
             if (deps.fillerSkip) deps.fillerSkip.prepare(card);
             var session = {
-                failed: function () { offerRecovery(context, t('cvh_page_silent')); },
+                failed: function (reason) { offerRecovery(context, t(reason || 'cvh_page_silent')); },
                 resume: resumePosition(selected),
                 progress: function (position, duration, final) {
                     var now = Date.now();
@@ -572,8 +574,8 @@
             return bridge + '?url=' + encodeURIComponent(target);
         }
 
-        function openAllohaEmbed(card, group, selected, url) {
-            return openEmbeddedEpisode(card, group, selected, allohaEmbedUrl(url));
+        function openAllohaEmbed(card, group, selected, url, alternatives) {
+            return openEmbeddedEpisode(card, group, selected, allohaEmbedUrl(url), alternatives);
         }
 
         function setLoading(enabled) {

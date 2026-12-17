@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.37] - 2026-12-18
+
+### Added
+
+- Sorting of comments: newest, oldest or popular
+- When YummyPlayer does not start an episode or reports an error, another source for the same episode is offered
+
+### Fixed
+
+- The offer of another source after a failed embedded player lists the other sources again
+
 ## [0.64.36] - 2026-12-18
 
 ### Added

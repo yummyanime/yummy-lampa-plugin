@@ -13,7 +13,7 @@ assert.match(ui, /function isSibnetPlaybackSource\(url, group\)/);
 // headers instead - so the embedded page is the one route that shows the video,
 // on every platform. Routing Android to the internal player instead produced a
 // screen that could never play.
-assert.match(launchPolicy, /if \(isSibnetPlaybackSource\(sibnetPageUrl, group\)\) \{\s*return openEmbeddedEpisode\(card, group, selected, sibnetPageUrl\);/,
+assert.match(launchPolicy, /if \(isSibnetPlaybackSource\(sibnetPageUrl, group\)\) \{\s*return openEmbeddedEpisode\(card, group, selected, sibnetPageUrl, options\.alternatives\);/,
     'Sibnet must open its embedded page on every platform');
 assert.match(playbackLaunch, /function needsRequestHeaders\(item\)/, 'a stream that needs headers must be recognised');
 const resolverSource = fs.readFileSync('src/playback/stream-resolver.js', 'utf8');

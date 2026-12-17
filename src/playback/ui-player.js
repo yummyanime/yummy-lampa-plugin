@@ -292,6 +292,13 @@
                 skipDelay: yummy.skipDelay,
                 quality: yummy.quality,
                 qualityChosen: yummy.qualityChosen,
+                failed: function () {
+                    if (closing) return;
+                    var failed = session && session.failed;
+                    close();
+                    if (failed) failed('embedded_page_failed');
+                    else Lampa.Noty.show(t('embedded_page_failed'));
+                },
                 hideChrome: reclaimFocus
             });
             if (!remote) return;

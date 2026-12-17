@@ -367,7 +367,7 @@ assert.match(ui, /preferredVoices: preferredVoices,\s*yummyAudioMemory: yummyAud
     assert.strictEqual(Remote.pickAudio(null, ['AniDUB']), '');
 }
 assert.match(player, /event\.source !== iframe\[0\]\.contentWindow\) return;/, 'messages of other frames must be ignored');
-assert.match(launch, /openEmbeddedEpisode\(card, group, selected, embedded\.pageUrl\(url, resumePosition\(selected\), pageOrigin\(\)\)\)/,
+assert.match(launch, /openEmbeddedEpisode\(card, group, selected, embedded\.pageUrl\(url, resumePosition\(selected\), pageOrigin\(\)\), options\.alternatives\)/,
     'YummyPlayer must be told the origin of Lampa');
 assert.match(launch, /remote\.pageUrl\(url, resumePosition\(video\), pageOrigin\(\)\)/, 'the next episode in the frame too');
 
@@ -394,5 +394,28 @@ assert.match(bridge, /postMessage\(JSON\.stringify\(command\), target\.origin\)/
 }
 const playerSource = fs.readFileSync('src/playback/ui-player.js', 'utf8');
 assert.match(playerSource, /if \(target && shown && target\.title === shown\.title && remote\.switchEpisode\(target\.episode, next\.resume\)\) return;\s*remote\.open\(\{resume: next\.resume, replaced: true\}\);\s*iframe\.attr\('src', next\.url\);/);
+
+// YummyPlayer that never starts the episode (or reports an error) closes
+// once and lets the viewer pick another source; other pages only show a hint.
+{
+    let failed = 0;
+    const {remote} = start('yummyplayer', 0, {failed: () => { failed += 1; }});
+    pass(40000);
+    assert.strictEqual(failed, 1);
+    remote.receive(JSON.stringify({type: 'error', data: {}}));
+    assert.strictEqual(failed, 1);
+}
+{
+    let failed = 0;
+    const {remote} = start('yummyplayer', 0, {failed: () => { failed += 1; }});
+    remote.receive({type: 'error', data: {message: 'x'}});
+    assert.strictEqual(failed, 1);
+}
+{
+    let failed = 0;
+    start('kodik', 0, {failed: () => { failed += 1; }});
+    pass(40000);
+    assert.strictEqual(failed, 0);
+}
 
 console.log('Embedded player remote control tests passed');

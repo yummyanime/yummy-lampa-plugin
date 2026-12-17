@@ -13,6 +13,13 @@
     var CACHE_INDEX_KEY = CACHE_PREFIX + 'index_v2';
     var MUTATION_MAX_ATTEMPTS = 8;
 
+    // Order of comments chosen in the list: new, old or nice (most liked).
+    var COMMENT_SORTS = ['new', 'old', 'nice'];
+    function commentSort() {
+        var value = window.Lampa && Lampa.Storage ? String(Lampa.Storage.get('yani_comments_sort', 'new') || 'new') : 'new';
+        return COMMENT_SORTS.indexOf(value) >= 0 ? value : 'new';
+    }
+
     function readMutationQueue() {
         var items = LampaYaniStorage.read(MUTATION_QUEUE_KEY, []);
         return Array.isArray(items) ? items : [];
@@ -839,6 +846,7 @@
         },
         // 1 = like, -1 = dislike, 0 = take the vote back. The answer carries
         // the new counts, so it is sent at once rather than queued.
+        commentSort: commentSort,
         commentVote: function (id, action) {
             var path = '/comments/' + encodeURIComponent(id) + '/vote';
             if (!action) return request(path, {method: 'DELETE', auth: true});
@@ -917,7 +925,7 @@
             return request('/anime/' + encodeURIComponent(id) + '/list', {method: 'DELETE', auth: true, queueMutation: true, mutationKey: 'list:' + id});
         },
         comments: function (id, skip) {
-            return request('/comments/anime/' + encodeURIComponent(id) + '?limit=20&sort=new&skip=' + encodeURIComponent(skip || 0));
+            return request('/comments/anime/' + encodeURIComponent(id) + '?limit=20&sort=' + commentSort() + '&skip=' + encodeURIComponent(skip || 0));
         },
         commentChildren: function (id, skip) {
             return request('/comments/' + encodeURIComponent(id) + '/children?skip=' + encodeURIComponent(skip || 0));

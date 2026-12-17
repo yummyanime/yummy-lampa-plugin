@@ -99,6 +99,9 @@
     var ADAPTERS = {
         yummyplayer: {
             autoplayDelay: 1000,
+            // A page that answers but never starts the episode (its source is
+            // down) is a failure: another source is offered.
+            failUnstarted: true,
             // The page also carries several dubbings and knows its own opening
             // and ending, so it gets the commands below as well.
             extras: true,
@@ -125,6 +128,7 @@
                 if (type === 'segment') return {type: 'segment', value: data};
                 if (type === 'quality') return {type: 'quality', value: data};
                 if (type === 'episodes') return {type: 'episodes', value: data && data.episodes};
+                if (type === 'error') return {type: 'error', value: data};
                 return null;
             }
         },
@@ -269,6 +273,7 @@
                 autoplayTimer = null;
                 if (destroyed || state.started) return;
                 if (spent + wait > AUTOPLAY_LIMIT) {
+                    if (adapter.failUnstarted && deps.failed) return fail();
                     state.playing = false;
                     state.hint = 'start';
                     return show(PANEL_TIME * 3);
@@ -291,6 +296,14 @@
             if (state.duration || Date.now() - state.askedAt < 5000) return;
             state.askedAt = Date.now();
             send('duration');
+        }
+
+        // Once per page: the player closes and the viewer is offered another source.
+        function fail() {
+            if (destroyed || state.started || state.failed) return;
+            state.failed = true;
+            stopAutoplay();
+            deps.failed();
         }
 
         function started() {
@@ -512,6 +525,8 @@
                 state.byKey = false;
             } else if (event.type === 'segment') {
                 segment(event.value);
+            } else if (event.type === 'error') {
+                if (adapter.failUnstarted && deps.failed) fail();
             } else if (event.type === 'episodes') {
                 if (Array.isArray(event.value)) episodes = event.value.map(function (item) { return item && String(item.id); });
             } else if (event.type === 'quality') {
