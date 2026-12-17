@@ -233,6 +233,9 @@ assert.match(source, /yani-playback-browser__kind-title"><\/h2>'\)\.append\(KIND
 assert.match(source, /if \(named\.tag\) heading\.append\(\$\('<span class="yani-playback-browser__dub-tag"><\/span>'\)\.text\(named\.tag\)\);/);
 assert.match(css, /\.yani-playback-browser__dub-tag \{/);
 
+// Choosing YummyPlayer warns that it is still in testing.
+assert.match(source, /if \(\/yummyplayer\/i\.test\(key\) && window\.Lampa && Lampa\.Noty\) Lampa\.Noty\.show\(t\('yummyplayer_beta_notice'\)\);/);
+
 assert.strictEqual(browser.open({card: {yani_id: 42, title: 'Test'}, voices: []}), true);
 assert.strictEqual(pushed.length, 1);
 assert.strictEqual(pushed[0].component, 'yani_playback_browser');

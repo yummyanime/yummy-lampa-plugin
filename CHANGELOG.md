@@ -9,11 +9,14 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
-## [0.64.34] - 2026-12-17
+## [0.64.34] - 2026-12-18
 
 ### Added
 
 - Logo of Студийный Огурчик
+- Logos of Видеосервис, ОРТ, Сергей Рябов, AlexFilm, Netflix, badbajo (Андрей Важенин) and BaibaKo TV
+- AniBomj and Bomj show the AniPlague logo
+- Choosing YummyPlayer in the episode list shows a note that it is still in testing
 
 ## [0.64.33] - 2026-12-17
 

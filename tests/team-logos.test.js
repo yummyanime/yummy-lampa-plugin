@@ -42,7 +42,7 @@ const withLogo = {
     'AniMaunt': 'animaunt', 'Animaunt': 'animaunt', 'AniMaunt & OpenDub': 'animaunt', 'MedusaSub': 'medusasub', 'Onibaku': 'onibaku',
     'TVShows': 'tvshows', 'Манипулятор': 'manipulyator',
     'AniFilm': 'anifilm', 'Kazoku Project': 'kazoku-project',
-    'Студийный Огурчик': 'studiynyi-ogurchik', 'Сербин': 'serbin', 'NoNameDUB Project': 'nonamedub-project', 'NoNameDub': 'nonamedub-project'
+    'Студийный Огурчик': 'studiynyi-ogurchik', 'Видеосервис': 'videoservis', 'ОРТ': 'ort', 'Рябов': 'ryabov', 'Сергей Рябов': 'ryabov', 'AlexFilm': 'alexfilm', 'Alex Film': 'alexfilm', 'Netflix': 'netflix', 'AniBomj': 'aniplague', 'Bomj': 'aniplague', 'badbajo': 'badbajo', 'Андрей Важенин': 'badbajo', 'Важенин': 'badbajo', 'BaibaKo Tv': 'baibako', 'BaibaKo': 'baibako', 'Сербин': 'serbin', 'NoNameDUB Project': 'nonamedub-project', 'NoNameDub': 'nonamedub-project'
 };
 Object.keys(withLogo).forEach((name) => {
     const info = badges.resolve(name, 'voices');

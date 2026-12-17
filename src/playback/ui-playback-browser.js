@@ -661,6 +661,8 @@
                         }
                         selectedSource = key;
                         selectedVoice = singleAvailableVoice(key);
+                        // YummyPlayer is still being finished by its authors.
+                        if (/yummyplayer/i.test(key) && window.Lampa && Lampa.Noty) Lampa.Noty.show(t('yummyplayer_beta_notice'));
                         rangeIndex = -1;
                         render();
                         focusLater('[data-source="' + key.replace(/"/g, '\\"') + '"]');

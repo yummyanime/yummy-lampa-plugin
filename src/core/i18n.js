@@ -105,6 +105,7 @@
     messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
+    messages.ru.yummyplayer_beta_notice = 'YummyPlayer пока в тестовом режиме и иногда не запускается. Если серия не играет, выберите другой источник.';
     messages.ru.episode_label = 'Серия';
     messages.ru.auto_manage_lists = 'Автоматически обновлять списки';
     messages.ru.auto_manage_lists_description = 'После двух серий, просмотренных минимум наполовину, добавить тайтл в «Смотрю». После завершения всех вышедших серий — в «Просмотрено». Список «Брошено» не изменяется';
@@ -242,6 +243,7 @@
     messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
+    messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in testing and sometimes does not start. If an episode does not play, choose another source.';
     messages.en.episode_label = 'Episode';
     messages.en.auto_manage_lists = 'Update lists automatically';
     messages.en.auto_manage_lists_description = 'Add a title to Watching after two episodes are at least half watched. Move it to Completed after every released episode is finished. Dropped titles are never changed';
@@ -1070,6 +1072,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
+    messages.uk.yummyplayer_beta_notice = 'YummyPlayer поки в тестовому режимі й іноді не запускається. Якщо серія не грає, виберіть інше джерело.';
     messages.uk.episode_label = 'Серія';
     messages.uk.auto_manage_lists = 'Автоматично оновлювати списки';
     messages.uk.auto_manage_lists_description = 'Після двох серій, переглянутих щонайменше наполовину, додати тайтл до «Дивлюся». Після завершення всіх серій, що вийшли, — до «Переглянуто». Список «Покинуто» не змінюється';
