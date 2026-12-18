@@ -18,7 +18,7 @@ assert.doesNotMatch(source, /data:image\/png;base64,/);
 assert.match(badges.resolve('AniLiberty', 'voices').logo, /^data:image\/webp;base64,/);
 logoKeys.forEach((key) => assert.ok(usedKeys.includes(key), 'bundled logo no entry uses: ' + key));
 assert.strictEqual(new Set(logoKeys).size, logoKeys.length, 'one image per team');
-assert.ok(source.length < 300000, 'the logo set stays small');
+assert.ok(source.length < 400000, 'the logo set stays small');
 
 const withLogo = {
     'AniBaza': 'anibaza', 'Amazing Dubbing': 'amazing-dubbing', 'AnimeVost': 'animevost', 'Animevost': 'animevost',
@@ -41,6 +41,7 @@ const withLogo = {
     'Творческая студия МИР': 'studio-mir', 'Студия МИР': 'studio-mir',
     'AniMaunt': 'animaunt', 'Animaunt': 'animaunt', 'AniMaunt & OpenDub': 'animaunt', 'MedusaSub': 'medusasub', 'Onibaku': 'onibaku',
     'TVShows': 'tvshows', 'Манипулятор': 'manipulyator',
+    'YouMiteru': 'youmiteru', 'StarFlame Studio': 'starflame', 'Star Flame': 'starflame', 'AlFair Studio': 'alfair', 'AlFair_Studio': 'alfair',
     'AniFilm': 'anifilm', 'Kazoku Project': 'kazoku-project',
     'Студийный Огурчик': 'studiynyi-ogurchik', 'Видеосервис': 'videoservis', 'ОРТ': 'ort', 'Рябов': 'ryabov', 'Сергей Рябов': 'ryabov', 'AlexFilm': 'alexfilm', 'Alex Film': 'alexfilm', 'Netflix': 'netflix', 'AniBomj': 'aniplague', 'Bomj': 'aniplague', 'badbajo': 'badbajo', 'Андрей Важенин': 'badbajo', 'Важенин': 'badbajo', 'BaibaKo Tv': 'baibako', 'BaibaKo': 'baibako', 'XL Media': 'xl-media', 'Xl Media': 'xl-media', 'Sanae': 'sanae', 'Sanae project': 'sanae', 'FSG Sanae.subtitles': 'sanae', 'Sanae.subtitles': 'sanae', 'Saturn Union': 'saturn-union', 'Paru Project': 'paru-project', 'Dreamland Sound': 'dreamland-sound', 'Project Reviv': 'project-reviv', 'Sekai': 'sekai-project', 'Сербин': 'serbin', 'NoNameDUB Project': 'nonamedub-project', 'NoNameDub': 'nonamedub-project'
 };

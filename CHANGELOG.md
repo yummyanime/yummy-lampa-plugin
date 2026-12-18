@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.64.38] - 2026-12-18
+
+### Added
+
+- Logos of StarFlame Studio, AlFair Studio and YouMiteru
+
 ## [0.64.37] - 2026-12-18
 
 ### Added
