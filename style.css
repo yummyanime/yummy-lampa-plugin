@@ -3604,3 +3604,14 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-detail__age { display: inline-block; padding: 0.15em 0.6em; border: 0.12em solid #8bc34a; border-radius: 1em; font-size: 0.85em; font-weight: 700; line-height: 1.3; }
 .yani-detail__age--teen { border-color: #f5c518; }
 .yani-detail__age--adult { border-color: #f66; }
+
+/* Viewing order as on the site: a grey bar under the synopsis. */
+.yani-detail__summary .yani-detail__order { margin-top: 1em; padding: 0; background: none; box-shadow: none; }
+.yani-detail__order-toggle { display: flex; align-items: center; justify-content: center; gap: .4em; padding: .45em 1em; border-radius: .4em; background: #666; font-weight: 700; }
+.yani-detail__order-toggle.focus { background: #fff; color: #111; outline: .12em solid #f66; }
+.yani-detail__order-chevron { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 3; }
+.yani-detail__order-toggle.active .yani-detail__order-chevron { transform: rotate(180deg); }
+.yani-detail__order-body { margin-top: .6em; }
+.yani-detail__status--released { border-color: #3cce7b; }
+.yani-detail__status--ongoing { border-color: #f66; }
+.yani-detail__status--announced { border-color: #f5c518; }

@@ -9,4 +9,7 @@ assert.match(model, /yani_min_age: item\.min_age && Number\(item\.min_age\.value
 assert.match(detail, /t\('detail_age_rating'\)/, 'the title page has the age rating row');
 assert.match(detail, /minAge\.value >= 4 \? 'adult' : minAge\.value === 3 \? 'teen' : 'all'/);
 ['ru', 'en', 'uk'].forEach((lang) => assert.match(i18n, new RegExp('messages\\.' + lang + '\\.detail_age_rating =')));
+assert.match(detail, /t\('detail_status'\)/, 'the title page has the status row');
+assert.match(detail, /summary\.append\(createViewingOrder\(/, 'viewing order sits under the synopsis, as on the site');
+assert.match(detail, /else body\.detach\(\);/, 'a closed viewing order leaves no focusable rows');
 console.log('detail age rating checks passed');

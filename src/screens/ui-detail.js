@@ -176,7 +176,6 @@
         var listIcons = {0: 'eye', 1: 'cloud', 2: 'flag', 3: 'eye-off', 5: 'hourglass'};
         var extraTypes = {ova: true, ona: true, special: true};
         var section = $('<div class="yani-detail__order"></div>');
-        section.append($('<div class="yani-detail__order-title"></div>').text(t('viewing_order')));
         var list = $('<div class="yani-detail__order-list"></div>');
         var rows = [];
 
@@ -252,8 +251,31 @@
             apply();
             head.append(toggle);
         }
-        section.append(head);
-        section.append(list);
+        // As on the site: a bar under the synopsis that opens the list.
+        // The list is taken out of the page while closed, so the remote
+        // cannot focus rows that are not shown.
+        var body = $('<div class="yani-detail__order-body"></div>').append(head, list);
+        var open = window.Lampa && Lampa.Storage && Lampa.Storage.get('yani_order_open', 'false') === 'true';
+        var bar = $('<div class="yani-detail__order-toggle selector" role="button"></div>')
+            .append('<svg class="yani-detail__order-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>')
+            .append($('<span></span>').text(t('viewing_order')));
+        function paint() {
+            bar.toggleClass('active', open).attr('aria-expanded', open ? 'true' : 'false');
+            if (open) {
+                section.append(body);
+                if (extras && extras.bind) extras.bind(body);
+            } else body.detach();
+        }
+        bar.on('hover:enter click.yaniOrderToggle', function () {
+            open = !open;
+            if (window.Lampa && Lampa.Storage) Lampa.Storage.set('yani_order_open', open ? 'true' : 'false');
+            paint();
+            if (extras && extras.refresh) extras.refresh(bar[0]);
+        });
+        bar.on('hover:focus', function () { bar.addClass('focus'); });
+        bar.on('hover:blur', function () { bar.removeClass('focus'); });
+        section.append(bar);
+        paint();
         return section;
     }
 
@@ -714,6 +736,14 @@
                 rows.append(createDetailRow(t('detail_age_rating'), $('<span class="yani-detail__age"></span>')
                     .addClass('yani-detail__age--' + ageTier).text(minAge.title)));
             }
+            // Status in the same frame as on the site: green when released,
+            // coral while airing, yellow for an announcement.
+            var statusAlias = String(data.yani_status && typeof data.yani_status === 'object' ? data.yani_status.alias || '' : data.yani_status || '').toLowerCase();
+            var statusKey = {released: 'released', ongoing: 'ongoing', announcement: 'announced', announced: 'announced'}[statusAlias];
+            if (statusKey) {
+                rows.append(createDetailRow(t('detail_status'), $('<span class="yani-detail__age yani-detail__status"></span>')
+                    .addClass('yani-detail__status--' + statusKey).text(t('status_' + statusKey))));
+            }
             // "Fall 2023" when the airing season is known, the bare year otherwise.
             if (data.release_date) {
                 var season = Number(data.yani_season) >= 1 && Number(data.yani_season) <= 4 ? t('season_' + Number(data.yani_season)) : '';
@@ -728,6 +758,16 @@
             summary.append(createDetailTranslations());
             if (data.yani_schedule) summary.append($('<div class="yani-detail__schedule"></div>').text(data.yani_schedule));
             summary.append($('<div class="yani-detail__overview"></div>').text(data.overview || ''));
+            if (data.yani_viewing_order && data.yani_viewing_order.length) {
+                summary.append(createViewingOrder(data, deps, {
+                    listIcon: detailListIcon,
+                    bind: function (container) { bindDetailScrollTargets(container); },
+                    refresh: function (element) {
+                        if (Lampa.Controller && Lampa.Controller.collectionSet) Lampa.Controller.collectionSet(scroll.render());
+                        if (Lampa.Controller && Lampa.Controller.collectionFocus) Lampa.Controller.collectionFocus(element, scroll.render());
+                    }
+                }));
+            }
             var actions = $('<div class="yani-detail__actions"></div>');
             button = $('<div class="yani-detail__button yani-detail__button--watch selector"></div>').text(t('watch'));
             // Keep playback behind one action. When YummyTV is enabled the
@@ -801,7 +841,6 @@
             // long viewing-order, recommendations and comments sections.
             summary.append(actions);
             info.append(summary);
-            if (data.yani_viewing_order && data.yani_viewing_order.length) info.append(createViewingOrder(data, deps, {listIcon: detailListIcon}));
             loadDetailRecommendations(data, info, bindDetailScrollTargets, appendDetailNavigation, deps);
             info.append(comments);
             html.append(posterColumn, info);

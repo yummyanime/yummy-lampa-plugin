@@ -17,7 +17,7 @@ assert.match(detail, /yani-detail__order-item--current/);
 assert.match(detail, /Number\(entry\.anime_id\) === Number\(data\.yani_id\)/);
 assert.match(detail, /ova: true, ona: true, special: true/);
 assert.match(detail, /yani_order_hide_extras/);
-assert.match(detail, /createViewingOrder\(data, deps, \{listIcon: detailListIcon\}\)/);
+assert.match(detail, /createViewingOrder\(data, deps, \{\s*listIcon: detailListIcon,/);
 assert.match(detail, /announcement/);
 // Two decimals, as the site shows them (8.56), and no "YA" prefix in the pill.
 assert.match(detail, /value\.toFixed\(2\)/);

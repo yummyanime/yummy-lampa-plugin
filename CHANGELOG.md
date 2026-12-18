@@ -13,12 +13,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ### Added
 
-- Age rating on the title page, as on the site
+- Age rating and status on the title page, as on the site
 - Logos of StarFlame Studio, AlFair Studio and YouMiteru
 
 ### Changed
 
 - Team logos are smaller to download, with no visible difference
+- The viewing order on the title page is a bar under the synopsis that opens the list, as on the site
 
 ## [0.64.37] - 2026-12-18
 
