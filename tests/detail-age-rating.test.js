@@ -1,0 +1,12 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const model = fs.readFileSync(path.join(root, 'src/cards/ui-card-model.js'), 'utf8');
+const detail = fs.readFileSync(path.join(root, 'src/screens/ui-detail.js'), 'utf8');
+const i18n = fs.readFileSync(path.join(root, 'src/core/i18n.js'), 'utf8');
+assert.match(model, /yani_min_age: item\.min_age && Number\(item\.min_age\.value\) > 0/, 'an unset rating (0) is dropped');
+assert.match(detail, /t\('detail_age_rating'\)/, 'the title page has the age rating row');
+assert.match(detail, /minAge\.value >= 4 \? 'adult' : minAge\.value === 3 \? 'teen' : 'all'/);
+['ru', 'en', 'uk'].forEach((lang) => assert.match(i18n, new RegExp('messages\\.' + lang + '\\.detail_age_rating =')));
+console.log('detail age rating checks passed');

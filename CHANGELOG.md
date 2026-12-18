@@ -13,6 +13,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ### Added
 
+- Age rating on the title page, as on the site
 - Logos of StarFlame Studio, AlFair Studio and YouMiteru
 
 ### Changed

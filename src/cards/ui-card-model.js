@@ -117,6 +117,10 @@
                 release_date: String(item.year || item.release_year || ''),
                 // 1 winter, 2 spring, 3 summer, 4 fall
                 yani_season: Number(item.season) || 0,
+                // {value 0..5, title}: 0 = not set.
+                yani_min_age: item.min_age && Number(item.min_age.value) > 0
+                    ? {value: Number(item.min_age.value), title: String(item.min_age.title || '')}
+                    : null,
                 vote_average: rating || item.score || item.rating_score || 0,
                 vote_count: votes || item.votes || item.vote_count || 0,
                 yani_rating: rating || item.score || item.rating_score || 0,

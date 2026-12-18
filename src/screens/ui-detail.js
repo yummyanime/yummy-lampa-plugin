@@ -707,6 +707,13 @@
             if (genres.length) rows.append(createDetailRow(t('genres'), createDetailGenres(genres)));
             var detailType = mediaTypeLabels(data.yani_type);
             if (detailType) rows.append(createDetailRow(t('detail_type'), $('<div class="yani-detail__type"></div>').text(detailType.full)));
+            // As on the site: the short rating ("PG-13") in a coloured frame.
+            var minAge = data.yani_min_age;
+            if (minAge && minAge.title) {
+                var ageTier = minAge.value >= 4 ? 'adult' : minAge.value === 3 ? 'teen' : 'all';
+                rows.append(createDetailRow(t('detail_age_rating'), $('<span class="yani-detail__age"></span>')
+                    .addClass('yani-detail__age--' + ageTier).text(minAge.title)));
+            }
             // "Fall 2023" when the airing season is known, the bare year otherwise.
             if (data.release_date) {
                 var season = Number(data.yani_season) >= 1 && Number(data.yani_season) <= 4 ? t('season_' + Number(data.yani_season)) : '';
