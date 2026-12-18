@@ -15,6 +15,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - Logos of StarFlame Studio, AlFair Studio and YouMiteru
 
+### Changed
+
+- Team logos are smaller to download, with no visible difference
+
 ## [0.64.37] - 2026-12-18
 
 ### Added
