@@ -9,8 +9,10 @@ assert.doesNotMatch(schedule, /createAvailability/);
 assert.match(schedule, /videosCache = \{\}/);
 assert.match(schedule, /ratingCache = \{\}/);
 assert.match(schedule, /function translationGroupsFromVideos\(videos, episode\)/);
-assert.match(schedule, /if \(count > 0 && aired >= count\) return 0/,
-    'a stale next_date must not create episode 13 when the season is complete at 12');
+assert.match(schedule, /if \(count > 0 && aired >= count\) \{[\s\S]{0,200}return upcoming \? count : 0;/,
+    'a stale next_date must not create episode 13; an upcoming finale shows the last episode');
+assert.match(schedule, /age >= 0 && age < 14 \* 86400000 \? 1 : 0/,
+    'a premiere that aired but counts 0 episodes still shows on its day');
 assert.match(schedule, /releaseDate && releaseEpisodeNumber\(entry\) > 0/,
     'invalid previous and next schedule entries must be removed before rendering');
 assert.match(schedule, /var count = Math\.max\(0, Math\.floor\(Number\(episodes\.count \|\| 0\)\)\)/,

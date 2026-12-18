@@ -19,6 +19,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 ### Fixed
 
 - The offer of another source after a failed embedded player lists the other sources again
+- Premieres that aired yesterday or today show in the schedule before the first episode is on YummyAnime
+- The schedule shows a season finale that is still to air, as the site does
 
 ## [0.64.36] - 2026-12-18
 

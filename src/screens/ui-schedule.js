@@ -53,10 +53,23 @@
             var episodes = entry && entry.item && entry.item.episodes || {};
             var aired = Math.max(0, Math.floor(Number(episodes.aired || 0)));
             var count = Math.max(0, Math.floor(Number(episodes.count || 0)));
-            if (entry && entry.aired) return aired;
-            // Keep the API date (broadcasts can move), but do not invent an
-            // episode after a season that the same response marks complete.
-            if (count > 0 && aired >= count) return 0;
+            if (entry && entry.aired) {
+                if (aired > 0) return aired;
+                // A premiere that has aired but is not on YummyAnime yet still
+                // counts 0 episodes. Show it as episode 1 for two weeks after
+                // its date, as the site does; older or future dates are
+                // placeholders (often 1 January) and stay hidden.
+                var age = entry.date instanceof Date ? Date.now() - entry.date.getTime() : -1;
+                return age >= 0 && age < 14 * 86400000 ? 1 : 0;
+            }
+            // YummyAnime may count the finale as aired before its broadcast
+            // date. Like the site, an upcoming date then shows the last
+            // episode; a date already past is stale and must not invent
+            // episode 13 of a season complete at 12.
+            if (count > 0 && aired >= count) {
+                var upcoming = entry && entry.date instanceof Date && entry.date.getTime() > Date.now();
+                return upcoming ? count : 0;
+            }
             return aired + 1;
         }
         function appendYummyRating(host, card) {
