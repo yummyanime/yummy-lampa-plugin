@@ -29,8 +29,8 @@ assert.match(ui, /EXPERIMENTAL_PLAYBACK_SOURCE_IDS = \['alloha', 'cvh', 'yummypl
     'Alloha and CVH must be treated as experimental sources');
 assert.match(ui, /if \(sourceId === 'cvh'\) \{[\s\S]{0,240}return isAndroidPlatform\(\) \|\| \(isWebOsPlatform\(\) && !fromFile\)/,
     'CVH must default to enabled on Android and on WebOS outside the file:// LG app');
-assert.match(ui, /if \(sourceId === 'yummyplayer'\) return isAndroidPlatform\(\);/,
-    'YummyPlayer must default to enabled on Android only');
+assert.doesNotMatch(ui, /sourceId === 'yummyplayer'\) return/,
+    'YummyPlayer must stay off by default on every platform');
 assert.match(ui, /return EXPERIMENTAL_PLAYBACK_SOURCE_IDS\.indexOf\(sourceId\) < 0/,
     'other experimental sources must retain their safe disabled default');
 assert.match(settingsSource, /name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled\(sourceId\)/,

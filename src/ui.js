@@ -454,6 +454,7 @@
             Lampa.Component.add('yani_account_list', AccountList);
             Lampa.Component.add('yani_notifications', Notifications);
             Lampa.Component.add('yani_news', News);
+            Lampa.Component.add('yani_review', Review);
             Lampa.Component.add('yani_subscriptions', Subscriptions);
             Lampa.Component.add('yani_auth', AuthPage);
 
@@ -781,6 +782,15 @@
         });
     }
 
+    function Review(object) {
+        return LampaYaniReviews.create(object, {
+            t: t,
+            locale: locale,
+            signedIn: function () { return Boolean(LampaYaniAuth.token()); },
+            goBack: goBack
+        });
+    }
+
     function openNotifications(mode) {
         Lampa.Activity.push({url: 'yani/notifications', title: t('notifications_title'), component: 'yani_notifications', mode: mode || 'notifications'});
     }
@@ -861,18 +871,15 @@
             showYummySelect({title: t('my_reviews'), items: items.map(function (review) {
                 var anime = review.anime || review.title_data || review.object || {};
                 var title = anime.title || anime.name || review.anime_title || review.title || t('anime');
-                var text = cleanCommentText(review.text || review.body || review.description || '');
-                var score = review.rate || review.rating || review.score;
+                var own = LampaYaniReviews.normalizeReview(review);
                 return {
-                    title: title + (score ? ' · ' + score + '/10' : ''),
-                    subtitle: text.slice(0, 180),
-                    review: review,
-                    anime: anime
+                    title: title + (own.score ? ' · ' + own.score + '/10' : ''),
+                    subtitle: LampaYaniReviews.excerpt(own).slice(0, 180),
+                    review: own,
+                    anime_title: title
                 };
             }), onSelect: function (item) {
-                var anime = item.anime || {};
-                var id = anime.anime_id || anime.id || item.review.anime_id;
-                if (id) openYummyDetail(toCard(anime.anime_id || anime.id ? anime : {anime_id: id, title: item.title}), true);
+                if (item.review && item.review.id) LampaYaniReviews.open(item.review, item.anime_title, t);
             }});
         }).catch(function (error) {
             console.error('[YummyAnime Reviews]', error);
@@ -1369,6 +1376,7 @@
             hasYummyList: hasYummyList,
             showYummySelect: showYummySelect,
             openYummyDetail: openYummyDetail,
+            locale: locale,
             commentItem: commentItem,
             voteComment: function (comment, done) { return comments.voteMenu(comment, done); },
             restoreTransientInteraction: restoreTransientInteraction,
@@ -1646,9 +1654,8 @@
             var fromFile = Boolean(window.location && window.location.protocol === 'file:');
             return isAndroidPlatform() || (isWebOsPlatform() && !fromFile);
         }
-        // YummyPlayer is still being finished; it is on by default only on
-        // Android, where the focus goes into its page and it obeys the remote.
-        if (sourceId === 'yummyplayer') return isAndroidPlatform();
+        // YummyPlayer stays off with the other experimental ones: its page
+        // tries out adverts that leave Android TV with a black screen.
         return EXPERIMENTAL_PLAYBACK_SOURCE_IDS.indexOf(sourceId) < 0;
     }
 

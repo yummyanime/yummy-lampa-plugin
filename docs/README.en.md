@@ -34,9 +34,10 @@ This is the technical documentation. For installation and everyday use, see the 
 - instant notifications over YummyAnime's live connection (the one its website keeps open), with the unread count checked every 5 minutes when it is unavailable;
 - live updates of the open title page: a list, favourite or rating changed on the website or another device shows at once over the same connection;
 - Kodik frames as episode previews when nothing else has one: read directly on Android, elsewhere through the resolver server (1.4.0) or your own CORS proxy;
+- reviews of a title: the most liked ones on the title page, each opened on a screen of its own with its scores; like or dislike when signed in (no writing);
 - viewing comments, with spoilers hidden until a comment is selected, replies shown as a tree and emoji drawn as on the site (the YummyAnime pack from the site, other emoji from Twemoji, CC BY 4.0, via jsDelivr); a long OK on a comment likes or dislikes it when signed in;
 - dubbing and source selection, then playback in the internal Lampa player, an external Android player or the LG system player;
-- per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha remains disabled by default;
+- per-source visibility toggles so Kodik, VK, Alloha, CVH, Sibnet, Aksor, AniLiberty, AnimeVost, YummyPlayer, AniDub, Amedia, SameBand, Animebesst and AnimeOn can be hidden from the dubbing list; CVH is enabled by default on Android, Android TV and LG WebOS, while Alloha and YummyPlayer remain disabled by default;
 - preferred-player setting: ask every time, internal Lampa player, or an external one (the app chooser on Android, the system player on LG webOS); locked to internal Lampa on other platforms;
 - blocking Alloha in media players when no direct stream is available, with a clear Lampac warning;
 - optional self-hosted Lampac resolution of Alloha sources into direct HLS;
@@ -148,6 +149,7 @@ Key files:
 - `src/core/config.js` — configuration;
 - `src/core/storage.js` — saved JSON on top of `Lampa.Storage`: reading, deleting and clean-up;
 - `src/core/i18n.js` — Russian, English and Ukrainian localization;
+- `src/screens/ui-reviews.js` — reviews on the title page and the reading screen;
 - `src/screens/ui-detail.js` — title details, translations, ratings, lists, recommendations and comments;
 - `src/ui.js` — Lampa integration;
 - `src/playback/stream-resolver.js` — direct Kodik, CVH, Aksor, Sibnet, Rutube and VK stream resolution;

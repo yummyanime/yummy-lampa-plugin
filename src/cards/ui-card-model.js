@@ -130,6 +130,7 @@
                 yani_id: animeId,
                 yani_url: item.anime_url || item.url,
                 yani_comments_count: Number(item.comments_count || 0),
+                yani_reviews_count: Number(item.reviews_count || 0),
                 yani_list_id: item.user && item.user.list && item.user.list.list ? Number(item.user.list.list.id) : null,
                 yani_is_favorite: Boolean(item.user && item.user.list && item.user.list.is_fav),
                 yani_user_rating: Number(item.user && (item.user.rate || item.user.rating || item.user.score) || item.user_rate || 0) || null,

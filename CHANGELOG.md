@@ -9,6 +9,20 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-19
+
+### Added
+
+- Reviews on the title page: the most liked first, each opens on a screen of its own with its scores, like and dislike
+
+### Changed
+
+- YummyPlayer is off by default: its page now tries out adverts that leave a black screen on Android TV. It can be turned on in the settings
+
+### Fixed
+
+- "My reviews" showed neither text nor score; it now shows both and opens the review
+
 ## [0.64.38] - 2026-12-18
 
 ### Added

@@ -842,10 +842,19 @@
             summary.append(actions);
             info.append(summary);
             loadDetailRecommendations(data, info, bindDetailScrollTargets, appendDetailNavigation, deps);
-            info.append(comments);
+            var reviews = $('<div></div>');
+            info.append(reviews, comments);
             html.append(posterColumn, info);
             scroll.append(html);
             bindDetailScrollTargets(html);
+            LampaYaniReviews.inline(data, reviews, {
+                t: t,
+                locale: deps.locale,
+                alive: function () { return !destroyed; },
+                bind: bindDetailScrollTargets,
+                navigate: appendDetailNavigation,
+                focus: function (row) { focusDetailElement(row); }
+            });
             loadInlineComments(data, comments);
         }
 

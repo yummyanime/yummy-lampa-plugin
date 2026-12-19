@@ -20,6 +20,18 @@
         return COMMENT_SORTS.indexOf(value) >= 0 ? value : 'new';
     }
 
+    // 1 = like, -1 = dislike, 0 = take the vote back. The answer carries the
+    // new counts, so it is sent at once rather than queued.
+    function vote(path, action) {
+        if (!action) return request(path, {method: 'DELETE', auth: true});
+        return request(path, {
+            method: 'PUT',
+            auth: true,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({action: action > 0 ? 1 : -1})
+        });
+    }
+
     function readMutationQueue() {
         var items = LampaYaniStorage.read(MUTATION_QUEUE_KEY, []);
         return Array.isArray(items) ? items : [];
@@ -658,6 +670,17 @@
         post: function (id) {
             return request('/posts/' + encodeURIComponent(id), {cacheTtl: 10 * 60 * 1000, staleFallback: true});
         },
+        // Reviews of a title, the most liked first.
+        reviews: function (id, limit, offset) {
+            return request('/anime/' + encodeURIComponent(id) + '/reviews?sort=top&limit=' + encodeURIComponent(limit || 20) + '&offset=' + encodeURIComponent(offset || 0));
+        },
+        // Not cached: it carries the viewer's own vote.
+        review: function (id) {
+            return request('/reviews/' + encodeURIComponent(id), {cache: false});
+        },
+        reviewVote: function (id, action) {
+            return vote('/reviews/' + encodeURIComponent(id) + '/vote', action);
+        },
         schedule: function (control) {
             control = control || {};
             return request('/anime/schedule', {
@@ -844,18 +867,9 @@
         listStats: function (id) {
             return request('/anime/' + encodeURIComponent(id) + '/lists', {auth: true});
         },
-        // 1 = like, -1 = dislike, 0 = take the vote back. The answer carries
-        // the new counts, so it is sent at once rather than queued.
         commentSort: commentSort,
         commentVote: function (id, action) {
-            var path = '/comments/' + encodeURIComponent(id) + '/vote';
-            if (!action) return request(path, {method: 'DELETE', auth: true});
-            return request(path, {
-                method: 'PUT',
-                auth: true,
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({action: action > 0 ? 1 : -1})
-            });
+            return vote('/comments/' + encodeURIComponent(id) + '/vote', action);
         },
         rate: function (id, value) {
             return request('/anime/' + encodeURIComponent(id) + '/rate', {
