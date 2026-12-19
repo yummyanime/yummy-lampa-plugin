@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.0',
-        build: {hash: '3a5b95d066', date: '2026-12-19', type: 'test'},
+        version: '0.65.1',
+        build: {hash: '305b2cf964', date: '2026-12-19', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -316,7 +316,7 @@ window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":[
     messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
-    messages.ru.yummyplayer_beta_notice = 'YummyPlayer пока в тестовом режиме и иногда не запускается. Если серия не играет, выберите другой источник.';
+    messages.ru.yummyplayer_beta_notice = 'YummyPlayer ещё в разработке, его работа не гарантируется. Если серия не играет, выберите другой источник.';
     messages.ru.embedded_page_failed = 'Плеер не запустил серию. Выберите другой источник';
     messages.ru.comments_sort = 'Сортировка';
     messages.ru.comments_sort_new = 'Новые';
@@ -471,7 +471,7 @@ window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":[
     messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
-    messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in testing and sometimes does not start. If an episode does not play, choose another source.';
+    messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in development and is not guaranteed to work. If an episode does not play, choose another source.';
     messages.en.embedded_page_failed = 'The player did not start the episode. Choose another source';
     messages.en.comments_sort = 'Sort';
     messages.en.comments_sort_new = 'Newest';
@@ -1319,7 +1319,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
-    messages.uk.yummyplayer_beta_notice = 'YummyPlayer поки в тестовому режимі й іноді не запускається. Якщо серія не грає, виберіть інше джерело.';
+    messages.uk.yummyplayer_beta_notice = 'YummyPlayer ще в розробці, його робота не гарантується. Якщо серія не грає, виберіть інше джерело.';
     messages.uk.embedded_page_failed = 'Плеєр не запустив серію. Виберіть інше джерело';
     messages.uk.comments_sort = 'Сортування';
     messages.uk.comments_sort_new = 'Нові';
@@ -10184,7 +10184,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {
-                            var warning = sourceId === 'cvh' ? t('cvh_source_warning') : t('source_external_support_warning');
+                            var warnings = {cvh: 'cvh_source_warning', yummyplayer: 'yummyplayer_beta_notice'};
+                            var warning = t(warnings[sourceId] || 'source_external_support_warning');
                             Lampa.Noty.show(String(warning).replace(/\{source\}/g, label));
                         }
                     }

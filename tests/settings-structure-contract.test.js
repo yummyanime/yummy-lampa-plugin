@@ -35,7 +35,7 @@ assert.match(ui, /return EXPERIMENTAL_PLAYBACK_SOURCE_IDS\.indexOf\(sourceId\) <
     'other experimental sources must retain their safe disabled default');
 assert.match(settingsSource, /name: storageKey, type: 'trigger', default: playbackSourceDefaultEnabled\(sourceId\)/,
     'source switches must use their safe defaults');
-assert.match(settingsSource, /experimental && triggerSettingEnabled\(value, storageKey, false\)[\s\S]{0,180}source_external_support_warning/,
+assert.match(settingsSource, /experimental && triggerSettingEnabled\(value, storageKey, false\)[\s\S]{0,300}source_external_support_warning/,
     'enabling an experimental source must show a compatibility warning');
 assert.match(settingsSource, /if \(isAndroidTvPlatform\(\)\) \{[\s\S]{0,260}name: 'yani_yummytv_enabled', type: 'trigger', default: false/,
     'the disabled-by-default YummyTV setting must only be registered on Android TV');
@@ -60,5 +60,8 @@ assert.match(css, /\.settings-param\.yani-settings-entry-guard\.focus/,
 assert.doesNotMatch(css, /yani-settings-section--account/);
 assert.match(css, /\.yani-settings-section\s*\{[\s\S]{0,180}margin-top:/,
     'settings groups must have a visible vertical separator');
+
+assert.match(settingsSource, /yummyplayer: 'yummyplayer_beta_notice'/,
+    'switching YummyPlayer on must say that it is still in development');
 
 console.log('settings structure contract tests passed');

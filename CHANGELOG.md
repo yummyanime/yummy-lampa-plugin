@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.1] - 2026-12-19
+
+### Changed
+
+- YummyPlayer warns that it is still in development, both when it is turned on in the settings and when it is picked as a source
+
 ## [0.65.0] - 2026-12-19
 
 ### Added

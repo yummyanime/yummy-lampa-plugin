@@ -408,7 +408,8 @@
                     },
                     onChange: function (value) {
                         if (experimental && triggerSettingEnabled(value, storageKey, false)) {
-                            var warning = sourceId === 'cvh' ? t('cvh_source_warning') : t('source_external_support_warning');
+                            var warnings = {cvh: 'cvh_source_warning', yummyplayer: 'yummyplayer_beta_notice'};
+                            var warning = t(warnings[sourceId] || 'source_external_support_warning');
                             Lampa.Noty.show(String(warning).replace(/\{source\}/g, label));
                         }
                     }

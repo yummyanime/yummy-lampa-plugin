@@ -106,7 +106,7 @@
     messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
-    messages.ru.yummyplayer_beta_notice = 'YummyPlayer пока в тестовом режиме и иногда не запускается. Если серия не играет, выберите другой источник.';
+    messages.ru.yummyplayer_beta_notice = 'YummyPlayer ещё в разработке, его работа не гарантируется. Если серия не играет, выберите другой источник.';
     messages.ru.embedded_page_failed = 'Плеер не запустил серию. Выберите другой источник';
     messages.ru.comments_sort = 'Сортировка';
     messages.ru.comments_sort_new = 'Новые';
@@ -261,7 +261,7 @@
     messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
-    messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in testing and sometimes does not start. If an episode does not play, choose another source.';
+    messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in development and is not guaranteed to work. If an episode does not play, choose another source.';
     messages.en.embedded_page_failed = 'The player did not start the episode. Choose another source';
     messages.en.comments_sort = 'Sort';
     messages.en.comments_sort_new = 'Newest';
@@ -1109,7 +1109,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
-    messages.uk.yummyplayer_beta_notice = 'YummyPlayer поки в тестовому режимі й іноді не запускається. Якщо серія не грає, виберіть інше джерело.';
+    messages.uk.yummyplayer_beta_notice = 'YummyPlayer ще в розробці, його робота не гарантується. Якщо серія не грає, виберіть інше джерело.';
     messages.uk.embedded_page_failed = 'Плеєр не запустив серію. Виберіть інше джерело';
     messages.uk.comments_sort = 'Сортування';
     messages.uk.comments_sort_new = 'Нові';
