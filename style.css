@@ -3401,6 +3401,7 @@ body.yani-player-open .head--simple {
 .yani-translation-badge--logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .yani-translation-badge--fallback { border-radius: 50%; }
 .yani-translation-badge--fallback svg { opacity: .2; }
+.yani-translation-badge--generic svg { width: 66%; height: 66%; opacity: .9; }
 .yani-playback-browser__translation-meta { display: block; overflow: hidden; margin-top: .16em; color: rgba(255,255,255,.52); font-size: .67em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .yani-playback-browser__translation-meta--primary { margin-top: .3em; color: rgba(255,255,255,.64); }
 .yani-playback-browser__translation-meta--secondary { color: rgba(255,255,255,.46); }
@@ -3418,7 +3419,9 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__ranges { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .75em; }
 .yani-playback-browser__range { padding: .42em .75em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; white-space: nowrap; }
 .yani-playback-browser__range.active { border-color: #f66; background: #4a4444; color: #fff; }
-.yani-playback-browser__filter { margin-right: .5em; }
+.yani-playback-browser__filter, .yani-playback-browser__next { margin-right: .5em; }
+.yani-playback-browser .yani-playback-browser__episode--missing:not(.focus) { border: .09em dashed rgba(255,255,255,.3); background: transparent; color: rgba(255,255,255,.55); }
+.yani-playback-browser .yani-playback-browser__episode--missing .yani-playback-browser__episode-title { display: block; overflow: visible; white-space: normal; }
 .yani-playback-browser__range.focus { z-index: 3; border-color: #fff; outline: .14em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.045); }
 .yani-playback-browser__episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.2em, 1fr)); gap: .7em; }
 .yani-playback-browser__episode { position: relative; box-sizing: border-box; min-height: 7.2em; overflow: hidden; padding: .85em .88em 1.05em; border: .09em solid transparent; border-radius: .5em; background: #414141; transition: transform .16s ease, background .16s ease, border-color .16s ease; }

@@ -9,6 +9,17 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-20
+
+### Added
+
+- A dubbing that skips an episode shows it in the list; opening it offers the sources that have that episode, the same team first
+- "Next unwatched" button on the episode list: it moves to that episode, also in another range
+
+### Changed
+
+- Entries named only "Subtitles" or "Dubbed" have a simple icon instead of two letters
+
 ## [0.65.1] - 2026-12-19
 
 ### Changed

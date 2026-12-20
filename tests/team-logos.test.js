@@ -61,6 +61,12 @@ const variants = {
 Object.keys(variants).forEach((name) => assert.strictEqual(badges.resolve(name, 'voices').id, variants[name], name));
 // Only whole aliases of four letters or more lead a longer name.
 assert.strictEqual(badges.resolve('Jamtrack', 'voices').id, 'other');
+[['Субтитры', 'bubble'], ['Subtitles', 'bubble'], ['Дублированная', 'mic'], ['Дубляж', 'mic']].forEach(([name, glyph]) => {
+    const info = badges.resolve(name, 'voices');
+    assert.strictEqual(info.glyph, glyph, name);
+    assert.strictEqual(info.initials, '', name);
+});
+assert.strictEqual(badges.resolve('Дубляжная', 'voices').id, 'dublyazhnaya');
 assert.strictEqual(badges.resolve('NDA Something', 'voices').id, 'other');
 assert.strictEqual(badges.resolve('AniDUBber', 'voices').id, 'other');
 assert.strictEqual(badges.resolve('Studio Band Junior', 'voices').id, 'studio-band');

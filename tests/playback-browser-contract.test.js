@@ -242,3 +242,14 @@ assert.strictEqual(pushed[0].component, 'yani_playback_browser');
 assert.strictEqual(pushed[0].playbackBrowser.card.yani_id, 42);
 
 console.log('playback browser contract tests passed');
+
+// A dubbing that skips an episode says which others have it, its own team first.
+const dub = (title, numbers, source) => ({title: title, sourceId: source, kind: 'voices',
+    episodes: numbers.map((number) => ({number: number}))});
+const gappy = dub('AniDUB', [1, 2, 3, 5], 'kodik');
+const otherTeam = dub('AniLiberty', [1, 4, 6], 'kodik');
+const sameTeam = dub('AniDUB', [4], 'vk');
+const all = [gappy, otherTeam, sameTeam];
+assert.strictEqual(browser.missingEpisodes(all, gappy).join(), '4', 'only gaps inside its own episodes');
+assert.strictEqual(browser.voicesWith(all, gappy, 4).map((voice) => voice.sourceId).join(), 'vk,kodik');
+console.log('missing episode checks passed');

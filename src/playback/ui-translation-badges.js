@@ -245,6 +245,12 @@
                 curated: true
             };
         }
+        // A list entry that names no team, only the kind of translation.
+        var generic = /^(?:субтитры|субтитри|subtitles|сабы)$/.test(key) ? 'bubble'
+            : /^(?:дублированная|дублированный|дубляж|дубльована|дубльований|dubbed|dubbing)$/.test(key) ? 'mic' : '';
+        if (generic) {
+            return {id: 'generic', initials: '', colors: ['#555555', '#3d3d3d'], glyph: generic, logo: '', curated: true};
+        }
         var hue = hash(key || kind) % 360;
         return {
             id: 'other',
@@ -260,6 +266,7 @@
         var paths = {
             play: '<path d="M8 5.8v12.4L18.7 12z"/>',
             bubble: '<path d="M5 6.2h14v9.3H11l-4.4 3.2 1.1-3.2H5z"/>',
+            mic: '<path d="M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3ZM6.5 10.5H8v1a4 4 0 0 0 8 0v-1h1.5v1a5.5 5.5 0 0 1-4.75 5.45V19h2.75v1.5h-7V19h2.75v-2.05A5.5 5.5 0 0 1 6.5 11.5z"/>',
             wave: '<path d="M4 12h2.4l1.5-5 2.5 10 2.2-7 1.8 4H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
             bolt: '<path d="M13.8 3.8 6.7 13h4.2l-.8 7.2 7.2-10h-4.2z"/>',
             ring: '<path d="M12 4.6a7.4 7.4 0 1 0 0 14.8 7.4 7.4 0 0 0 0-14.8Zm0 3a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Z"/>',
@@ -281,7 +288,7 @@
         function appendFallback() {
             var svg = glyphSvg(info.glyph);
             if (svg) badge.append(svg);
-            badge.append($('<b></b>').text(info.initials));
+            if (info.initials) badge.append($('<b></b>').text(info.initials));
         }
         if (info.logo) {
             var image = $('<img alt="">').attr('src', info.logo).on('error', function () {
