@@ -227,6 +227,9 @@ assert.match(source, /all\.some\(episodeFinished\)\) \? renderFilter\(\) : null/
 assert.match(source, /episodeRanges\(shownEpisodes\(\)\)/);
 assert.ok(!/episodeRanges\(voiceEpisodes\(\)\)/.test(source), 'ranges follow the filter');
 assert.match(source, /t\('episodes_all_watched'\)/);
+// Two buttons, the chosen one marked apart from the "active" range.
+assert.match(source, /\['all', 'unwatched'\]\.map\([\s\S]{0,260}toggleClass\('yani-playback-browser__filter--on', episodeFilter\(\) === value\)/);
+assert.match(css, /\.yani-playback-browser__range\.active, \.yani-playback-browser__filter--on \{/);
 
 // Section headings carry the title page's marks; "(Дубляж)" becomes a tag.
 assert.match(source, /yani-playback-browser__kind-title"><\/h2>'\)\.append\(KIND_ICONS\[kind\] \|\| ''\)/);

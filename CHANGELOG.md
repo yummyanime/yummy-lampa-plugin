@@ -11,6 +11,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.65.5] - 2026-12-23
 
+### Changed
+
+- The episode list filter is two buttons, "All" and "Unwatched", with the chosen one marked, instead of one button that switched between them
+
 ### Removed
 
 - The second YummyAnime API mirror (old.yummyani.me); the first one stays for when the main address does not open

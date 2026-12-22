@@ -805,24 +805,28 @@
                 return episodeFilter() === 'unwatched' ? episodes.filter(function (video) { return !episodeFinished(video); }) : episodes;
             }
 
-            function toggleFilter() {
+            function chooseFilter(value) {
+                if (episodeFilter() === value) return;
                 var storage = window.Lampa && Lampa.Storage;
-                if (storage && storage.set) storage.set('yani_playback_filter', episodeFilter() === 'unwatched' ? 'all' : 'unwatched');
+                if (storage && storage.set) storage.set('yani_playback_filter', value);
                 rangeIndex = -1;
                 content.find('.yani-playback-browser__section--episodes').replaceWith(renderEpisodes());
                 loadKodikFrames();
-                focusLater('.yani-playback-browser__filter');
+                focusLater('.yani-playback-browser__filter--on');
             }
 
-            // Sits first in the row of the ranges and is moved to like them.
+            // Two buttons, first in the row of the ranges and moved to like
+            // them. The chosen one has a class of its own: "active" is the
+            // range that up from the episodes returns to.
             function renderFilter() {
-                var on = episodeFilter() === 'unwatched';
-                var button = $('<div class="yani-playback-browser__range yani-playback-browser__filter selector"></div>')
-                    .toggleClass('yani-playback-browser__filter--on', on)
-                    .text(t(on ? 'episodes_unwatched' : 'episodes_all'));
-                bindFocus(button);
-                button.on('hover:enter click.yaniPlaybackFilter', toggleFilter);
-                return button;
+                return ['all', 'unwatched'].map(function (value) {
+                    var button = $('<div class="yani-playback-browser__range yani-playback-browser__filter selector"></div>')
+                        .toggleClass('yani-playback-browser__filter--on', episodeFilter() === value)
+                        .text(t('episodes_' + value));
+                    bindFocus(button);
+                    button.on('hover:enter click.yaniPlaybackFilter', function () { chooseFilter(value); });
+                    return button;
+                });
             }
 
             function episodeSelector(video) {

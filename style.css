@@ -3418,8 +3418,8 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__dub-tag { flex: none; padding: .1em .4em; border-radius: .3em; background: #f66; color: #fff; font-size: .7em; font-weight: 700; line-height: 1.3; }
 .yani-playback-browser__ranges { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .75em; }
 .yani-playback-browser__range { padding: .42em .75em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; white-space: nowrap; }
-.yani-playback-browser__range.active { border-color: #f66; background: #4a4444; color: #fff; }
-.yani-playback-browser__filter, .yani-playback-browser__next { margin-right: .5em; }
+.yani-playback-browser__range.active, .yani-playback-browser__filter--on { border-color: #f66; background: #4a4444; color: #fff; }
+.yani-playback-browser__filter + .yani-playback-browser__filter, .yani-playback-browser__next { margin-right: .5em; }
 .yani-playback-browser .yani-playback-browser__episode--missing:not(.focus) { border: .09em dashed rgba(255,255,255,.3); background: transparent; color: rgba(255,255,255,.55); }
 .yani-playback-browser .yani-playback-browser__episode--missing .yani-playback-browser__episode-title { display: block; overflow: visible; white-space: normal; }
 .yani-playback-browser__range.focus { z-index: 3; border-color: #fff; outline: .14em solid #ef6470; outline-offset: .08em; background: #fff; color: #201d27; transform: scale(1.045); }
