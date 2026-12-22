@@ -5,11 +5,11 @@
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.1',
+        version: '0.65.2',
         build: {hash: 'source', date: '', type: 'source'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
-        apiMirrors: ['https://old.yummy-ani.me/api'],
+        apiMirrors: ['https://old.yummy-ani.me/api', 'https://old.yummyani.me/api'],
         yummyPlayerUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/yummyplayer.json',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // TMDB cards of YummyAnime titles, see src/cards/id-map.js.

@@ -2,7 +2,7 @@
     'use strict';
 
     // Where api.yani.tv does not open (a blocked address, a broken DNS), the
-    // API is read through YummyAnime's own mirror instead.
+    // API is read through YummyAnime's own mirrors instead, one after another.
     //
     // The mirror allows only plain requests from Lampa: its CORS preflight
     // names a single website, so a request with our own headers never leaves
@@ -30,9 +30,16 @@
         var active = false;
         var announced = false;
         var probedAt = 0;
+        // The mirror that answered last is asked first next time.
+        var preferred = 0;
+
+        function mirrors() {
+            var list = (config.apiMirrors || []).filter(Boolean);
+            return list.slice(preferred).concat(list.slice(0, preferred));
+        }
 
         function mirrorBase() {
-            return (config.apiMirrors || [])[0] || '';
+            return mirrors()[0] || '';
         }
 
         function rememberedAt() {
@@ -65,8 +72,8 @@
             });
         }
 
-        function askMirror(path, options, timeout) {
-            return send(mirrorBase() + path, {
+        function askOneMirror(base, path, options, timeout) {
+            return send(base + path, {
                 method: 'GET',
                 headers: {
                     Accept: 'application/json',
@@ -80,6 +87,20 @@
                 if (type && type.indexOf('json') < 0) throw new Error('YummyAnime mirror: ' + type);
                 return {response: response, mirror: true};
             });
+        }
+
+        function askMirror(path, options, timeout) {
+            var list = mirrors();
+            function next(index, lastError) {
+                if (index >= list.length || (options.signal && options.signal.aborted)) return Promise.reject(lastError);
+                return askOneMirror(list[index], path, options, timeout).then(function (result) {
+                    preferred = Math.max(0, (config.apiMirrors || []).filter(Boolean).indexOf(list[index]));
+                    return result;
+                }, function (error) {
+                    return next(index + 1, error);
+                });
+            }
+            return next(0, new Error('YummyAnime mirror: none'));
         }
 
         // While the mirror is in use, a small request now and then finds out

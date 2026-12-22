@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-22
+
+### Added
+
+- A second YummyAnime API mirror, used when both the main address and the first mirror do not open
+
 ## [0.65.1] - 2026-12-20
 
 ### Added
