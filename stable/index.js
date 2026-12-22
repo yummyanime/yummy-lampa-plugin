@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.2',
-        build: {hash: '9ffb7fdaab', date: '2026-12-22', type: 'production'},
+        version: '0.65.3',
+        build: {hash: '75a3475ff1', date: '2026-12-23', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api', 'https://old.yummyani.me/api'],
@@ -19016,13 +19016,17 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         // What YummyPlayer is told: the dubbing to start with and the skip setting.
-        function yummyPlayerOptions(card, voices) {
+        // YummyAnime lists YummyPlayer one team at a time; the team picked in the
+        // episode list comes before the dubbing remembered for the title.
+        function yummyPlayerOptions(card, voices, group) {
             var remote = window.LampaYaniEmbeddedRemote;
             var utils = window.LampaYaniUiUtils;
+            var team = String(group && group.title || '').replace(/^[★▶]\s*/, '');
+            if (/^yummyplayer$/i.test(team)) team = '';
             return {
                 audio: function (audios) {
                     var own = yummyAudioMemory.get(card);
-                    return remote.pickAudio(audios, (own ? [own] : []).concat(voices || []), utils && utils.translationKey);
+                    return remote.pickAudio(audios, (team ? [team] : []).concat(own ? [own] : [], voices || []), utils && utils.translationKey);
                 },
                 audioChosen: function (value) {
                     yummyAudioMemory.set(card, value.label || value.alias);
@@ -19083,7 +19087,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     return {url: url, resume: resumePosition(next), title: episodeTitle(card, next)};
                 },
                 close: function () { if (embeddedSession === session) embeddedSession = null; },
-                yummy: yummy ? yummyPlayerOptions(card, voices) : null
+                yummy: yummy ? yummyPlayerOptions(card, voices, group) : null
             };
             embeddedSession = session;
         }
@@ -24262,14 +24266,28 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     // Lampa hears nothing and is not obeyed. A page served from file:// (the
     // TV apps) has the origin "null", which postMessage cannot target, so
     // there it is "*". `start_from` makes the page open at the saved place.
+    // Other parameters of the address (YummyAnime's own links pick the team
+    // with `default_audio`) are kept.
     function pageUrl(url, resume, origin) {
-        var match = YUMMY_PAGE.exec(String(url || '').replace(/^\/\//, 'https://'));
+        var address = String(url || '').replace(/^\/\//, 'https://');
+        var match = YUMMY_PAGE.exec(address);
         if (!match) return url;
         origin = /^https?:\/\/[^\/?#]+$/i.test(String(origin || '')) ? String(origin) : '*';
-        var query = '?parent_origin=' + encodeURIComponent(origin);
+        var kept = (address.split('?')[1] || '').split('&').filter(function (part) {
+            return part && !/^(parent_origin|start_from)(=|$)/.test(part);
+        });
+        var query = kept.concat('parent_origin=' + encodeURIComponent(origin));
         resume = Math.floor(Number(resume) || 0);
-        if (resume >= RESUME_FROM) query += '&start_from=' + resume;
-        return match[1] + query;
+        if (resume >= RESUME_FROM) query.push('start_from=' + resume);
+        return match[1] + '?' + query.join('&');
+    }
+
+    // True when the list already holds YummyPlayer episodes (YummyAnime now
+    // lists them itself as "Плеер Yummy", one dubbing per team).
+    function hasYummyVideos(list) {
+        return (Array.isArray(list) ? list : []).some(function (video) {
+            return Boolean(video && YUMMY_PAGE.test(String(video.iframe_url || '').replace(/^\/\//, 'https://')));
+        });
     }
 
     function yummyVideos(id, rows) {
@@ -24855,6 +24873,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeOf: episodeOf,
         pickAudio: pickAudio,
         yummyVideos: yummyVideos,
+        hasYummyVideos: hasYummyVideos,
         kindOf: kindOf,
         clock: clock
     };
@@ -33762,9 +33781,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
         }).then(function (result) {
             return yummy.then(function (rows) {
+                var list = result && result.response || result;
+                // YummyAnime's own "Плеер Yummy" episodes come with the teams.
+                if (LampaYaniEmbeddedRemote.hasYummyVideos(list)) return result;
                 var extra = LampaYaniEmbeddedRemote.yummyVideos(card && card.yani_id, rows);
                 if (!extra.length) return result;
-                var list = result && result.response || result;
                 var merged = (Array.isArray(list) ? list : []).concat(extra);
                 return result && result.response ? Object.assign({}, result, {response: merged}) : merged;
             });
@@ -35317,6 +35338,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function playbackSourceId(group) {
         var key = String(group && (group.player || group.title || group.source) || '').toLowerCase();
         if (!key) return '';
+        // YummyAnime names YummyPlayer "Плеер Yummy".
+        if (/(^|\s)yummy(\s|$)/.test(String(group.player || '').toLowerCase())) return 'yummyplayer';
         for (var i = 0; i < PLAYBACK_SOURCE_IDS.length; i++) {
             if (key.indexOf(PLAYBACK_SOURCE_IDS[i]) >= 0) return PLAYBACK_SOURCE_IDS[i];
         }
