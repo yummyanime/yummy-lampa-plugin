@@ -8,6 +8,9 @@
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
+        // "filler" / "recap" of an episode, empty until the marks are loaded.
+        var episodeMark = deps.episodeMark || function () { return ''; };
+        var loadEpisodeMarks = deps.loadEpisodeMarks || function () { return Promise.resolve(); };
         var videoData = deps.videoData;
         var findStandardLampaCard = deps.findStandardLampaCard;
         var playbackReturnState = deps.playbackReturnState;
@@ -156,6 +159,7 @@
 
         function launchVideo(card, group, videos, selected, options) {
             if (card && card.yani_id && selected) videoData.retain(card.yani_id, selected);
+            loadEpisodeMarks(card);
             options = options || {};
             function failed(reason) {
                 return offerRecovery({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives}, t(reason));
@@ -230,7 +234,7 @@
 
         function launchResolvedVideo(card, group, videos, selected, url, options) {
             options = options || {};
-            var title = (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (selected.number || selected.index || '?') + ' · ' + group.title;
+            var title = episodeTitle(card, selected) + ' · ' + group.title;
             if (!options.recovery) {
                 selected.yani_internal_recovery = 0;
                 selected.yani_internal_recovery_total = 0;
@@ -545,7 +549,13 @@
         }
 
         function episodeTitle(card, video) {
-            return (card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?');
+            return withMark((card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?'), card, video);
+        }
+
+        function withMark(title, card, video) {
+            var mark = episodeMark(card, video);
+            var suffix = mark ? ' · ' + mark : '';
+            return suffix && title.indexOf(suffix) < 0 ? title + suffix : title;
         }
 
         /**
@@ -595,7 +605,7 @@
                 var url = videoSourceUrl(video);
                 if (!url) return null;
                 return {
-                    title: (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (video.number || video.index || '?'),
+                    title: episodeTitle(card, video),
                     url: url,
                     time: Number(video.watched && video.watched.end_time || 0),
                     source: video,
@@ -836,6 +846,12 @@
             entries.forEach(function (slot) {
                 describe(slot);
                 if (slot.item !== currentItem) arm(slot);
+            });
+            // Marks that arrive after the start still reach the playlist.
+            loadEpisodeMarks(context.card).then(function () {
+                entries.forEach(function (slot) {
+                    slot.entry.title = slot.item.title = withMark(slot.entry.title, context.card, slot.entry.source);
+                });
             });
             return {current: currentItem, items: entries.map(function (slot) { return slot.item; })};
         }

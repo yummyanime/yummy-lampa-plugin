@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.65.4',
-        build: {hash: 'c1f6477953', date: '2026-12-23', type: 'test'},
+        build: {hash: '788df7b2d8', date: '2026-12-23', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api', 'https://old.yummyani.me/api'],
@@ -311,7 +311,7 @@ function pluginYummyAnime() {
     messages.ru.session_expired = 'Сессия YummyAnime истекла. Войдите заново: Настройки → YummyAnime → Аккаунт и синхронизация';
     messages.ru.auth_session_expired = 'Сессия истекла — войдите снова';
     messages.ru.episode_flags = 'Метки «Филлер» и «Рекап»';
-    messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
+    messages.ru.episode_flags_description = 'Показывать в списке серий и в плеере пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
     messages.ru.yummyplayer_beta_notice = 'YummyPlayer ещё в разработке, его работа не гарантируется. Если серия не играет, выберите другой источник.';
@@ -466,7 +466,7 @@ function pluginYummyAnime() {
     messages.en.session_expired = 'Your YummyAnime session has expired. Sign in again: Settings → YummyAnime → Account and sync';
     messages.en.auth_session_expired = 'Session expired — sign in again';
     messages.en.episode_flags = 'Filler and recap marks';
-    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
+    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list and the player: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
     messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in development and is not guaranteed to work. If an episode does not play, choose another source.';
@@ -1320,7 +1320,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.session_expired = 'Сесія YummyAnime завершилася. Увійдіть знову: Налаштування → YummyAnime → Обліковий запис і синхронізація';
     messages.uk.auth_session_expired = 'Сесія завершилася — увійдіть знову';
     messages.uk.episode_flags = 'Позначки «Філер» і «Рекап»';
-    messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
+    messages.uk.episode_flags_description = 'Показувати у списку серій і в плеєрі позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
     messages.uk.yummyplayer_beta_notice = 'YummyPlayer ще в розробці, його робота не гарантується. Якщо серія не грає, виберіть інше джерело.';
@@ -18515,6 +18515,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
+        // "filler" / "recap" of an episode, empty until the marks are loaded.
+        var episodeMark = deps.episodeMark || function () { return ''; };
+        var loadEpisodeMarks = deps.loadEpisodeMarks || function () { return Promise.resolve(); };
         var videoData = deps.videoData;
         var findStandardLampaCard = deps.findStandardLampaCard;
         var playbackReturnState = deps.playbackReturnState;
@@ -18663,6 +18666,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function launchVideo(card, group, videos, selected, options) {
             if (card && card.yani_id && selected) videoData.retain(card.yani_id, selected);
+            loadEpisodeMarks(card);
             options = options || {};
             function failed(reason) {
                 return offerRecovery({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives}, t(reason));
@@ -18737,7 +18741,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function launchResolvedVideo(card, group, videos, selected, url, options) {
             options = options || {};
-            var title = (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (selected.number || selected.index || '?') + ' · ' + group.title;
+            var title = episodeTitle(card, selected) + ' · ' + group.title;
             if (!options.recovery) {
                 selected.yani_internal_recovery = 0;
                 selected.yani_internal_recovery_total = 0;
@@ -19052,7 +19056,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         function episodeTitle(card, video) {
-            return (card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?');
+            return withMark((card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?'), card, video);
+        }
+
+        function withMark(title, card, video) {
+            var mark = episodeMark(card, video);
+            var suffix = mark ? ' · ' + mark : '';
+            return suffix && title.indexOf(suffix) < 0 ? title + suffix : title;
         }
 
         /**
@@ -19102,7 +19112,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 var url = videoSourceUrl(video);
                 if (!url) return null;
                 return {
-                    title: (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (video.number || video.index || '?'),
+                    title: episodeTitle(card, video),
                     url: url,
                     time: Number(video.watched && video.watched.end_time || 0),
                     source: video,
@@ -19343,6 +19353,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             entries.forEach(function (slot) {
                 describe(slot);
                 if (slot.item !== currentItem) arm(slot);
+            });
+            // Marks that arrive after the start still reach the playlist.
+            loadEpisodeMarks(context.card).then(function () {
+                entries.forEach(function (slot) {
+                    slot.entry.title = slot.item.title = withMark(slot.entry.title, context.card, slot.entry.source);
+                });
             });
             return {current: currentItem, items: entries.map(function (slot) { return slot.item; })};
         }
@@ -33790,6 +33806,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeOptionTitle: function (card, video) { return episodeOptionTitle(card, video); },
         episodeFlags: function (card) {
             fillerSkip.prepare(card);
+            loadEpisodeMarks(card);
             return episodeFlagsFor(card);
         },
         playbackTargetPreference: function () { return playbackTargetPreference(); },
@@ -35323,6 +35340,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         recordSource: recordSource,
         sourceId: playbackSourceId,
         t: t,
+        episodeMark: episodeMark,
+        loadEpisodeMarks: loadEpisodeMarks,
         fillerSkip: fillerSkip,
         videoData: videoData,
         findStandardLampaCard: findStandardLampaCard,
@@ -35455,8 +35474,26 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return episodeFlagsEnabled() ? episodeMarks(card) : Promise.resolve({});
     }
 
-    // The marks themselves: "Skip fillers" needs them even when they are not
-    // shown in the episode list.
+    // The same marks for the player's titles, which are written at once: the
+    // label of an episode is empty until its title's marks are loaded.
+    var loadedEpisodeMarks = {};
+    function loadEpisodeMarks(card) {
+        if (!card || !card.yani_id) return Promise.resolve();
+        return episodeFlagsFor(card).then(function (flags) {
+            loadedEpisodeMarks[card.yani_id] = flags || {};
+        }).catch(function () {});
+    }
+
+    function episodeMark(card, video) {
+        var flags = card && episodeFlagsEnabled() && loadedEpisodeMarks[card.yani_id];
+        var mark = flags && video && flags[String(LampaYaniEpisode.number(LampaYaniEpisode.valueOf(video)))];
+        return mark ? markLabel(mark) : '';
+    }
+
+    function markLabel(mark) {
+        return [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ').toLowerCase();
+    }
+
     // A short note in the player when the episode that starts is a filler
     // or a recap, whatever the filler setting says.
     function episodeNotice(context, current) {
@@ -35468,11 +35505,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeFlagsFor(card).then(function (flags) {
             var mark = flags && flags[String(number)];
             if (!mark || !current()) return;
-            var label = [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ');
-            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label.toLowerCase());
+            var label = markLabel(mark);
+            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label);
         }).catch(function () {});
     }
 
+    // The marks themselves: "Skip fillers" needs them even when they are not
+    // shown in the episode list.
     function episodeMarks(card) {
         if (!LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};

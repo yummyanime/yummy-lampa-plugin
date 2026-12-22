@@ -11,6 +11,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.65.4] - 2026-12-23
 
+### Added
+
+- Filler and recap episodes are marked in the player's title and episode list, not only by a short note at the start
+
 ### Changed
 
 - YummyPlayer episodes come only from YummyAnime's own list, without separate requests to yummyplayer.me

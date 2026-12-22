@@ -48,8 +48,12 @@ const card = {yani_id: 9, title: 'Тайтл'};
 const group = {player: 'Kodik'};
 let current = {card, group, videos, selected: videos[0]};
 
+// The marks load after playback has started.
+let marks = {};
 const launch = context.window.LampaYaniPlaybackLaunch.create({
     t: (key) => key,
+    episodeMark: (c, video) => marks[video.number] || '',
+    loadEpisodeMarks: () => Promise.resolve().then(() => { marks = {2: 'филлер'}; }),
     playbackReturnState: {session: 1},
     videoSourceUrl: (video) => video.yani_stream_url || video.iframe_url,
     isExternalPlayableUrl: (url) => direct(url),
@@ -86,6 +90,9 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
     assert.strictEqual(typeof calls.playlist[1].url, 'function', 'another episode is resolved only when opened');
     assert.strictEqual(calls.playlist[1].episode, '2');
     assert.strictEqual(calls.started.length, 1);
+    await flush();
+    assert.strictEqual(calls.playlist.map((item) => item.title).join('|'),
+        'Тайтл · Серия 1|Тайтл · Серия 2 · филлер|Тайтл · Серия 3', 'a filler is marked in the player\'s titles');
 
     // Lampa switches to episode 2: it calls the function, then plays the entry
     // and runs its callback.

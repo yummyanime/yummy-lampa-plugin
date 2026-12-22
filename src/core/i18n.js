@@ -103,7 +103,7 @@
     messages.ru.session_expired = 'Сессия YummyAnime истекла. Войдите заново: Настройки → YummyAnime → Аккаунт и синхронизация';
     messages.ru.auth_session_expired = 'Сессия истекла — войдите снова';
     messages.ru.episode_flags = 'Метки «Филлер» и «Рекап»';
-    messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
+    messages.ru.episode_flags_description = 'Показывать в списке серий и в плеере пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
     messages.ru.yummyplayer_beta_notice = 'YummyPlayer ещё в разработке, его работа не гарантируется. Если серия не играет, выберите другой источник.';
@@ -258,7 +258,7 @@
     messages.en.session_expired = 'Your YummyAnime session has expired. Sign in again: Settings → YummyAnime → Account and sync';
     messages.en.auth_session_expired = 'Session expired — sign in again';
     messages.en.episode_flags = 'Filler and recap marks';
-    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
+    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list and the player: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
     messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in development and is not guaranteed to work. If an episode does not play, choose another source.';
@@ -1112,7 +1112,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.session_expired = 'Сесія YummyAnime завершилася. Увійдіть знову: Налаштування → YummyAnime → Обліковий запис і синхронізація';
     messages.uk.auth_session_expired = 'Сесія завершилася — увійдіть знову';
     messages.uk.episode_flags = 'Позначки «Філер» і «Рекап»';
-    messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
+    messages.uk.episode_flags_description = 'Показувати у списку серій і в плеєрі позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
     messages.uk.yummyplayer_beta_notice = 'YummyPlayer ще в розробці, його робота не гарантується. Якщо серія не грає, виберіть інше джерело.';

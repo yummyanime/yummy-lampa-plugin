@@ -218,6 +218,7 @@
         episodeOptionTitle: function (card, video) { return episodeOptionTitle(card, video); },
         episodeFlags: function (card) {
             fillerSkip.prepare(card);
+            loadEpisodeMarks(card);
             return episodeFlagsFor(card);
         },
         playbackTargetPreference: function () { return playbackTargetPreference(); },
@@ -1751,6 +1752,8 @@
         recordSource: recordSource,
         sourceId: playbackSourceId,
         t: t,
+        episodeMark: episodeMark,
+        loadEpisodeMarks: loadEpisodeMarks,
         fillerSkip: fillerSkip,
         videoData: videoData,
         findStandardLampaCard: findStandardLampaCard,
@@ -1883,8 +1886,26 @@
         return episodeFlagsEnabled() ? episodeMarks(card) : Promise.resolve({});
     }
 
-    // The marks themselves: "Skip fillers" needs them even when they are not
-    // shown in the episode list.
+    // The same marks for the player's titles, which are written at once: the
+    // label of an episode is empty until its title's marks are loaded.
+    var loadedEpisodeMarks = {};
+    function loadEpisodeMarks(card) {
+        if (!card || !card.yani_id) return Promise.resolve();
+        return episodeFlagsFor(card).then(function (flags) {
+            loadedEpisodeMarks[card.yani_id] = flags || {};
+        }).catch(function () {});
+    }
+
+    function episodeMark(card, video) {
+        var flags = card && episodeFlagsEnabled() && loadedEpisodeMarks[card.yani_id];
+        var mark = flags && video && flags[String(LampaYaniEpisode.number(LampaYaniEpisode.valueOf(video)))];
+        return mark ? markLabel(mark) : '';
+    }
+
+    function markLabel(mark) {
+        return [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ').toLowerCase();
+    }
+
     // A short note in the player when the episode that starts is a filler
     // or a recap, whatever the filler setting says.
     function episodeNotice(context, current) {
@@ -1896,11 +1917,13 @@
         episodeFlagsFor(card).then(function (flags) {
             var mark = flags && flags[String(number)];
             if (!mark || !current()) return;
-            var label = [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ');
-            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label.toLowerCase());
+            var label = markLabel(mark);
+            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label);
         }).catch(function () {});
     }
 
+    // The marks themselves: "Skip fillers" needs them even when they are not
+    // shown in the episode list.
     function episodeMarks(card) {
         if (!LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
