@@ -15,11 +15,11 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.4',
-        build: {hash: '788df7b2d8', date: '2026-12-23', type: 'test'},
+        version: '0.65.5',
+        build: {hash: '4276dfd7db', date: '2026-12-23', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
-        apiMirrors: ['https://old.yummy-ani.me/api', 'https://old.yummyani.me/api'],
+        apiMirrors: ['https://old.yummy-ani.me/api'],
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
         idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',
@@ -2752,7 +2752,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     'use strict';
 
     // Where api.yani.tv does not open (a blocked address, a broken DNS), the
-    // API is read through YummyAnime's own mirrors instead, one after another.
+    // API is read through YummyAnime's own mirror instead.
     //
     // The mirror allows only plain requests from Lampa: its CORS preflight
     // names a single website, so a request with our own headers never leaves
@@ -2780,16 +2780,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var active = false;
         var announced = false;
         var probedAt = 0;
-        // The mirror that answered last is asked first next time.
-        var preferred = 0;
-
-        function mirrors() {
-            var list = (config.apiMirrors || []).filter(Boolean);
-            return list.slice(preferred).concat(list.slice(0, preferred));
-        }
 
         function mirrorBase() {
-            return mirrors()[0] || '';
+            return (config.apiMirrors || [])[0] || '';
         }
 
         function rememberedAt() {
@@ -2822,8 +2815,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }
 
-        function askOneMirror(base, path, options, timeout) {
-            return send(base + path, {
+        function askMirror(path, options, timeout) {
+            return send(mirrorBase() + path, {
                 method: 'GET',
                 headers: {
                     Accept: 'application/json',
@@ -2837,20 +2830,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 if (type && type.indexOf('json') < 0) throw new Error('YummyAnime mirror: ' + type);
                 return {response: response, mirror: true};
             });
-        }
-
-        function askMirror(path, options, timeout) {
-            var list = mirrors();
-            function next(index, lastError) {
-                if (index >= list.length || (options.signal && options.signal.aborted)) return Promise.reject(lastError);
-                return askOneMirror(list[index], path, options, timeout).then(function (result) {
-                    preferred = Math.max(0, (config.apiMirrors || []).filter(Boolean).indexOf(list[index]));
-                    return result;
-                }, function (error) {
-                    return next(index + 1, error);
-                });
-            }
-            return next(0, new Error('YummyAnime mirror: none'));
         }
 
         // While the mirror is in use, a small request now and then finds out

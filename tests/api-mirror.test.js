@@ -10,11 +10,10 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 const MAIN = 'https://api.yani.tv';
 const MIRROR = 'https://old.yummy-ani.me/api';
-const MIRROR2 = 'https://old.yummyani.me/api';
 
 function start(lampa, options) {
     options = options || {};
-    const state = {main: 'ok', mirror: 'ok', mirror2: 'ok', calls: [], notices: [], now: options.now || 1800000000000, login: options.login || '', refreshes: 0, waiting: []};
+    const state = {main: 'ok', mirror: 'ok', calls: [], notices: [], now: options.now || 1800000000000, login: options.login || '', refreshes: 0, waiting: []};
     const timers = [];
     class FakeDate extends Date { static now() { return state.now; } }
     const answer = (base, url) => {
@@ -42,9 +41,8 @@ function start(lampa, options) {
         setTimeout: (callback, delay) => { timers.push({callback, delay}); return timers.length; },
         clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; },
         fetch: (url, request) => {
-            const base = url.startsWith(MIRROR) ? 'mirror' : url.startsWith(MIRROR2) ? 'mirror2' : 'main';
-            const prefix = {mirror: MIRROR, mirror2: MIRROR2, main: MAIN}[base];
-            state.calls.push({base, method: request.method || 'GET', path: url.replace(prefix, ''), headers: plain(request.headers || {})});
+            const base = url.startsWith(MIRROR) ? 'mirror' : 'main';
+            state.calls.push({base, method: request.method || 'GET', path: url.replace(base === 'mirror' ? MIRROR : MAIN, ''), headers: plain(request.headers || {})});
             return answer(base, url);
         }
     };
@@ -119,24 +117,11 @@ function start(lampa, options) {
     await tick();
     assert.deepStrictEqual(app.state.notices, []);
 
-    // The first mirror down too: the second one answers, and is asked first
-    // from then on.
-    app = start(createLampaStorage());
-    app.state.main = 'down';
-    app.state.mirror = 'down';
-    assert.strictEqual((await app.api.post(1)).from, 'mirror2');
-    assert.strictEqual(app.bases(), 'main,mirror,mirror2');
-    assert.deepStrictEqual(app.state.calls[2].headers, {Accept: 'application/json', 'Accept-Language': 'en'});
-    assert.deepStrictEqual(app.state.notices, ['api_mirror_used']);
-    await app.api.post(2);
-    assert.strictEqual(app.bases(), 'main,mirror,mirror2,mirror2');
-
-    // Every address down, or a filter's page instead of the mirrors: the usual error.
+    // Both down, or a filter's page instead of the mirror: the usual error.
     for (const mode of ['down', 'page']) {
         app = start(createLampaStorage());
         app.state.main = 'down';
         app.state.mirror = mode;
-        app.state.mirror2 = mode;
         await assert.rejects(app.api.post(1), /Failed to fetch/);
         assert.strictEqual(app.api.mirrorActive(), false);
     }

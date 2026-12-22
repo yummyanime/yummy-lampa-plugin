@@ -124,7 +124,7 @@ The extension uses:
 - `GET /anime/genres` — genres.
 - `GET /anime/{id}/videos` — available dubbings, episodes and iframe players.
 
-When `api.yani.tv` does not answer, public data is read from the mirror `old.yummy-ani.me/api`, and if that one does not answer either, from `old.yummyani.me/api`; the mirror that answered is asked first afterwards. The mirrors' CORS rules allow only plain requests, so they receive no token or application key: signing in, lists, ratings and progress need the main address, and changes wait in a queue until it is back.
+When `api.yani.tv` does not answer, public data is read from the mirror `old.yummy-ani.me/api`. The mirror's CORS rules allow only plain requests, so it receives no token or application key: signing in, lists, ratings and progress need the main address, and changes wait in a queue until it is back.
 
 Search is passed through the `q` parameter. The public application key is sent in the `X-Application` header. After login, the user's personal Bearer token is sent separately for authorized requests. The extension does not create YummyAnime applications automatically.
 
