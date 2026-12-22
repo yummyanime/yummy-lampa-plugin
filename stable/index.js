@@ -15,12 +15,11 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.3',
-        build: {hash: '75a3475ff1', date: '2026-12-23', type: 'production'},
+        version: '0.65.4',
+        build: {hash: '788df7b2d8', date: '2026-12-23', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api', 'https://old.yummyani.me/api'],
-        yummyPlayerUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/yummyplayer.json',
         statusUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/status/status.json',
         // TMDB cards of YummyAnime titles, see src/cards/id-map.js.
         idMapUrl: 'https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json',
@@ -52,7 +51,6 @@ function pluginYummyAnime() {
     };
 }(window));
 
-window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25"],"79":["1","2","3","4","5","6","7","8","9","10","11","12","13"],"90":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127","128","129","130","131","132","133","134","135","136","137","138","139","140","141","142","143","144","145","146","147","148","149","150","151","152","153","154","155","156","157","158","159","160","161","162","163","164","165","166","167","168","169","170","171","172","173","174","175","176","177","178","179","180","181","182","183","184","185","186","187","188","189","190","191","192","193","194","195","196","197","198","199","200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","220","221","222","223","224","225","226","227","228","229","230","231","232","233","234","235","236","237","238","239","240","241","242","243","244","245","246","247","248","249","250","251","252","253","254","255","256","257","258","259","260","261","262","263","264","265","266","267","268","269","270","271","272","273","274","275","276","277","278","279","280","281","282","283","284","285","286","287","288","289","290","291","292","293","294","295","296","297","298","299","300","301","302","303","304","305","306","307","308","309","310","311","312","313","314","315","316","317","318","319","320","321","322","323","324","325","326","327","328","329","330","331","332","333","334","335","336","337","338","339","340","341","342","343","344","345","346","347","348","349","350","351","352","353","354","355","356","357","358","359","360","361"],"175":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25"],"468":["1","2","3","4","5","6","7","8","9","10","11","12","14"],"617":["1","2","3","4","5","6","7","8","9","10","11","12"],"651":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26"],"1316":["1","2","3","4","5","6","7","8","9","10","11","12","18","19","23"],"1512":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","105","106","107","108","109","110","111","112","113","114","115","116","117","118","119","120","121","122","123","124","125","126","127","128","129","130","131","132","133","134","135","136","137","138","139","140","141","142","143","144","145","146","147","148","149","150","151","152","153","154","155","156","157","158","159","160","161","162","163","164","165","166","167","168","169","170","171","172","173","174","175","176","177","178","179","180","181","182","183","184","185","186","187","188","189","190","191","192","193","194","195","196","197","198","199","200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","220","221","222","223","224","225","226","227","228","229","230","231","232","233","234","235","236","237","238","239","240","241","242","243","244","245","246","247","248","249","250","251","252","253","254","255","256","257","258","259","260","261","262","263","264","265","266","267","268","269","270","271","272","273","274","275","276","277","278","279","280","281","282","283","284","285","286","287","288","289","290","291","292","293","294","295","296","297","298","299","300","301","302","303","304","305","306","307","308","309","310","311","312","313","314","315","316","317","318","319","320","321","322","323","324","325","326","327","328","329","330","331","332","333","334","335","336","337","338","339","340","341","342","343","344","345","346","347","348","349","350","351","352","353","354","355","356","357","358","359","360","361","362","363","364","365","366","367","368","369","370","371","372","373","374","375","376","377","378","379","380","381","382","383","384","385","386","387","388","389","390","391","392","393","394","395","396","397","398","399","400","401","402","403","404","405","406","407","408","409","410","411","412","413","414","415","416","417","418","419","420","421","422","423","424","425","426","427","428","429","430","431","432","433","434","435","436","437","438","439","440","441","442","443","444","445","446","447","448","449","450","451","452","453","454","455","456","457","458","459","460","461","462","463","464","465","466","467","468","469","470","471","472","473","474","475","476","477","478","479","480","481","482","483","484","485","486","487","488","489","490","491","492","493","494","495","496","497","498","499","500","501","502","503","504","505","506","507","508","509","510","511","512","513","514","515","516","517","518","519","520","521","522","523","524","525","526","527","528","529","530","531","532","533","534","535","536","537","538","539","540","541","542","543","544","545","546","547","548","549","550","551","552","553","554","555","556","557","558","559","560","561","562","563","564","565","566","567","568","569","570","571","572","573","574","575","576","577","578","579","580","581","582","583","584","585","586","587","588","589","590","591","592","593","594","595","596","597","598","599","600","601","602","603","604","605","606","607","608","609","610","611","612","613","614","615","616","617","618","619","620","621","622","623","624","625","626","627","628","629","630","631","632","633","634","635","636","637","638","639","640","641","642","643","644","645","646","647","648","649","650","651","652","653","654","655","656","657","658","659","660","661","662","663","664","665","666","667","668","669","670","671","672","673","674","675","676","677","678","679","680","681","682","683","684","685","686","687","688","689","690","691","692","693","694","695","696","697","698","699","700","701","702","703","704","705","706","707","708","709","710","711","712","713","714","715","716","717","718","719","720","721","722","723","724","725","726","727","728","729","730","731","732","733","734","735","736","737","738","739","740","741","742","743","744","745","746","747","748","749","750","751","752","753","754","755","756","757","758","759","760","761","762","763","764","765","766","767","768","769","770","771","772","773","774","775","776","777","778","779","780","781","782","783","784","785","786","787","788","789","790","791","792","793","794","795","796","797","798","799","800","801","802","803","804","805","806","807","808","809","810","811","812","813","814","815","816","817","818","819","820","821","822","823","824","825","826","827","828","829","830","831","832","833","834","835","836","837","838","839","840","841","842","843","844","845","846","847","848","849","850","851","852","853","854","855","856","857","858","859","860","861","862","863","864","865","866","867","868","869","870","871","872","873","874","875","876","877","878","879","880","881","882","883","884","885","886","887","888","889","890","891","892","893","894","895","896","897","898","899","900","901","902","903","904","905","906","907","908","909","910","911","912","913","914","915","916","917","918","919","920","921","922","923","924","925","926","927","928","929","930","931","932","933","934","935","936","937","938","939","940","941","942","943","944","945","946","947","948","949","950","951","952","953","954","955","956","957","958","959","960","961","962","963","964","965","966","967","968","969","970","971","972","973","974","975","976","977","978","979","980","981","982","983","984","985","986","987","988","989","990","991","992","993","994","995","996","997","998","999","1000","1001","1002","1003","1004","1005","1006","1007","1008","1009","1010","1011","1012","1013","1014","1015","1016","1017","1018","1019","1020","1021","1022","1023","1024","1025","1026","1027","1028","1029","1030","1031","1032","1033","1034","1035","1036","1037","1038","1039","1040","1041","1042","1043","1044","1045","1046","1047","1048","1049","1050","1051","1052","1053","1054","1055","1056","1057","1058","1059","1060","1061","1062","1063","1064","1065","1066","1067","1068","1069","1070","1071"],"4647":["1","2","3","4","5","6","7","8","9","10","11","12"],"4648":["1","2","3","4","5","6","7","8","9","10","11","12","13"],"4649":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21"],"4651":["1","2","3","4","5","6","7","8","9","10","11"],"4653":["1","2","3","4","5","6","7","8","9","10","11","12"],"4655":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24"],"4656":["1","2","3","4","5","6","7","8","9","10","11","12"],"4657":["1","2","3","4","5","6","7","8","9","10","11","12"],"4659":["1","2","3","4","5","6","7","8"],"19655":["1","2","3","4","5","6","7","8","9","10"],"21797":["1","2","3","4","5","8","9","10"],"25373":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23"],"26053":["1","2","3","4","5","6","7","8","9"],"27233":["1","2","3","4","5","6","7","8","9","10","11"]}};
 (function (window) {
     'use strict';
 
@@ -313,7 +311,7 @@ window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":[
     messages.ru.session_expired = 'Сессия YummyAnime истекла. Войдите заново: Настройки → YummyAnime → Аккаунт и синхронизация';
     messages.ru.auth_session_expired = 'Сессия истекла — войдите снова';
     messages.ru.episode_flags = 'Метки «Филлер» и «Рекап»';
-    messages.ru.episode_flags_description = 'Показывать в списке серий пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
+    messages.ru.episode_flags_description = 'Показывать в списке серий и в плеере пометки из MyAnimeList: филлер (серия вне основного сюжета) и рекап (пересказ прошлых серий)';
     messages.ru.episode_filler = 'Филлер';
     messages.ru.episode_recap = 'Рекап';
     messages.ru.yummyplayer_beta_notice = 'YummyPlayer ещё в разработке, его работа не гарантируется. Если серия не играет, выберите другой источник.';
@@ -468,7 +466,7 @@ window.LampaYaniConfig.yummySnapshot = {"updated":1797412466069,"titles":{"14":[
     messages.en.session_expired = 'Your YummyAnime session has expired. Sign in again: Settings → YummyAnime → Account and sync';
     messages.en.auth_session_expired = 'Session expired — sign in again';
     messages.en.episode_flags = 'Filler and recap marks';
-    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list: filler (outside the main story) and recap (a summary of earlier episodes)';
+    messages.en.episode_flags_description = 'Show MyAnimeList marks in the episode list and the player: filler (outside the main story) and recap (a summary of earlier episodes)';
     messages.en.episode_filler = 'Filler';
     messages.en.episode_recap = 'Recap';
     messages.en.yummyplayer_beta_notice = 'YummyPlayer is still in development and is not guaranteed to work. If an episode does not play, choose another source.';
@@ -1322,7 +1320,7 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.session_expired = 'Сесія YummyAnime завершилася. Увійдіть знову: Налаштування → YummyAnime → Обліковий запис і синхронізація';
     messages.uk.auth_session_expired = 'Сесія завершилася — увійдіть знову';
     messages.uk.episode_flags = 'Позначки «Філер» і «Рекап»';
-    messages.uk.episode_flags_description = 'Показувати у списку серій позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
+    messages.uk.episode_flags_description = 'Показувати у списку серій і в плеєрі позначки з MyAnimeList: філер (серія поза основним сюжетом) і рекап (переказ попередніх серій)';
     messages.uk.episode_filler = 'Філер';
     messages.uk.episode_recap = 'Рекап';
     messages.uk.yummyplayer_beta_notice = 'YummyPlayer ще в розробці, його робота не гарантується. Якщо серія не грає, виберіть інше джерело.';
@@ -3459,29 +3457,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         });
     }
 
-    var yummySnapshot;
-    var recentTitles;
-    function snapshotEpisodes(snapshot, id) {
-        if (!snapshot || !(snapshot.updated > Date.now() - 7 * 86400000)) return [];
-        var episodes = snapshot.titles && snapshot.titles[id];
-        return (Array.isArray(episodes) ? episodes : []).map(function (episode) {
-            return {episode: episode, status: 'ready', player: 'https://yummyplayer.me/player/' + id + '/' + episode};
-        });
-    }
-
-    function refreshYummyTitles() {
-        if (!yummySnapshot || Date.now() - yummySnapshot.at > 300000) {
-            yummySnapshot = {
-                at: Date.now(),
-                request: externalRequest(config.yummyPlayerUrl, '', {retry: false, timeout: 1400})
-                    .then(function (snapshot) {
-                        if (snapshot && snapshot.updated > Date.now() - 86400000) recentTitles = snapshot;
-                    }).catch(function () {})
-            };
-        }
-        return yummySnapshot.request;
-    }
-
     var malTitlesCache = {};
     var episodeInfoCache = {};
 
@@ -3743,46 +3718,18 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         malTitles: malTitles,
         anilibertyRelease: anilibertyRelease,
         anilibertySearch: anilibertySearch,
+        // Episodes of the test title that YummyAnime lists with YummyPlayer
+        // ("Плеер Yummy"), counted once whatever the number of teams.
         checkYummyPlayerEpisodes: function () {
-            var path = '/media/27233/episodes';
-            var options = {retry: false, timeout: 2200};
-            return externalRequest('https://yummyplayer.me/api/v1', path, options).catch(function (error) {
-                var resolver = window.LampaYaniResolver;
-                var base = resolver && resolver.baseUrl && resolver.baseUrl();
-                if (!base) throw error;
-                return externalRequest(base, '/yummyplayer' + path, options);
-            }).then(function (rows) {
-                if (!Array.isArray(rows)) throw new Error('Invalid YummyPlayer response');
-                return rows.filter(function (row) { return row && row.status === 'ready' && row.player; }).length;
-            });
-        },
-        yummyPlayerEpisodes: function (id) {
-            if (!/^[1-9][0-9]*$/.test(String(id))) return Promise.resolve([]);
-            var refresh = refreshYummyTitles();
-            function cached() {
-                var rows = snapshotEpisodes(recentTitles, id);
-                return rows.length ? rows : snapshotEpisodes(config.yummySnapshot, id);
-            }
-            var ready = cached();
-            if (ready.length) return Promise.resolve(ready);
-
-            // Give the menu a single time budget, including the optional resolver.
-            var path = '/media/' + id + '/episodes';
-            var options = {retry: false, timeout: 1400};
-            var direct = externalRequest('https://yummyplayer.me/api/v1', path, options).catch(function () {
-                var resolver = window.LampaYaniResolver;
-                var base = resolver && resolver.baseUrl && resolver.baseUrl();
-                if (!base) return refresh.then(cached);
-                return externalRequest(base, '/yummyplayer' + path, options).catch(function () {
-                    return refresh.then(cached);
+            return request('/anime/27233/videos', {cache: false}).then(function (payload) {
+                var list = payload && payload.response;
+                if (!Array.isArray(list)) throw new Error('Invalid YummyAnime response');
+                var episodes = {};
+                list.forEach(function (video) {
+                    var url = String(video && video.iframe_url || '').replace(/^\/\//, 'https://');
+                    if (/^https:\/\/(?:test\.)?yummyplayer\.me\/player\//.test(url)) episodes[String(video.number)] = true;
                 });
-            });
-            return new Promise(function (resolve) {
-                var timer = setTimeout(function () { resolve(cached()); }, 1500);
-                direct.then(function (rows) { clearTimeout(timer); resolve(rows); }, function () {
-                    clearTimeout(timer);
-                    resolve(cached());
-                });
+                return Object.keys(episodes).length;
             });
         },
         animevostSearch: animevostSearch,
@@ -18568,6 +18515,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
+        // "filler" / "recap" of an episode, empty until the marks are loaded.
+        var episodeMark = deps.episodeMark || function () { return ''; };
+        var loadEpisodeMarks = deps.loadEpisodeMarks || function () { return Promise.resolve(); };
         var videoData = deps.videoData;
         var findStandardLampaCard = deps.findStandardLampaCard;
         var playbackReturnState = deps.playbackReturnState;
@@ -18716,6 +18666,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function launchVideo(card, group, videos, selected, options) {
             if (card && card.yani_id && selected) videoData.retain(card.yani_id, selected);
+            loadEpisodeMarks(card);
             options = options || {};
             function failed(reason) {
                 return offerRecovery({card: card, group: group, videos: videos, selected: selected, alternatives: options.alternatives}, t(reason));
@@ -18790,7 +18741,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function launchResolvedVideo(card, group, videos, selected, url, options) {
             options = options || {};
-            var title = (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (selected.number || selected.index || '?') + ' · ' + group.title;
+            var title = episodeTitle(card, selected) + ' · ' + group.title;
             if (!options.recovery) {
                 selected.yani_internal_recovery = 0;
                 selected.yani_internal_recovery_total = 0;
@@ -19105,7 +19056,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         function episodeTitle(card, video) {
-            return (card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?');
+            return withMark((card && card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + ((video && (video.number || video.index)) || '?'), card, video);
+        }
+
+        function withMark(title, card, video) {
+            var mark = episodeMark(card, video);
+            var suffix = mark ? ' · ' + mark : '';
+            return suffix && title.indexOf(suffix) < 0 ? title + suffix : title;
         }
 
         /**
@@ -19155,7 +19112,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 var url = videoSourceUrl(video);
                 if (!url) return null;
                 return {
-                    title: (card.title || 'YummyAnime') + ' · ' + t('episode') + ' ' + (video.number || video.index || '?'),
+                    title: episodeTitle(card, video),
                     url: url,
                     time: Number(video.watched && video.watched.end_time || 0),
                     source: video,
@@ -19396,6 +19353,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             entries.forEach(function (slot) {
                 describe(slot);
                 if (slot.item !== currentItem) arm(slot);
+            });
+            // Marks that arrive after the start still reach the playlist.
+            loadEpisodeMarks(context.card).then(function () {
+                entries.forEach(function (slot) {
+                    slot.entry.title = slot.item.title = withMark(slot.entry.title, context.card, slot.entry.source);
+                });
             });
             return {current: currentItem, items: entries.map(function (slot) { return slot.item; })};
         }
@@ -24252,7 +24215,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
-    var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
     // Title and episode of a YummyPlayer page address, or null.
     function episodeOf(url) {
         var match = YUMMY_PAGE.test(String(url || '')) && String(url).match(/\/player\/(\d+)\/(\d+(?:\.\d+)?)/);
@@ -24280,31 +24242,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         resume = Math.floor(Number(resume) || 0);
         if (resume >= RESUME_FROM) query.push('start_from=' + resume);
         return match[1] + '?' + query.join('&');
-    }
-
-    // True when the list already holds YummyPlayer episodes (YummyAnime now
-    // lists them itself as "Плеер Yummy", one dubbing per team).
-    function hasYummyVideos(list) {
-        return (Array.isArray(list) ? list : []).some(function (video) {
-            return Boolean(video && YUMMY_PAGE.test(String(video.iframe_url || '').replace(/^\/\//, 'https://')));
-        });
-    }
-
-    function yummyVideos(id, rows) {
-        var seen = {};
-        var videos = [];
-        (Array.isArray(rows) ? rows : []).forEach(function (row) {
-            var match = row && row.status === 'ready' && YUMMY.exec(row.player);
-            if (!match || match[1] !== String(id) || match[2] !== String(row.episode)) return;
-            var number = Number(match[2]);
-            if (seen[number]) return;
-            seen[number] = true;
-            videos.push({
-                video_id: '', number: match[2], index: number, iframe_url: row.player,
-                data: {player: 'YummyPlayer', dubbing: 'YummyPlayer'}
-            });
-        });
-        return videos.sort(function (a, b) { return a.index - b.index; });
     }
 
     // The dubbing of the page to start with: the first of the viewer's own
@@ -24872,8 +24809,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         pageUrl: pageUrl,
         episodeOf: episodeOf,
         pickAudio: pickAudio,
-        yummyVideos: yummyVideos,
-        hasYummyVideos: hasYummyVideos,
         kindOf: kindOf,
         clock: clock
     };
@@ -33771,24 +33706,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
     // Sources outside the YummyAnime API, each adding its episodes to the
     // payload in turn. A source that fails returns the payload unchanged.
+    // YummyPlayer needs none: YummyAnime lists it itself as "Плеер Yummy".
     function withExtraVideos(card, payload) {
-        var yummy = isPlaybackSourceEnabled('yummyplayer') && card && card.yani_id
-            ? LampaYaniApi.yummyPlayerEpisodes(card.yani_id).catch(function () { return []; })
-            : Promise.resolve([]);
         return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
             return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
         }).then(function (withAnimeVost) {
             return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
-        }).then(function (result) {
-            return yummy.then(function (rows) {
-                var list = result && result.response || result;
-                // YummyAnime's own "Плеер Yummy" episodes come with the teams.
-                if (LampaYaniEmbeddedRemote.hasYummyVideos(list)) return result;
-                var extra = LampaYaniEmbeddedRemote.yummyVideos(card && card.yani_id, rows);
-                if (!extra.length) return result;
-                var merged = (Array.isArray(list) ? list : []).concat(extra);
-                return result && result.response ? Object.assign({}, result, {response: merged}) : merged;
-            });
         });
     }
 
@@ -33883,6 +33806,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeOptionTitle: function (card, video) { return episodeOptionTitle(card, video); },
         episodeFlags: function (card) {
             fillerSkip.prepare(card);
+            loadEpisodeMarks(card);
             return episodeFlagsFor(card);
         },
         playbackTargetPreference: function () { return playbackTargetPreference(); },
@@ -35416,6 +35340,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         recordSource: recordSource,
         sourceId: playbackSourceId,
         t: t,
+        episodeMark: episodeMark,
+        loadEpisodeMarks: loadEpisodeMarks,
         fillerSkip: fillerSkip,
         videoData: videoData,
         findStandardLampaCard: findStandardLampaCard,
@@ -35548,8 +35474,26 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return episodeFlagsEnabled() ? episodeMarks(card) : Promise.resolve({});
     }
 
-    // The marks themselves: "Skip fillers" needs them even when they are not
-    // shown in the episode list.
+    // The same marks for the player's titles, which are written at once: the
+    // label of an episode is empty until its title's marks are loaded.
+    var loadedEpisodeMarks = {};
+    function loadEpisodeMarks(card) {
+        if (!card || !card.yani_id) return Promise.resolve();
+        return episodeFlagsFor(card).then(function (flags) {
+            loadedEpisodeMarks[card.yani_id] = flags || {};
+        }).catch(function () {});
+    }
+
+    function episodeMark(card, video) {
+        var flags = card && episodeFlagsEnabled() && loadedEpisodeMarks[card.yani_id];
+        var mark = flags && video && flags[String(LampaYaniEpisode.number(LampaYaniEpisode.valueOf(video)))];
+        return mark ? markLabel(mark) : '';
+    }
+
+    function markLabel(mark) {
+        return [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ').toLowerCase();
+    }
+
     // A short note in the player when the episode that starts is a filler
     // or a recap, whatever the filler setting says.
     function episodeNotice(context, current) {
@@ -35561,11 +35505,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         episodeFlagsFor(card).then(function (flags) {
             var mark = flags && flags[String(number)];
             if (!mark || !current()) return;
-            var label = [mark.filler ? t('episode_filler') : '', mark.recap ? t('episode_recap') : ''].filter(Boolean).join(' · ');
-            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label.toLowerCase());
+            var label = markLabel(mark);
+            if (label && Lampa.Noty) Lampa.Noty.show(t('episode_label') + ' ' + number + ': ' + label);
         }).catch(function () {});
     }
 
+    // The marks themselves: "Skip fillers" needs them even when they are not
+    // shown in the episode list.
     function episodeMarks(card) {
         if (!LampaYaniApi.episodeFlags) return Promise.resolve({});
         var remote = card && card.yani_remote_ids || {};
