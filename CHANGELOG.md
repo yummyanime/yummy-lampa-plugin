@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.4] - 2026-12-23
+
+### Changed
+
+- YummyPlayer episodes come only from YummyAnime's own list, without separate requests to yummyplayer.me
+
+### Fixed
+
+- The YummyPlayer source check reads YummyAnime's list and no longer reports the source as not responding
+
 ## [0.65.3] - 2026-12-23
 
 ### Fixed

@@ -118,24 +118,12 @@
 
     // Sources outside the YummyAnime API, each adding its episodes to the
     // payload in turn. A source that fails returns the payload unchanged.
+    // YummyPlayer needs none: YummyAnime lists it itself as "Плеер Yummy".
     function withExtraVideos(card, payload) {
-        var yummy = isPlaybackSourceEnabled('yummyplayer') && card && card.yani_id
-            ? LampaYaniApi.yummyPlayerEpisodes(card.yani_id).catch(function () { return []; })
-            : Promise.resolve([]);
         return aniLiberty.withVideos(card, payload).catch(function () { return payload; }).then(function (withAniLiberty) {
             return animeVost.withVideos(card, withAniLiberty).catch(function () { return withAniLiberty; });
         }).then(function (withAnimeVost) {
             return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
-        }).then(function (result) {
-            return yummy.then(function (rows) {
-                var list = result && result.response || result;
-                // YummyAnime's own "Плеер Yummy" episodes come with the teams.
-                if (LampaYaniEmbeddedRemote.hasYummyVideos(list)) return result;
-                var extra = LampaYaniEmbeddedRemote.yummyVideos(card && card.yani_id, rows);
-                if (!extra.length) return result;
-                var merged = (Array.isArray(list) ? list : []).concat(extra);
-                return result && result.response ? Object.assign({}, result, {response: merged}) : merged;
-            });
         });
     }
 

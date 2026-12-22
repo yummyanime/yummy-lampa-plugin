@@ -37,7 +37,6 @@
 
     // Each adapter turns a command into the player's message and the player's
     // message into {type, value}; anything else it reports is null.
-    var YUMMY = /^https:\/\/(?:test\.)?yummyplayer\.me\/player\/([1-9]\d*)\/(\d+(?:\.\d+)?)$/;
     // Title and episode of a YummyPlayer page address, or null.
     function episodeOf(url) {
         var match = YUMMY_PAGE.test(String(url || '')) && String(url).match(/\/player\/(\d+)\/(\d+(?:\.\d+)?)/);
@@ -65,31 +64,6 @@
         resume = Math.floor(Number(resume) || 0);
         if (resume >= RESUME_FROM) query.push('start_from=' + resume);
         return match[1] + '?' + query.join('&');
-    }
-
-    // True when the list already holds YummyPlayer episodes (YummyAnime now
-    // lists them itself as "Плеер Yummy", one dubbing per team).
-    function hasYummyVideos(list) {
-        return (Array.isArray(list) ? list : []).some(function (video) {
-            return Boolean(video && YUMMY_PAGE.test(String(video.iframe_url || '').replace(/^\/\//, 'https://')));
-        });
-    }
-
-    function yummyVideos(id, rows) {
-        var seen = {};
-        var videos = [];
-        (Array.isArray(rows) ? rows : []).forEach(function (row) {
-            var match = row && row.status === 'ready' && YUMMY.exec(row.player);
-            if (!match || match[1] !== String(id) || match[2] !== String(row.episode)) return;
-            var number = Number(match[2]);
-            if (seen[number]) return;
-            seen[number] = true;
-            videos.push({
-                video_id: '', number: match[2], index: number, iframe_url: row.player,
-                data: {player: 'YummyPlayer', dubbing: 'YummyPlayer'}
-            });
-        });
-        return videos.sort(function (a, b) { return a.index - b.index; });
     }
 
     // The dubbing of the page to start with: the first of the viewer's own
@@ -657,8 +631,6 @@
         pageUrl: pageUrl,
         episodeOf: episodeOf,
         pickAudio: pickAudio,
-        yummyVideos: yummyVideos,
-        hasYummyVideos: hasYummyVideos,
         kindOf: kindOf,
         clock: clock
     };

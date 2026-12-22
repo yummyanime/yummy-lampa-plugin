@@ -22,8 +22,6 @@ modules.splice(modules.indexOf('src/playback/stream-resolver.js'), 0, 'src/core/
 modules.forEach((file) => execFileSync(process.execPath, ['--check', path.join(root, file)], {stdio: 'inherit'}));
 const sources = modules.map((file) => normalizeNewlines(fs.readFileSync(path.join(root, file), 'utf8')));
 const css = normalizeNewlines(fs.readFileSync(path.join(root, 'style.css'), 'utf8'));
-const yummySnapshot = JSON.parse(fs.readFileSync(path.join(root, 'status/yummyplayer.json'), 'utf8'));
-sources[0] += '\nwindow.LampaYaniConfig.yummySnapshot = ' + JSON.stringify(yummySnapshot) + ';';
 const buildHash = crypto.createHash('sha256').update(sources.join('\n') + '\n' + css).digest('hex').slice(0, 10);
 const buildDate = releaseDate(sources[0]);
 sources[0] = sources[0].replace(

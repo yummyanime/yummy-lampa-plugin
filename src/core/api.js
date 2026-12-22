@@ -496,29 +496,6 @@
         });
     }
 
-    var yummySnapshot;
-    var recentTitles;
-    function snapshotEpisodes(snapshot, id) {
-        if (!snapshot || !(snapshot.updated > Date.now() - 7 * 86400000)) return [];
-        var episodes = snapshot.titles && snapshot.titles[id];
-        return (Array.isArray(episodes) ? episodes : []).map(function (episode) {
-            return {episode: episode, status: 'ready', player: 'https://yummyplayer.me/player/' + id + '/' + episode};
-        });
-    }
-
-    function refreshYummyTitles() {
-        if (!yummySnapshot || Date.now() - yummySnapshot.at > 300000) {
-            yummySnapshot = {
-                at: Date.now(),
-                request: externalRequest(config.yummyPlayerUrl, '', {retry: false, timeout: 1400})
-                    .then(function (snapshot) {
-                        if (snapshot && snapshot.updated > Date.now() - 86400000) recentTitles = snapshot;
-                    }).catch(function () {})
-            };
-        }
-        return yummySnapshot.request;
-    }
-
     var malTitlesCache = {};
     var episodeInfoCache = {};
 
@@ -780,46 +757,18 @@
         malTitles: malTitles,
         anilibertyRelease: anilibertyRelease,
         anilibertySearch: anilibertySearch,
+        // Episodes of the test title that YummyAnime lists with YummyPlayer
+        // ("Плеер Yummy"), counted once whatever the number of teams.
         checkYummyPlayerEpisodes: function () {
-            var path = '/media/27233/episodes';
-            var options = {retry: false, timeout: 2200};
-            return externalRequest('https://yummyplayer.me/api/v1', path, options).catch(function (error) {
-                var resolver = window.LampaYaniResolver;
-                var base = resolver && resolver.baseUrl && resolver.baseUrl();
-                if (!base) throw error;
-                return externalRequest(base, '/yummyplayer' + path, options);
-            }).then(function (rows) {
-                if (!Array.isArray(rows)) throw new Error('Invalid YummyPlayer response');
-                return rows.filter(function (row) { return row && row.status === 'ready' && row.player; }).length;
-            });
-        },
-        yummyPlayerEpisodes: function (id) {
-            if (!/^[1-9][0-9]*$/.test(String(id))) return Promise.resolve([]);
-            var refresh = refreshYummyTitles();
-            function cached() {
-                var rows = snapshotEpisodes(recentTitles, id);
-                return rows.length ? rows : snapshotEpisodes(config.yummySnapshot, id);
-            }
-            var ready = cached();
-            if (ready.length) return Promise.resolve(ready);
-
-            // Give the menu a single time budget, including the optional resolver.
-            var path = '/media/' + id + '/episodes';
-            var options = {retry: false, timeout: 1400};
-            var direct = externalRequest('https://yummyplayer.me/api/v1', path, options).catch(function () {
-                var resolver = window.LampaYaniResolver;
-                var base = resolver && resolver.baseUrl && resolver.baseUrl();
-                if (!base) return refresh.then(cached);
-                return externalRequest(base, '/yummyplayer' + path, options).catch(function () {
-                    return refresh.then(cached);
+            return request('/anime/27233/videos', {cache: false}).then(function (payload) {
+                var list = payload && payload.response;
+                if (!Array.isArray(list)) throw new Error('Invalid YummyAnime response');
+                var episodes = {};
+                list.forEach(function (video) {
+                    var url = String(video && video.iframe_url || '').replace(/^\/\//, 'https://');
+                    if (/^https:\/\/(?:test\.)?yummyplayer\.me\/player\//.test(url)) episodes[String(video.number)] = true;
                 });
-            });
-            return new Promise(function (resolve) {
-                var timer = setTimeout(function () { resolve(cached()); }, 1500);
-                direct.then(function (rows) { clearTimeout(timer); resolve(rows); }, function () {
-                    clearTimeout(timer);
-                    resolve(cached());
-                });
+                return Object.keys(episodes).length;
             });
         },
         animevostSearch: animevostSearch,

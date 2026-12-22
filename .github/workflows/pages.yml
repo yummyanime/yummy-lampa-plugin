@@ -67,10 +67,6 @@ jobs:
             exit 1
           fi
 
-      - name: Refresh recent YummyPlayer episodes
-        continue-on-error: true
-        run: node scripts/update-yummyplayer.js
-
       - name: Update YummyStatus snapshot
         id: yummy_status
         continue-on-error: true

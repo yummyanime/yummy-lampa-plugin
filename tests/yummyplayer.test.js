@@ -1,36 +1,65 @@
 const assert = require('assert');
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
-async function check() {
-    const window = {LampaYaniConfig: {yummyPlayerUrl: 'https://pages.example/recent.json'}};
-    let direct = false;
-    let reads = 0;
-    const fetch = async url => {
-        if (url === window.LampaYaniConfig.yummyPlayerUrl) {
-            reads++;
-            return {ok: true, json: async () => ({updated: Date.now(), titles: {27233: ['1', '2']}})};
-        }
-        if (direct) return {ok: true, json: async () => []};
-        throw new Error('CORS');
-    };
-    const ctx = vm.createContext({window, fetch, setTimeout, clearTimeout, console});
-    for (const path of ['src/core/api.js', 'src/playback/embedded-remote.js']) {
-        vm.runInContext(fs.readFileSync(path, 'utf8'), ctx);
-    }
-    const episodes = window.LampaYaniApi.yummyPlayerEpisodes;
-    const videos = window.LampaYaniEmbeddedRemote.yummyVideos(27233, await episodes(27233));
-    assert.strictEqual(videos.length, 2);
-    assert.strictEqual(videos[0].iframe_url, 'https://yummyplayer.me/player/27233/1');
-    assert.strictEqual((await episodes(99)).length, 0);
-    assert.strictEqual(reads, 1);
-    await assert.rejects(window.LampaYaniApi.checkYummyPlayerEpisodes(), /CORS/);
-    direct = true;
-    assert.strictEqual(await window.LampaYaniApi.checkYummyPlayerEpisodes(), 0);
+const createLampaStorage = require('./lampa-storage');
 
-    assert.strictEqual((await episodes(100)).length, 0);
-    window.LampaYaniConfig.yummySnapshot = {updated: Date.now(), titles: {21797: ['1', '8']}};
-    ctx.fetch = () => { throw new Error('Cached title must not wait for API'); };
-    assert.strictEqual((await episodes(21797)).length, 2);
-    console.log('YummyPlayer fallback passed');
+const root = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+// The source check counts the test title's episodes that YummyAnime lists
+// with YummyPlayer; yummyplayer.me itself is never asked (it has no CORS).
+function start(body) {
+    const lampa = createLampaStorage();
+    const urls = [];
+    const window = {
+        Lampa: {Storage: lampa.Storage, Noty: {show: () => {}}},
+        localStorage: lampa.localStorage,
+        LampaYaniI18n: {getLanguage: () => 'ru', t: (key) => key},
+        LampaYaniAuth: {token: () => '', get: () => ({}), refreshIfNeeded: () => Promise.resolve()},
+        addEventListener: () => {}
+    };
+    const context = {
+        window, Lampa: window.Lampa, LampaYaniAuth: window.LampaYaniAuth, LampaYaniI18n: window.LampaYaniI18n,
+        URLSearchParams, AbortController, Promise, console, Date, setTimeout, clearTimeout,
+        fetch: (url) => {
+            urls.push(url);
+            return Promise.resolve({ok: true, status: 200, headers: {get: () => 'application/json'}, json: () => Promise.resolve(body)});
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(read('src/core/config.js'), context);
+    context.LampaYaniConfig = window.LampaYaniConfig;
+    context.LampaYaniConfig.requestRetries = 0;
+    vm.runInContext(read('src/core/storage.js'), context);
+    context.LampaYaniStorage = window.LampaYaniStorage;
+    vm.runInContext(read('src/core/api-mirror.js'), context);
+    context.LampaYaniApiMirror = window.LampaYaniApiMirror;
+    vm.runInContext(read('src/core/api.js'), context);
+    return {api: window.LampaYaniApi, urls};
 }
-check().catch(error => { console.error(error); process.exitCode = 1; });
+
+(async function () {
+    const yummy = (number, team) => ({number, iframe_url: 'https://yummyplayer.me/player/27233/' + number + '?default_audio=' + team, data: {player: 'Плеер Yummy'}});
+    let app = start({response: [
+        yummy('1', 1), yummy('1', 2), yummy('2', 1),
+        {number: '3', iframe_url: '//kodikplayer.com/seria/1/a/720p', data: {player: 'Плеер Kodik'}}
+    ]});
+    assert.strictEqual(await app.api.checkYummyPlayerEpisodes(), 2, 'episodes are counted once, whatever the teams');
+    assert.strictEqual(app.urls.length, 1);
+    assert.ok(app.urls[0].startsWith('https://api.yani.tv/anime/27233/videos'), app.urls[0]);
+
+    app = start({response: []});
+    assert.strictEqual(await app.api.checkYummyPlayerEpisodes(), 0);
+    app = start({});
+    await assert.rejects(app.api.checkYummyPlayerEpisodes(), /Invalid YummyAnime response/);
+
+    // The own list and its daily snapshot are gone.
+    ['src/core/api.js', 'src/core/config.js', 'build.js', '.github/workflows/pages.yml'].forEach((file) => {
+        assert.doesNotMatch(read(file), /yummyplayer\.me\/api|yummySnapshot|yummyPlayerUrl|update-yummyplayer/, file);
+    });
+    console.log('YummyPlayer source check passed');
+}()).catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});
