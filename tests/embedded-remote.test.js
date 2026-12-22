@@ -72,6 +72,13 @@ const alloha = (event, time) => JSON.stringify({event, time});
     assert.strictEqual(videos.length, 1);
     assert.strictEqual(videos[0].data.player, 'YummyPlayer');
     assert.strictEqual(Remote.yummyVideos(4, [row]).length, 0);
+    // YummyAnime's own YummyPlayer episodes replace the extra list.
+    assert.strictEqual(Remote.hasYummyVideos([{iframe_url: 'https://kodikplayer.com/seria/1/a/720p'}]), false);
+    assert.strictEqual(Remote.hasYummyVideos([{iframe_url: player + '?default_audio=7&parent_origin=*'}]), true);
+    assert.strictEqual(Remote.hasYummyVideos(null), false);
+    // Their team choice survives; our origin and position replace theirs.
+    assert.strictEqual(Remote.pageUrl(player + '?default_audio=7&hide=audioSelector&parent_origin=*', 400, 'http://lampa.mx'),
+        player + '?default_audio=7&hide=audioSelector&parent_origin=http%3A%2F%2Flampa.mx&start_from=400');
     // The page talks to Lampa only when told its origin; file:// pages get "*".
     assert.strictEqual(Remote.pageUrl(player, 0, 'http://lampa.mx'), player + '?parent_origin=http%3A%2F%2Flampa.mx');
     assert.strictEqual(Remote.pageUrl(player, 312.7, 'null'), player + '?parent_origin=*&start_from=312');

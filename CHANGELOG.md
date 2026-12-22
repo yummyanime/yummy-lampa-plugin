@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.3] - 2026-12-23
+
+### Fixed
+
+- YummyPlayer is shown once in the source list: YummyAnime's own "Плеер Yummy" episodes, with the teams, take the place of the extra list and follow the YummyPlayer setting
+- YummyPlayer starts with the team picked in the episode list, ahead of the dubbing remembered for the title
+
 ## [0.65.2] - 2026-12-22
 
 ### Added

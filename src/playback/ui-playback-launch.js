@@ -456,13 +456,17 @@
         }
 
         // What YummyPlayer is told: the dubbing to start with and the skip setting.
-        function yummyPlayerOptions(card, voices) {
+        // YummyAnime lists YummyPlayer one team at a time; the team picked in the
+        // episode list comes before the dubbing remembered for the title.
+        function yummyPlayerOptions(card, voices, group) {
             var remote = window.LampaYaniEmbeddedRemote;
             var utils = window.LampaYaniUiUtils;
+            var team = String(group && group.title || '').replace(/^[★▶]\s*/, '');
+            if (/^yummyplayer$/i.test(team)) team = '';
             return {
                 audio: function (audios) {
                     var own = yummyAudioMemory.get(card);
-                    return remote.pickAudio(audios, (own ? [own] : []).concat(voices || []), utils && utils.translationKey);
+                    return remote.pickAudio(audios, (team ? [team] : []).concat(own ? [own] : [], voices || []), utils && utils.translationKey);
                 },
                 audioChosen: function (value) {
                     yummyAudioMemory.set(card, value.label || value.alias);
@@ -523,7 +527,7 @@
                     return {url: url, resume: resumePosition(next), title: episodeTitle(card, next)};
                 },
                 close: function () { if (embeddedSession === session) embeddedSession = null; },
-                yummy: yummy ? yummyPlayerOptions(card, voices) : null
+                yummy: yummy ? yummyPlayerOptions(card, voices, group) : null
             };
             embeddedSession = session;
         }

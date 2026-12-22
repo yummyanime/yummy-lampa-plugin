@@ -51,14 +51,28 @@
     // Lampa hears nothing and is not obeyed. A page served from file:// (the
     // TV apps) has the origin "null", which postMessage cannot target, so
     // there it is "*". `start_from` makes the page open at the saved place.
+    // Other parameters of the address (YummyAnime's own links pick the team
+    // with `default_audio`) are kept.
     function pageUrl(url, resume, origin) {
-        var match = YUMMY_PAGE.exec(String(url || '').replace(/^\/\//, 'https://'));
+        var address = String(url || '').replace(/^\/\//, 'https://');
+        var match = YUMMY_PAGE.exec(address);
         if (!match) return url;
         origin = /^https?:\/\/[^\/?#]+$/i.test(String(origin || '')) ? String(origin) : '*';
-        var query = '?parent_origin=' + encodeURIComponent(origin);
+        var kept = (address.split('?')[1] || '').split('&').filter(function (part) {
+            return part && !/^(parent_origin|start_from)(=|$)/.test(part);
+        });
+        var query = kept.concat('parent_origin=' + encodeURIComponent(origin));
         resume = Math.floor(Number(resume) || 0);
-        if (resume >= RESUME_FROM) query += '&start_from=' + resume;
-        return match[1] + query;
+        if (resume >= RESUME_FROM) query.push('start_from=' + resume);
+        return match[1] + '?' + query.join('&');
+    }
+
+    // True when the list already holds YummyPlayer episodes (YummyAnime now
+    // lists them itself as "Плеер Yummy", one dubbing per team).
+    function hasYummyVideos(list) {
+        return (Array.isArray(list) ? list : []).some(function (video) {
+            return Boolean(video && YUMMY_PAGE.test(String(video.iframe_url || '').replace(/^\/\//, 'https://')));
+        });
     }
 
     function yummyVideos(id, rows) {
@@ -644,6 +658,7 @@
         episodeOf: episodeOf,
         pickAudio: pickAudio,
         yummyVideos: yummyVideos,
+        hasYummyVideos: hasYummyVideos,
         kindOf: kindOf,
         clock: clock
     };

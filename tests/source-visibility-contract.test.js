@@ -9,6 +9,12 @@ const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 assert.match(ui, /var PLAYBACK_SOURCE_IDS = \['kodik', 'vk', 'alloha', 'cvh', 'sibnet', 'aksor', 'aniliberty', 'animevost', 'yummyplayer', 'anidub', 'amedia', 'sameband', 'animebesst', 'animeon']/);
 assert.match(ui, /function isPlaybackSourceEnabled\(sourceId\)/);
 assert.match(ui, /function playbackSourceId\(group\)/);
+// "Плеер Yummy" from YummyAnime is YummyPlayer: one source, one toggle.
+assert.match(ui, /function playbackSourceId\(group\) \{[\s\S]{0,300}yummy\(\\s\|\$\)\/\.test\(String\(group\.player[\s\S]{0,80}return 'yummyplayer'/);
+assert.match(ui, /if \(LampaYaniEmbeddedRemote\.hasYummyVideos\(list\)\) return result;/);
+// The team picked in the list is the dubbing YummyPlayer starts with.
+assert.match(playbackLaunch, /function yummyPlayerOptions\(card, voices, group\)[\s\S]{0,700}\(team \? \[team\] : \[\]\)\.concat\(own \? \[own\] : \[\], voices/);
+assert.match(playbackLaunch, /yummyPlayerOptions\(card, voices, group\)/);
 assert.match(settingsSource, /yani_display_sources_title/);
 assert.match(ui, /vk: 'VK'/);
 assert.match(playbackLaunch, /isVkPlaybackSource\(url, group\)[\s\S]{0,200}vk_stream_unavailable/);

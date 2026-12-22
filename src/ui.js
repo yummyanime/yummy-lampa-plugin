@@ -128,9 +128,11 @@
             return resolverSources.withVideos(card, withAnimeVost).catch(function () { return withAnimeVost; });
         }).then(function (result) {
             return yummy.then(function (rows) {
+                var list = result && result.response || result;
+                // YummyAnime's own "Плеер Yummy" episodes come with the teams.
+                if (LampaYaniEmbeddedRemote.hasYummyVideos(list)) return result;
                 var extra = LampaYaniEmbeddedRemote.yummyVideos(card && card.yani_id, rows);
                 if (!extra.length) return result;
-                var list = result && result.response || result;
                 var merged = (Array.isArray(list) ? list : []).concat(extra);
                 return result && result.response ? Object.assign({}, result, {response: merged}) : merged;
             });
@@ -1683,6 +1685,8 @@
     function playbackSourceId(group) {
         var key = String(group && (group.player || group.title || group.source) || '').toLowerCase();
         if (!key) return '';
+        // YummyAnime names YummyPlayer "Плеер Yummy".
+        if (/(^|\s)yummy(\s|$)/.test(String(group.player || '').toLowerCase())) return 'yummyplayer';
         for (var i = 0; i < PLAYBACK_SOURCE_IDS.length; i++) {
             if (key.indexOf(PLAYBACK_SOURCE_IDS[i]) >= 0) return PLAYBACK_SOURCE_IDS[i];
         }
