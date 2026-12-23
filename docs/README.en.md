@@ -58,7 +58,6 @@ This is the technical documentation. For installation and everyday use, see the 
 - with the resolver running and a Ukrainian interface, Ukrainian dubbings from the AnimeOn catalogue played through Ashdi, matched by the MyAnimeList id and offered only when Ashdi serves the resolver's country;
 - automatic next-episode playback with its stream resolved in advance, also after an external Android player played an episode to the end;
 - YummyAnime ratings coloured by score (red below 5, amber from 5 to 7, green from 7) on cards, the title page, the schedule and Lampa's own full card; can be turned off;
-- optional, disabled-by-default YummyTV app integration;
 - YummyAnime button on standard Lampa cards (a Kinopoisk, Shikimori or MyAnimeList id on the card looks the title up directly through the catalog id filters) and Online registration when that module is available;
 - all video sources and dubbings returned by the YummyAnime API (filtered by the Show sources settings);
 - local playback history, one-click resume, episode duration and view counts;
@@ -181,7 +180,7 @@ On Android the external option opens the system’s installed-app chooser. Lampa
 
 When watching, the voice menu is titled **Choose dubbing and source**. Each row shows the dubbing team and the source name.
 
-Moon pages are resolved directly only on Android, where Lampa's native request layer can supply the required Referer and Origin headers. WebOS and browser builds retain the embedded Moon player. Mikai discovery is not included because the YummyTV availability service requires a private application signature; embedding it in plugin JavaScript would expose that credential.
+Moon pages are resolved directly only on Android, where Lampa's native request layer can supply the required Referer and Origin headers. WebOS and browser builds retain the embedded Moon player. Mikai discovery is not included because its availability service requires a private application signature; embedding it in plugin JavaScript would expose that credential.
 
 ## Playback and sources such as Alloha
 
@@ -200,8 +199,6 @@ The extension handles Alloha in this order:
 On LG webOS and Samsung Tizen the embedded Kodik and Alloha players are driven with the remote (`src/playback/embedded-remote.js`): OK pauses, Left and Right seek, Back leaves. They report their position back, so progress is saved and auto-next works there too. Other platforms keep the source page's own controls.
 
 When a direct-stream adapter and the source web player are both available, a TV-friendly menu lets the viewer choose between the Lampa player and the Alloha web player. Auto-next keeps using the direct stream without opening another dialog. If neither direct-stream adapter is configured and the web fallback is disabled, selecting Alloha shows a warning and playback is blocked. This prevents an iframe from being sent to an incompatible media player. Playable direct-stream sources are sorted above unresolved Alloha entries. An empty server address disables the corresponding adapter, and the extension contains no Alloha or Lampac credentials.
-
-The optional YummyTV integration is available only on Android TV, is disabled by default, and can be enabled separately under `Settings → YummyAnime → Additional integrations`. It only opens the title in the separately installed YummyTV application; it is not an Alloha resolver and is not required for normal extension use.
 
 ## Implemented
 

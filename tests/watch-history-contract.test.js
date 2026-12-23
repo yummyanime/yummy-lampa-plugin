@@ -365,5 +365,5 @@ assert.match(detailModule, /if \(detailFocus\.target\(\) === continueButton\[0\]
     'focus remembered on a removed Continue button moves to Watch');
 assert.match(detailModule, /comp\.start = function \(\) \{\s*refreshDetailWatchState\(\);\s*refreshContinueButton\(\);/,
     'the button is refreshed when the title page is shown again');
-assert.match(fs.readFileSync('src/ui.js', 'utf8'), /openTitlePlaybackOptions: openTitlePlaybackOptions,\s*openVideos: openVideos,/);
+assert.match(fs.readFileSync('src/ui.js', 'utf8'), /openVideos: openVideos,/);
 console.log('Continue button checks passed');

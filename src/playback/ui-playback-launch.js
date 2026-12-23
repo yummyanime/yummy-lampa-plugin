@@ -264,7 +264,7 @@
             };
             if (!isExternalPlayableUrl(current.url, current.source)) {
                 // The user already chose "watch in player". Asking again with the
-                // same YummyTV dialog left a stale Select onBack that then reported
+                // same dialog left a stale Select onBack that then reported
                 // the player as unavailable.
                 if (openEmbeddedEpisode(card, group, selected, current.url)) return;
                 showExternalPlaybackOptions(card, {

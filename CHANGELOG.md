@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.7] - 2026-12-23
+
+### Removed
+
+- The YummyTV integration: the setting on Android TV and the choice of that app after Watch, since it is not an official YummyAnime app
+
 ## [0.65.6] - 2026-12-23
 
 ### Added

@@ -13,7 +13,6 @@
         var RESOLVER_SITE_IDS = ['anidub', 'amedia', 'sameband', 'animebesst'];
         var showUsagePolicy = deps.showUsagePolicy;
         var acknowledgeAllohaWebNotice = deps.acknowledgeAllohaWebNotice;
-        var isAndroidTvPlatform = deps.isAndroidTvPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
         var playbackSourceDefaultEnabled = deps.playbackSourceDefaultEnabled;
         var playbackSourceLabel = deps.playbackSourceLabel;
@@ -417,14 +416,6 @@
             });
 
             addParam(settingsSectionParam('yani_playback_services_title', t('settings_integrations_section'), 'integrations'));
-
-            if (isAndroidTvPlatform()) {
-                addParam({
-                    component: 'yani_options',
-                    param: {name: 'yani_yummytv_enabled', type: 'trigger', default: false},
-                    field: {name: t('yummytv_integration'), description: t('yummytv_integration_description')}
-                });
-            }
 
             var resolverUrl = window.LampaYaniResolver ? LampaYaniResolver.baseUrl() : '';
             addParam({

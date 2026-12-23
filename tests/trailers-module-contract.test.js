@@ -23,7 +23,7 @@ assert.match(trailers, /openExternalVideo\(url, title, \{youtubeIntent: true\}\)
 // no handler for a literal "intent" scheme - that is what produced "No
 // application can perform this action" for every YouTube trailer. The fix is to
 // stop building that string at all and hand Android a plain, App-Links-verified
-// https URL, exactly how YummyTV opens trailers (ExternalIntentUtils.kt: a bare
+// https URL (a bare
 // ACTION_VIEW + CATEGORY_BROWSABLE on the unmodified URL).
 [ui, externalPlayer].forEach((code) => {
     assert.doesNotMatch(code, /'intent:\/\//, 'no intent-URI scheme may be constructed for external playback');

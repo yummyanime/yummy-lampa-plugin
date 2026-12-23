@@ -49,7 +49,6 @@ const context = {
             videoData: function (video) { return video && video.data || {}; },
             normalizeVideoUrl: function (url) { return url || ''; },
             videoHost: function () { return ''; },
-            yummyTvDetailsUrl: function () { return ''; },
             isEpisodeFinished: function (position, duration, flags) {
                 return Boolean(flags && flags.finished) || Number(duration) > 0 && Number(position) / Number(duration) >= 0.9;
             }

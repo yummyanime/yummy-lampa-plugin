@@ -190,22 +190,6 @@
         return false;
     }
 
-    function isAndroidTvPlatform() {
-        if (!isAndroidPlatform()) return false;
-        var lampa = window.Lampa;
-        var platform = lampa && lampa.Platform;
-        if (platform && typeof platform.is === 'function' && (
-            platform.is('android_tv') || platform.is('androidtv') || platform.is('google_tv')
-        )) return true;
-        var platformName = platform && typeof platform.get === 'function' ? String(platform.get() || '') : '';
-        if (/android[ _-]?tv|google[ _-]?tv/i.test(platformName)) return true;
-        var userAgent = window.navigator && window.navigator.userAgent ? String(window.navigator.userAgent) : '';
-        if (/android tv|google tv|aft\w*|bravia|shield android tv|smart-tv|smarttv/i.test(userAgent)) return true;
-        // Android TV WebViews commonly omit the Mobile token. Android phones and
-        // tablets include it, so the integration stays hidden there.
-        return !/\bmobile\b/i.test(userAgent);
-    }
-
     function isWebOsPlatform() {
         var lampa = window.Lampa;
         var platform = lampa && lampa.Platform;
@@ -437,12 +421,6 @@
         }
         var value = Number(card && (card.yani_rating || card.vote_average) || 0);
         return value > 0 ? value : 0;
-    }
-
-    function yummyTvDetailsUrl(animeId) {
-        var id = Number(animeId);
-        if (!isFinite(id) || id <= 0) return '';
-        return 'yummytv://details/' + Math.floor(id);
     }
 
     function internalPlayerItem(item) {
@@ -879,7 +857,6 @@
         lightMode: lightMode,
         lightModeState: lightModeState,
         applyLightMode: applyLightMode,
-        isAndroidTvPlatform: isAndroidTvPlatform,
         isTizenPlatform: isTizenPlatform,
         usesEmbeddedRemote: usesEmbeddedRemote,
         isWebOsPlatform: isWebOsPlatform,
@@ -892,7 +869,6 @@
         titleEditSimilarity: titleEditSimilarity,
         isAnimeTmdbCard: isAnimeTmdbCard,
         yummyRatingValue: yummyRatingValue,
-        yummyTvDetailsUrl: yummyTvDetailsUrl,
         internalPlayerItem: internalPlayerItem,
         detailRouteId: detailRouteId,
         formatWatchedEpisodeNumbers: formatWatchedEpisodeNumbers,

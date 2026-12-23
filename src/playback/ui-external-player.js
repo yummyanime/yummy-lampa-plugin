@@ -2,7 +2,7 @@
     'use strict';
 
     // Hands playback to something outside Lampa - an Android player app, the
-    // YouTube app, YummyTV or the system browser - and restores the title card
+    // YouTube app or the system browser - and restores the title card
     // and its focus when the viewer comes back.
 
     function create(deps) {
@@ -13,7 +13,6 @@
         var playbackReturnSnapshot = deps.playbackReturnSnapshot;
         var restorePlaybackInteraction = deps.restorePlaybackInteraction;
         var showPlaybackSelect = deps.showPlaybackSelect;
-        var isAndroidTvPlatform = deps.isAndroidTvPlatform;
         var isExternalPlayableUrl = deps.isExternalPlayableUrl;
 
         var externalRestoreState = {
@@ -91,9 +90,7 @@
             // application can perform this action" - exactly the failure this was
             // written to work around. A verified https:// link needs none of that:
             // Android's own package manager already routes it to the installed
-            // YouTube app via App Links, which is also how YummyTV opens trailers
-            // (see ExternalIntentUtils.kt - a plain ACTION_VIEW + CATEGORY_BROWSABLE
-            // on the unmodified URL, no intent-URI construction at all).
+            // YouTube app via App Links.
             if (options.youtubeIntent && openAndroidAppUri(url)) return true;
             return openExternalUri(url);
         }
@@ -125,29 +122,6 @@
                 return true;
             })) return true;
             cancelExternalRestore();
-            return false;
-        }
-
-        function yummyTvEnabled() {
-            if (!isAndroidTvPlatform()) return false;
-            if (!Lampa.Storage || !Lampa.Storage.get) return false;
-            var value = Lampa.Storage.get('yani_yummytv_enabled', false);
-            return value === true || value === 'true' || value === 1 || value === '1';
-        }
-
-        function yummyTvAnimeId(card) {
-            return card && (card.yani_id || card.anime_id || card.yummy_id);
-        }
-
-        function openYummyTv(card) {
-            if (!yummyTvEnabled()) return false;
-            var url = LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card));
-            if (!url) {
-                Lampa.Noty.show(t('yummytv_id_missing'));
-                return false;
-            }
-            if (openAndroidAppUri(url)) return true;
-            Lampa.Noty.show(t('yummytv_open_failed'));
             return false;
         }
 
@@ -311,14 +285,11 @@
         function showExternalPlaybackOptions(card, options) {
             options = options || {};
             var items = [];
-            var yummyTvUrl = yummyTvEnabled() ? LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card)) : '';
             if (options.url || options.onPlayer) {
                 items.push({title: t('watch_in_player'), subtitle: t('watch_in_player_description'), action: 'player'});
             }
-            if (yummyTvUrl) items.push({title: t('watch_in_yummytv'), subtitle: t('watch_in_yummytv_description'), action: 'yummytv'});
             if (!items.length || !Lampa.Select || !Lampa.Select.show) {
                 if (options.onPlayer && options.onPlayer()) return true;
-                if (yummyTvUrl && openYummyTv(card)) return true;
                 Lampa.Noty.show(t('external_stream_unavailable'));
                 restorePlaybackInteraction();
                 return false;
@@ -327,14 +298,11 @@
                 title: t('choose_playback'),
                 items: items,
                 onSelect: function (item) {
-                    if (item && item.action === 'player') {
-                        if (options.onPlayer && options.onPlayer()) return;
-                        if (options.url && openExternalUri(options.url)) return;
-                        Lampa.Noty.show(t('external_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
-                    }
-                    if (item && item.action === 'yummytv' && !openYummyTv(card)) restorePlaybackInteraction();
+                    if (!item || item.action !== 'player') return;
+                    if (options.onPlayer && options.onPlayer()) return;
+                    if (options.url && openExternalUri(options.url)) return;
+                    Lampa.Noty.show(t('external_stream_unavailable'));
+                    restorePlaybackInteraction();
                 }
             });
             return true;
@@ -380,9 +348,6 @@
             openExternalVideo: openExternalVideo,
             openExternalUri: openExternalUri,
             openAndroidAppUri: openAndroidAppUri,
-            yummyTvEnabled: yummyTvEnabled,
-            yummyTvAnimeId: yummyTvAnimeId,
-            openYummyTv: openYummyTv,
             prepareExternalRestore: prepareExternalRestore,
             cancelExternalRestore: cancelExternalRestore,
             currentControllerName: currentControllerName,

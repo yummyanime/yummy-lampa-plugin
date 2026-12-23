@@ -98,7 +98,7 @@ assert.match(watcher, /function activeStreamQuality\(context, state\)/,
 assert.match(streamResolver, /preferredQuality && qualities\[preferredQuality\]/,
     'CVH failover must keep the selected quality when it is still available');
 assert.match(watcher, /INTERNAL_PLAYBACK_RECOVERY_LIMIT = 3/,
-    'signed streams should receive the same bounded three-attempt recovery budget as YummyTV');
+    'signed streams should receive the same bounded three-attempt recovery budget');
 assert.match(watcher, /state\.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT/,
     'fatal-error recovery must stop after the shared attempt budget is exhausted');
 assert.match(watcher, /state\.recoveryAttempts >= INTERNAL_PLAYBACK_RECOVERY_LIMIT\) return offerAnotherSource\(generation, context, state\)/,

@@ -73,6 +73,6 @@ assert.match(guide, /\.\.\/assets\/yummyanime-watch\.webp/);
 assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /t\('official_plugin'\)/);
 assert.match(en, /Playback and sources such as Alloha/);
 assert.match(en, /web page rather than a playable video link/);
-assert.match(en, /it is not an Alloha resolver/);
+[root, en, ru, uk, guide].forEach((document) => assert.doesNotMatch(document, /YummyTV/i, 'the docs do not lead to an unofficial app'));
 
 console.log('documentation sync contract checks passed');

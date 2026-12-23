@@ -35,7 +35,6 @@ assert.deepStrictEqual(Array.from(utils.titleValues({title: 'Блам!', origina
 assert.deepStrictEqual(Array.from(utils.titleValues({name: 'Фрирен', alternative_titles: {results: [{title: "Frieren: Beyond Journey's End"}]}})),
 ['Фрирен', "Frieren: Beyond Journey's End"]);
 assert.strictEqual(utils.isAndroidPlatform(), false);
-assert.strictEqual(utils.isAndroidTvPlatform(), false);
 assert.strictEqual(utils.isWebOsPlatform(), false);
 // Web Lampa on a PC: Platform says 'browser', yet the Lampa.Android module and
 // its functions exist everywhere, and a desktop user agent has no "Mobile".
@@ -46,23 +45,19 @@ const browserContext = {window: {
 }};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), browserContext);
 assert.strictEqual(browserContext.window.LampaYaniUiUtils.isAndroidPlatform(), false, 'web Lampa is not Android');
-assert.strictEqual(browserContext.window.LampaYaniUiUtils.isAndroidTvPlatform(), false, 'no YummyTV choice in a desktop browser');
 const androidContext = {window: {Lampa: {Platform: {is: function (name) { return name === 'android'; }, get: function () { return 'android'; }}}}};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), androidContext);
 assert.strictEqual(androidContext.window.LampaYaniUiUtils.isAndroidPlatform(), true);
-assert.strictEqual(androidContext.window.LampaYaniUiUtils.isAndroidTvPlatform(), true);
 const androidPhoneContext = {window: {
     navigator: {userAgent: 'Mozilla/5.0 (Linux; Android 14; Mobile)'},
     Lampa: {Platform: {is: function (name) { return name === 'android'; }, get: function () { return 'android'; }}}
 }};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), androidPhoneContext);
-assert.strictEqual(androidPhoneContext.window.LampaYaniUiUtils.isAndroidTvPlatform(), false);
 const androidTvContext = {window: {
     navigator: {userAgent: 'Mozilla/5.0 (Linux; Android 12; Android TV)'},
     Lampa: {Platform: {is: function (name) { return name === 'android'; }, get: function () { return 'android'; }}}
 }};
 vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), androidTvContext);
-assert.strictEqual(androidTvContext.window.LampaYaniUiUtils.isAndroidTvPlatform(), true);
 const webOsPlatformContext = {window: {
     navigator: {userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV)'},
     Lampa: {Platform: {is: function (name) { return name === 'webos'; }, get: function () { return 'webos'; }}}
@@ -143,10 +138,6 @@ assert.strictEqual(utils.isAnimeTmdbCard({
 }), true);
 assert.ok(utils.titleTokenJaccard('класс убийц', 'клуб убийц') < 0.6);
 assert.ok(utils.titleEditSimilarity('класс убийц', 'клуб убийц') < 0.88);
-assert.strictEqual(utils.yummyTvDetailsUrl(10551), 'yummytv://details/10551');
-assert.strictEqual(utils.yummyTvDetailsUrl('23365'), 'yummytv://details/23365');
-assert.strictEqual(utils.yummyTvDetailsUrl(''), '');
-assert.strictEqual(utils.yummyTvDetailsUrl(-1), '');
 const internalItem = utils.internalPlayerItem({
     title: 'Episode 1',
     url: '//media.example/episode.m3u8',

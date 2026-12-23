@@ -10,19 +10,18 @@ const detail = fs.readFileSync('src/screens/ui-detail.js', 'utf8');
 const menu = fs.readFileSync('src/playback/ui-playback-menu.js', 'utf8');
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 const sources = ui + '\n' + menu;
-assert.match(detail, /beginPlaybackNavigation\(button, scroll\.render\(\)\);[\s\S]{0,100}openTitlePlaybackOptions\(data\)/);
+assert.match(detail, /beginPlaybackNavigation\(button, scroll\.render\(\)\);[\s\S]{0,100}openVideos\(data, false\)/);
 assert.match(menu, /function showPlaybackSelect\(params\)[\s\S]{0,1200}if \(settled\) return;[\s\S]{0,200}restorePlaybackInteraction\(\)/);
 assert.match(menu, /function loadVideosForPlayback/);
 assert.match(playbackLaunch, /function openEmbeddedEpisode/);
 assert.doesNotMatch(ui, /function restoreExternalFocus\(\)[\s\S]{0,300}if \(playbackReturnState\.active\) \{\s*cancelExternalRestore\(\)/,
-    'an active YummyTV return session must be restored, not cancelled');
+    'an active external player return session must be restored, not cancelled');
 assert.match(menu, /function chooseEpisode[\s\S]{0,2400}showEpisodeList\(card, group, videos, allVideos, resetItems, flags \|\| \{\}, alternatives\)/);
 assert.match(menu, /function showEpisodeList[\s\S]{0,1800}showPlaybackSelect\(\{/);
 assert.match(menu.slice(menu.indexOf("function openVideos("), menu.indexOf("function chooseEpisode(")), /showPlaybackSelect\(\{/);
 assert.match(menu, /function showDirectPlaybackOptions[\s\S]{0,2600}showPlaybackSelect\(\{/);
 assert.match(menu, /androidExternalPlayerAvailable/);
 assert.match(menu, /if \(items\.length === 1\)/);
-assert.match(menu, /function openTitlePlaybackOptions[\s\S]{0,900}showPlaybackSelect\(\{/);
 const actionsStart = menu.indexOf('function showYummyActions(card, originElement, originCollection)');
 const actionsEnd = menu.indexOf('\n        function openVideos', actionsStart);
 const actionsSource = menu.slice(actionsStart, actionsEnd);
@@ -62,8 +61,6 @@ assert.match(externalPlayer, /function externalPlaylistWindow[\s\S]{0,900}playli
 assert.match(playbackLaunch, /Lampa\.Player\.callback\(function \(\) \{[\s\S]{0,120}flushPlaybackProgress\(true, context\)/);
 assert.match(playbackLaunch, /playbackReturnState\.session !== session/,
     'a callback from the closing episode must not restore focus over the next player');
-assert.match(settingsSource, /param: \{name: 'yani_yummytv_enabled', type: 'trigger', default: false\}/);
-assert.match(externalPlayer, /Storage\.get\('yani_yummytv_enabled', false\)/);
 assert.match(sources, /var beginPlaybackNavigation = playbackMenu\.beginPlaybackNavigation|function beginPlaybackNavigation/);
 
 const settingsStart = settingsSource.indexOf("settingsSectionParam('yani_home_sections_title'");

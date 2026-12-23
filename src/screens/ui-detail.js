@@ -387,7 +387,6 @@
         var openGenreCatalog = deps.openGenreCatalog;
         var openSubjectCatalog = deps.openSubjectCatalog;
         var beginPlaybackNavigation = deps.beginPlaybackNavigation;
-        var openTitlePlaybackOptions = deps.openTitlePlaybackOptions;
         var openVideos = deps.openVideos;
         var openTrailers = deps.openTrailers;
         var lampaIcon = deps.lampaIcon;
@@ -771,12 +770,10 @@
             }
             var actions = $('<div class="yani-detail__actions"></div>');
             button = $('<div class="yani-detail__button yani-detail__button--watch selector"></div>').text(t('watch'));
-            // Keep playback behind one action. When YummyTV is enabled the
-            // destination is selected first; regular playback then opens the
-            // dubbing/source and episode selectors as before.
+            // One action leads to the dubbing, source and episode.
             button.on('hover:enter click.yaniWatch', function () {
                 beginPlaybackNavigation(button, scroll.render());
-                openTitlePlaybackOptions(data);
+                openVideos(data, false);
             });
             bindDetailButtonFocus(button);
             // Straight to the episode in progress with its dubbing and source,

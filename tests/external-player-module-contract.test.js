@@ -9,7 +9,7 @@ const build = fs.readFileSync('build.js', 'utf8');
 assert.match(build, /'src\/playback\/ui-external-player\.js'[\s\S]*'src\/ui\.js'/,
     'the external player module must load before the main UI');
 assert.match(ui, /var externalPlayer = LampaYaniExternalPlayer\.create\(\{/);
-['openExternalVideo', 'openExternalUri', 'openAndroidAppUri', 'openYummyTv', 'prepareExternalRestore',
+['openExternalVideo', 'openExternalUri', 'openAndroidAppUri', 'prepareExternalRestore',
     'cancelExternalRestore', 'restoreExternalFocus', 'installExternalRestoreHooks', 'tryExternalOpen'].forEach((name) => {
     assert.doesNotMatch(ui, new RegExp('function ' + name + '\\('), name + ' belongs to ui-external-player.js');
     assert.match(source, new RegExp('function ' + name + '\\('), name + ' must live in ui-external-player.js');
@@ -27,7 +27,7 @@ assert.ok(trailersAt > openAt, 'openExternalVideo must be assigned before it is 
 const context = {window: {}};
 vm.runInNewContext(source, context);
 const api = context.window.LampaYaniExternalPlayer.create({});
-['openExternalVideo', 'openExternalUri', 'openAndroidAppUri', 'yummyTvEnabled', 'yummyTvAnimeId', 'openYummyTv',
+['openExternalVideo', 'openExternalUri', 'openAndroidAppUri',
     'prepareExternalRestore', 'cancelExternalRestore', 'currentControllerName', 'showExternalPlaybackOptions'].forEach((name) => {
     assert.strictEqual(typeof api[name], 'function', name + ' must be exported');
 });

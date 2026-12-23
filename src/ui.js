@@ -231,9 +231,6 @@
         openPlaybackBrowser: function (options) { return playbackBrowser.open(options); },
         openExternalPlayer: function (current, playlist, card) { return openExternalPlayer(current, playlist, card); },
         playInternalPlayer: function (current, playlist) { return playInternalPlayer(current, playlist); },
-        yummyTvEnabled: function () { return yummyTvEnabled(); },
-        yummyTvAnimeId: function (card) { return yummyTvAnimeId(card); },
-        openYummyTv: function (card) { return openYummyTv(card); },
         cancelExternalRestore: function () { return cancelExternalRestore(); },
         loadVideos: function (id, options) { return videoData.payload(id, options); },
         clearEpisodeProgress: function (card, videos) {
@@ -259,7 +256,6 @@
     var openVideos = playbackMenu.openVideos;
     var chooseEpisode = playbackMenu.chooseEpisode;
     var showDirectPlaybackOptions = playbackMenu.showDirectPlaybackOptions;
-    var openTitlePlaybackOptions = playbackMenu.openTitlePlaybackOptions;
 
 
     var afterWatch = LampaYaniAfterWatch.create({
@@ -321,15 +317,11 @@
         playbackReturnSnapshot: function () { return playbackReturnSnapshot(); },
         restorePlaybackInteraction: function (snapshot, options) { return restorePlaybackInteraction(snapshot, options); },
         showPlaybackSelect: function (params) { return showPlaybackSelect(params); },
-        isAndroidTvPlatform: function () { return isAndroidTvPlatform(); },
         isExternalPlayableUrl: function (url, source) { return isExternalPlayableUrl(url, source); }
     });
     var openExternalVideo = externalPlayer.openExternalVideo;
     var openExternalUri = externalPlayer.openExternalUri;
     var openAndroidAppUri = externalPlayer.openAndroidAppUri;
-    var yummyTvEnabled = externalPlayer.yummyTvEnabled;
-    var yummyTvAnimeId = externalPlayer.yummyTvAnimeId;
-    var openYummyTv = externalPlayer.openYummyTv;
     var prepareExternalRestore = externalPlayer.prepareExternalRestore;
     var cancelExternalRestore = externalPlayer.cancelExternalRestore;
     var currentControllerName = externalPlayer.currentControllerName;
@@ -1363,7 +1355,6 @@
             openGenreCatalog: openGenreCatalog,
             openSubjectCatalog: openSubjectCatalog,
             beginPlaybackNavigation: beginPlaybackNavigation,
-            openTitlePlaybackOptions: openTitlePlaybackOptions,
             openVideos: openVideos,
             openTrailers: openTrailers,
             lampaIcon: lampaIcon,
@@ -1623,12 +1614,6 @@
         var name = platform && platform.get ? String(platform.get() || '').toLowerCase() : '';
         if (name && !/^(web|browser|unknown)$/.test(name)) return false;
         return Boolean(window.location && /^https?:$/.test(window.location.protocol));
-    }
-
-    function isAndroidTvPlatform() {
-        return window.LampaYaniUiUtils && typeof LampaYaniUiUtils.isAndroidTvPlatform === 'function'
-            ? LampaYaniUiUtils.isAndroidTvPlatform()
-            : false;
     }
 
     function isWebOsPlatform() {
@@ -2184,7 +2169,6 @@
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },
         acknowledgeAllohaWebNotice: function () { return acknowledgeAllohaWebNotice(); },
-        isAndroidTvPlatform: function () { return isAndroidTvPlatform(); },
         isWebOsPlatform: function () { return isWebOsPlatform(); },
         playbackSourceDefaultEnabled: function (sourceId) { return playbackSourceDefaultEnabled(sourceId); },
         playbackSourceLabel: function (sourceId) { return playbackSourceLabel(sourceId); },

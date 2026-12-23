@@ -3,7 +3,6 @@ const fs = require('fs');
 
 const ui = fs.readFileSync('src/ui.js', 'utf8');
 const settingsSource = fs.readFileSync('src/ui/ui-settings.js', 'utf8');
-const externalPlayer = fs.readFileSync('src/playback/ui-external-player.js', 'utf8');
 const css = fs.readFileSync('style.css', 'utf8');
 
 const settingsOrder = [
@@ -37,10 +36,8 @@ assert.match(settingsSource, /name: storageKey, type: 'trigger', default: playba
     'source switches must use their safe defaults');
 assert.match(settingsSource, /experimental && triggerSettingEnabled\(value, storageKey, false\)[\s\S]{0,300}source_external_support_warning/,
     'enabling an experimental source must show a compatibility warning');
-assert.match(settingsSource, /if \(isAndroidTvPlatform\(\)\) \{[\s\S]{0,260}name: 'yani_yummytv_enabled', type: 'trigger', default: false/,
-    'the disabled-by-default YummyTV setting must only be registered on Android TV');
-assert.match(externalPlayer, /function yummyTvEnabled\(\) \{[\s\S]{0,100}if \(!isAndroidTvPlatform\(\)\) return false/,
-    'stored YummyTV state must stay inactive outside Android TV');
+// YummyTV is somebody else's app: the official extension does not lead to it.
+assert.doesNotMatch(fs.readFileSync('dist/index.js', 'utf8'), /yummytv:|yani_yummytv|openYummyTv|_yummytv/i, 'the bundle must not open YummyTV');
 assert.match(settingsSource, /function settingsSectionParam\(name, label, tone, first, description, component\)/,
     'settings section headers must share one non-interactive decorator');
 assert.match(settingsSource, /name: 'yani_settings_entry_guard', type: 'button'[\s\S]{0,240}onChange: function \(\) \{ return false; \}/,

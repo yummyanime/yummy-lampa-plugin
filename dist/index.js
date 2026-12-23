@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.6',
-        build: {hash: '776014d840', date: '2026-12-23', type: 'test'},
+        version: '0.65.7',
+        build: {hash: '7565a25763', date: '2026-12-23', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -589,13 +589,8 @@ function pluginYummyAnime() {
     messages.en.unsubscribe_dubbing = 'Unsubscribe: {dubbing}';
     messages.en.video_quality = 'Quality';
     messages.en.quality_auto = 'auto';
-    messages.ru.open_yummytv = 'Открыть в YummyTV';
-    messages.ru.yummytv_open_failed = 'Не удалось открыть YummyTV. Убедитесь, что приложение установлено';
-    messages.ru.yummytv_id_missing = 'Не удалось определить ID тайтла YummyAnime';
     messages.ru.watch_in_player = 'Смотреть через YummyAnime';
     messages.ru.watch_in_player_description = 'Выбрать озвучку, источник и способ воспроизведения';
-    messages.ru.watch_in_yummytv = 'Смотреть в YummyTV';
-    messages.ru.watch_in_yummytv_description = 'Открыть тайтл в установленном приложении YummyTV';
     messages.ru.choose_playback = 'Выберите плеер';
     messages.ru.playback_target_webos = 'Плеер webOS';
     messages.ru.player_preference_webos_description = 'Где воспроизводить прямые видеопотоки: спрашивать каждый раз, внутренний плеер Lampa или системный плеер телевизора LG. В плеере webOS не работают автопереход, пропуск опенинга и запись прогресса; VK всегда открывается во внутреннем плеере';
@@ -674,8 +669,6 @@ function pluginYummyAnime() {
     messages.ru.source_external_support_warning = '{source} включён. Стабильное воспроизведение без дополнительного внешнего функционала не гарантируется.';
     messages.ru.no_enabled_sources = 'Все источники скрыты в настройках. Включите хотя бы один в «Отображать источники»';
     messages.ru.choose_voice = 'Выберите озвучку и источник';
-    messages.ru.yummytv_integration = 'Интеграция с YummyTV';
-    messages.ru.yummytv_integration_description = 'Показывать необязательные кнопки открытия тайтлов в приложении YummyTV';
     messages.ru.lampac_server = 'Сервер Lampac';
     messages.ru.lampac_server_description = 'Необязательный собственный сервер для получения прямого потока Alloha';
     messages.ru.lampac_server_prompt = 'Адрес Lampac, например http://192.168.1.10:9118. Оставьте пустым для отключения';
@@ -805,13 +798,8 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выб�
     messages.ru.usage_policy_privacy = 'Сбор и обработку данных аккаунта описывает политика конфиденциальности YummyAnime: {site}pages/privacy';
     messages.ru.usage_policy_settings_description = 'Устанавливая и включая расширение, вы автоматически соглашаетесь с установленными правилами. Открыть политику использования';
     messages.ru.api_settings = 'YummyAnime API';
-    messages.en.open_yummytv = 'Open in YummyTV';
-    messages.en.yummytv_open_failed = 'Could not open YummyTV. Make sure the app is installed';
-    messages.en.yummytv_id_missing = 'Could not determine the YummyAnime title ID';
     messages.en.watch_in_player = 'Watch via YummyAnime';
     messages.en.watch_in_player_description = 'Choose dubbing, source and playback player';
-    messages.en.watch_in_yummytv = 'Watch in YummyTV';
-    messages.en.watch_in_yummytv_description = 'Open the title in the installed YummyTV app';
     messages.en.choose_playback = 'Choose a player';
     messages.en.playback_target_webos = 'webOS player';
     messages.en.player_preference_webos_description = 'Where to play direct video streams: ask every time, internal Lampa player, or the LG TV system player. Auto-next, intro skipping and progress recording do not work in the webOS player; VK always opens in the internal player';
@@ -890,8 +878,6 @@ messages.ru.cvh_page_silent = 'Плеер CVH не запустился. Выб�
     messages.en.source_external_support_warning = '{source} is enabled. Reliable playback is not guaranteed without additional external functionality.';
     messages.en.no_enabled_sources = 'All sources are hidden in settings. Enable at least one under “Show sources”';
     messages.en.choose_voice = 'Choose dubbing and source';
-    messages.en.yummytv_integration = 'YummyTV integration';
-    messages.en.yummytv_integration_description = 'Show optional actions for opening titles in the YummyTV app';
     messages.en.lampac_server = 'Lampac server';
     messages.en.lampac_server_description = 'Optional self-hosted server for resolving a direct Alloha stream';
     messages.en.lampac_server_prompt = 'Lampac URL, for example http://192.168.1.10:9118. Leave empty to disable';
@@ -1427,13 +1413,8 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.unsubscribe_dubbing = 'Відписатися: {dubbing}';
     messages.uk.video_quality = 'Якість';
     messages.uk.quality_auto = 'авто';
-    messages.uk.open_yummytv = 'Відкрити в YummyTV';
-    messages.uk.yummytv_open_failed = 'Не вдалося відкрити YummyTV. Переконайтеся, що застосунок установлено';
-    messages.uk.yummytv_id_missing = 'Не вдалося визначити ID тайтлу YummyAnime';
     messages.uk.watch_in_player = 'Дивитися в плеєрі';
     messages.uk.watch_in_player_description = 'Відкрити джерело у зовнішньому плеєрі або браузері';
-    messages.uk.watch_in_yummytv = 'Дивитися в YummyTV';
-    messages.uk.watch_in_yummytv_description = 'Відкрити тайтл у встановленому застосунку YummyTV';
     messages.uk.choose_playback = 'Виберіть спосіб перегляду';
     messages.uk.watch_external_player = 'Зовнішній плеєр';
     messages.uk.watch_external_player_description = 'Відкрити потік у зовнішньому Android-плеєрі';
@@ -1459,8 +1440,6 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.playback_target_external = 'Зовнішній плеєр';
     messages.uk.playback_target_internal = 'Внутрішній плеєр Lampa';
     messages.uk.playback_services = 'Джерела відтворення';
-    messages.uk.yummytv_integration = 'Інтеграція з YummyTV';
-    messages.uk.yummytv_integration_description = 'Показувати необов’язкові дії для відкриття тайтлів у застосунку YummyTV';
     messages.uk.lampac_server = 'Сервер Lampac';
     messages.uk.lampac_server_description = 'Необов’язковий власний сервер для отримання прямого потоку Alloha';
     messages.uk.lampac_server_prompt = 'Адреса Lampac, наприклад http://192.168.1.10:9118. Залиште порожнім для вимкнення';
@@ -6791,22 +6770,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return false;
     }
 
-    function isAndroidTvPlatform() {
-        if (!isAndroidPlatform()) return false;
-        var lampa = window.Lampa;
-        var platform = lampa && lampa.Platform;
-        if (platform && typeof platform.is === 'function' && (
-            platform.is('android_tv') || platform.is('androidtv') || platform.is('google_tv')
-        )) return true;
-        var platformName = platform && typeof platform.get === 'function' ? String(platform.get() || '') : '';
-        if (/android[ _-]?tv|google[ _-]?tv/i.test(platformName)) return true;
-        var userAgent = window.navigator && window.navigator.userAgent ? String(window.navigator.userAgent) : '';
-        if (/android tv|google tv|aft\w*|bravia|shield android tv|smart-tv|smarttv/i.test(userAgent)) return true;
-        // Android TV WebViews commonly omit the Mobile token. Android phones and
-        // tablets include it, so the integration stays hidden there.
-        return !/\bmobile\b/i.test(userAgent);
-    }
-
     function isWebOsPlatform() {
         var lampa = window.Lampa;
         var platform = lampa && lampa.Platform;
@@ -7038,12 +7001,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
         var value = Number(card && (card.yani_rating || card.vote_average) || 0);
         return value > 0 ? value : 0;
-    }
-
-    function yummyTvDetailsUrl(animeId) {
-        var id = Number(animeId);
-        if (!isFinite(id) || id <= 0) return '';
-        return 'yummytv://details/' + Math.floor(id);
     }
 
     function internalPlayerItem(item) {
@@ -7480,7 +7437,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         lightMode: lightMode,
         lightModeState: lightModeState,
         applyLightMode: applyLightMode,
-        isAndroidTvPlatform: isAndroidTvPlatform,
         isTizenPlatform: isTizenPlatform,
         usesEmbeddedRemote: usesEmbeddedRemote,
         isWebOsPlatform: isWebOsPlatform,
@@ -7493,7 +7449,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         titleEditSimilarity: titleEditSimilarity,
         isAnimeTmdbCard: isAnimeTmdbCard,
         yummyRatingValue: yummyRatingValue,
-        yummyTvDetailsUrl: yummyTvDetailsUrl,
         internalPlayerItem: internalPlayerItem,
         detailRouteId: detailRouteId,
         formatWatchedEpisodeNumbers: formatWatchedEpisodeNumbers,
@@ -9768,7 +9723,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var RESOLVER_SITE_IDS = ['anidub', 'amedia', 'sameband', 'animebesst'];
         var showUsagePolicy = deps.showUsagePolicy;
         var acknowledgeAllohaWebNotice = deps.acknowledgeAllohaWebNotice;
-        var isAndroidTvPlatform = deps.isAndroidTvPlatform;
         var isWebOsPlatform = deps.isWebOsPlatform;
         var playbackSourceDefaultEnabled = deps.playbackSourceDefaultEnabled;
         var playbackSourceLabel = deps.playbackSourceLabel;
@@ -10172,14 +10126,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
 
             addParam(settingsSectionParam('yani_playback_services_title', t('settings_integrations_section'), 'integrations'));
-
-            if (isAndroidTvPlatform()) {
-                addParam({
-                    component: 'yani_options',
-                    param: {name: 'yani_yummytv_enabled', type: 'trigger', default: false},
-                    field: {name: t('yummytv_integration'), description: t('yummytv_integration_description')}
-                });
-            }
 
             var resolverUrl = window.LampaYaniResolver ? LampaYaniResolver.baseUrl() : '';
             addParam({
@@ -15873,9 +15819,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var openPlaybackBrowser = deps.openPlaybackBrowser || function () { return false; };
         var openExternalPlayer = deps.openExternalPlayer || function () { return false; };
         var playInternalPlayer = deps.playInternalPlayer || function () { return false; };
-        var yummyTvEnabled = deps.yummyTvEnabled || function () { return false; };
-        var yummyTvAnimeId = deps.yummyTvAnimeId || function () { return ''; };
-        var openYummyTv = deps.openYummyTv || function () { return false; };
         var loadVideos = deps.loadVideos || function (id, options) { return LampaYaniApi.videos(id, options); };
         // Sources outside the YummyAnime API (AniLiberty) add their episodes
         // to the payload here.
@@ -16843,29 +16786,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return true;
         }
 
-        function openTitlePlaybackOptions(card) {
-            var yummyTvUrl = yummyTvEnabled() ? LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card)) : '';
-            if (!yummyTvUrl || !Lampa.Select || !Lampa.Select.show) {
-                openVideos(card, false);
-                return;
-            }
-
-            showPlaybackSelect({
-                title: t('choose_playback'),
-                items: [
-                    {title: t('watch_in_player'), subtitle: t('watch_in_player_description'), action: 'player'},
-                    {title: t('watch_in_yummytv'), subtitle: t('watch_in_yummytv_description'), action: 'yummytv'}
-                ],
-                onSelect: function (item) {
-                    if (item && item.action === 'yummytv') {
-                        if (!openYummyTv(card)) restorePlaybackInteraction();
-                        return;
-                    }
-                    openVideos(card, false);
-                }
-            });
-        }
-
         return {
             playbackReturnState: playbackReturnState,
             videoSourceUrl: videoSourceUrl,
@@ -16880,7 +16800,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             openVideos: openVideos,
             chooseEpisode: chooseEpisode,
             showDirectPlaybackOptions: showDirectPlaybackOptions,
-            openTitlePlaybackOptions: openTitlePlaybackOptions,
             groupVideos: groupVideos
         };
     }
@@ -17944,7 +17863,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     'use strict';
 
     // Hands playback to something outside Lampa - an Android player app, the
-    // YouTube app, YummyTV or the system browser - and restores the title card
+    // YouTube app or the system browser - and restores the title card
     // and its focus when the viewer comes back.
 
     function create(deps) {
@@ -17955,7 +17874,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var playbackReturnSnapshot = deps.playbackReturnSnapshot;
         var restorePlaybackInteraction = deps.restorePlaybackInteraction;
         var showPlaybackSelect = deps.showPlaybackSelect;
-        var isAndroidTvPlatform = deps.isAndroidTvPlatform;
         var isExternalPlayableUrl = deps.isExternalPlayableUrl;
 
         var externalRestoreState = {
@@ -18033,9 +17951,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             // application can perform this action" - exactly the failure this was
             // written to work around. A verified https:// link needs none of that:
             // Android's own package manager already routes it to the installed
-            // YouTube app via App Links, which is also how YummyTV opens trailers
-            // (see ExternalIntentUtils.kt - a plain ACTION_VIEW + CATEGORY_BROWSABLE
-            // on the unmodified URL, no intent-URI construction at all).
+            // YouTube app via App Links.
             if (options.youtubeIntent && openAndroidAppUri(url)) return true;
             return openExternalUri(url);
         }
@@ -18067,29 +17983,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 return true;
             })) return true;
             cancelExternalRestore();
-            return false;
-        }
-
-        function yummyTvEnabled() {
-            if (!isAndroidTvPlatform()) return false;
-            if (!Lampa.Storage || !Lampa.Storage.get) return false;
-            var value = Lampa.Storage.get('yani_yummytv_enabled', false);
-            return value === true || value === 'true' || value === 1 || value === '1';
-        }
-
-        function yummyTvAnimeId(card) {
-            return card && (card.yani_id || card.anime_id || card.yummy_id);
-        }
-
-        function openYummyTv(card) {
-            if (!yummyTvEnabled()) return false;
-            var url = LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card));
-            if (!url) {
-                Lampa.Noty.show(t('yummytv_id_missing'));
-                return false;
-            }
-            if (openAndroidAppUri(url)) return true;
-            Lampa.Noty.show(t('yummytv_open_failed'));
             return false;
         }
 
@@ -18253,14 +18146,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         function showExternalPlaybackOptions(card, options) {
             options = options || {};
             var items = [];
-            var yummyTvUrl = yummyTvEnabled() ? LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card)) : '';
             if (options.url || options.onPlayer) {
                 items.push({title: t('watch_in_player'), subtitle: t('watch_in_player_description'), action: 'player'});
             }
-            if (yummyTvUrl) items.push({title: t('watch_in_yummytv'), subtitle: t('watch_in_yummytv_description'), action: 'yummytv'});
             if (!items.length || !Lampa.Select || !Lampa.Select.show) {
                 if (options.onPlayer && options.onPlayer()) return true;
-                if (yummyTvUrl && openYummyTv(card)) return true;
                 Lampa.Noty.show(t('external_stream_unavailable'));
                 restorePlaybackInteraction();
                 return false;
@@ -18269,14 +18159,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 title: t('choose_playback'),
                 items: items,
                 onSelect: function (item) {
-                    if (item && item.action === 'player') {
-                        if (options.onPlayer && options.onPlayer()) return;
-                        if (options.url && openExternalUri(options.url)) return;
-                        Lampa.Noty.show(t('external_stream_unavailable'));
-                        restorePlaybackInteraction();
-                        return;
-                    }
-                    if (item && item.action === 'yummytv' && !openYummyTv(card)) restorePlaybackInteraction();
+                    if (!item || item.action !== 'player') return;
+                    if (options.onPlayer && options.onPlayer()) return;
+                    if (options.url && openExternalUri(options.url)) return;
+                    Lampa.Noty.show(t('external_stream_unavailable'));
+                    restorePlaybackInteraction();
                 }
             });
             return true;
@@ -18322,9 +18209,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             openExternalVideo: openExternalVideo,
             openExternalUri: openExternalUri,
             openAndroidAppUri: openAndroidAppUri,
-            yummyTvEnabled: yummyTvEnabled,
-            yummyTvAnimeId: yummyTvAnimeId,
-            openYummyTv: openYummyTv,
             prepareExternalRestore: prepareExternalRestore,
             cancelExternalRestore: cancelExternalRestore,
             currentControllerName: currentControllerName,
@@ -18780,7 +18664,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             };
             if (!isExternalPlayableUrl(current.url, current.source)) {
                 // The user already chose "watch in player". Asking again with the
-                // same YummyTV dialog left a stale Select onBack that then reported
+                // same dialog left a stale Select onBack that then reported
                 // the player as unavailable.
                 if (openEmbeddedEpisode(card, group, selected, current.url)) return;
                 showExternalPlaybackOptions(card, {
@@ -32499,7 +32383,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var openGenreCatalog = deps.openGenreCatalog;
         var openSubjectCatalog = deps.openSubjectCatalog;
         var beginPlaybackNavigation = deps.beginPlaybackNavigation;
-        var openTitlePlaybackOptions = deps.openTitlePlaybackOptions;
         var openVideos = deps.openVideos;
         var openTrailers = deps.openTrailers;
         var lampaIcon = deps.lampaIcon;
@@ -32883,12 +32766,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             var actions = $('<div class="yani-detail__actions"></div>');
             button = $('<div class="yani-detail__button yani-detail__button--watch selector"></div>').text(t('watch'));
-            // Keep playback behind one action. When YummyTV is enabled the
-            // destination is selected first; regular playback then opens the
-            // dubbing/source and episode selectors as before.
+            // One action leads to the dubbing, source and episode.
             button.on('hover:enter click.yaniWatch', function () {
                 beginPlaybackNavigation(button, scroll.render());
-                openTitlePlaybackOptions(data);
+                openVideos(data, false);
             });
             bindDetailButtonFocus(button);
             // Straight to the episode in progress with its dubbing and source,
@@ -33912,9 +33793,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         openPlaybackBrowser: function (options) { return playbackBrowser.open(options); },
         openExternalPlayer: function (current, playlist, card) { return openExternalPlayer(current, playlist, card); },
         playInternalPlayer: function (current, playlist) { return playInternalPlayer(current, playlist); },
-        yummyTvEnabled: function () { return yummyTvEnabled(); },
-        yummyTvAnimeId: function (card) { return yummyTvAnimeId(card); },
-        openYummyTv: function (card) { return openYummyTv(card); },
         cancelExternalRestore: function () { return cancelExternalRestore(); },
         loadVideos: function (id, options) { return videoData.payload(id, options); },
         clearEpisodeProgress: function (card, videos) {
@@ -33940,7 +33818,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var openVideos = playbackMenu.openVideos;
     var chooseEpisode = playbackMenu.chooseEpisode;
     var showDirectPlaybackOptions = playbackMenu.showDirectPlaybackOptions;
-    var openTitlePlaybackOptions = playbackMenu.openTitlePlaybackOptions;
 
 
     var afterWatch = LampaYaniAfterWatch.create({
@@ -34002,15 +33879,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         playbackReturnSnapshot: function () { return playbackReturnSnapshot(); },
         restorePlaybackInteraction: function (snapshot, options) { return restorePlaybackInteraction(snapshot, options); },
         showPlaybackSelect: function (params) { return showPlaybackSelect(params); },
-        isAndroidTvPlatform: function () { return isAndroidTvPlatform(); },
         isExternalPlayableUrl: function (url, source) { return isExternalPlayableUrl(url, source); }
     });
     var openExternalVideo = externalPlayer.openExternalVideo;
     var openExternalUri = externalPlayer.openExternalUri;
     var openAndroidAppUri = externalPlayer.openAndroidAppUri;
-    var yummyTvEnabled = externalPlayer.yummyTvEnabled;
-    var yummyTvAnimeId = externalPlayer.yummyTvAnimeId;
-    var openYummyTv = externalPlayer.openYummyTv;
     var prepareExternalRestore = externalPlayer.prepareExternalRestore;
     var cancelExternalRestore = externalPlayer.cancelExternalRestore;
     var currentControllerName = externalPlayer.currentControllerName;
@@ -35044,7 +34917,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             openGenreCatalog: openGenreCatalog,
             openSubjectCatalog: openSubjectCatalog,
             beginPlaybackNavigation: beginPlaybackNavigation,
-            openTitlePlaybackOptions: openTitlePlaybackOptions,
             openVideos: openVideos,
             openTrailers: openTrailers,
             lampaIcon: lampaIcon,
@@ -35304,12 +35176,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var name = platform && platform.get ? String(platform.get() || '').toLowerCase() : '';
         if (name && !/^(web|browser|unknown)$/.test(name)) return false;
         return Boolean(window.location && /^https?:$/.test(window.location.protocol));
-    }
-
-    function isAndroidTvPlatform() {
-        return window.LampaYaniUiUtils && typeof LampaYaniUiUtils.isAndroidTvPlatform === 'function'
-            ? LampaYaniUiUtils.isAndroidTvPlatform()
-            : false;
     }
 
     function isWebOsPlatform() {
@@ -35865,7 +35731,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         experimentalPlaybackSourceIds: EXPERIMENTAL_PLAYBACK_SOURCE_IDS,
         showUsagePolicy: function () { return showUsagePolicy(); },
         acknowledgeAllohaWebNotice: function () { return acknowledgeAllohaWebNotice(); },
-        isAndroidTvPlatform: function () { return isAndroidTvPlatform(); },
         isWebOsPlatform: function () { return isWebOsPlatform(); },
         playbackSourceDefaultEnabled: function (sourceId) { return playbackSourceDefaultEnabled(sourceId); },
         playbackSourceLabel: function (sourceId) { return playbackSourceLabel(sourceId); },

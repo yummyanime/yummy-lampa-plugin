@@ -45,9 +45,6 @@
         var openPlaybackBrowser = deps.openPlaybackBrowser || function () { return false; };
         var openExternalPlayer = deps.openExternalPlayer || function () { return false; };
         var playInternalPlayer = deps.playInternalPlayer || function () { return false; };
-        var yummyTvEnabled = deps.yummyTvEnabled || function () { return false; };
-        var yummyTvAnimeId = deps.yummyTvAnimeId || function () { return ''; };
-        var openYummyTv = deps.openYummyTv || function () { return false; };
         var loadVideos = deps.loadVideos || function (id, options) { return LampaYaniApi.videos(id, options); };
         // Sources outside the YummyAnime API (AniLiberty) add their episodes
         // to the payload here.
@@ -1015,29 +1012,6 @@
             return true;
         }
 
-        function openTitlePlaybackOptions(card) {
-            var yummyTvUrl = yummyTvEnabled() ? LampaYaniUiUtils.yummyTvDetailsUrl(yummyTvAnimeId(card)) : '';
-            if (!yummyTvUrl || !Lampa.Select || !Lampa.Select.show) {
-                openVideos(card, false);
-                return;
-            }
-
-            showPlaybackSelect({
-                title: t('choose_playback'),
-                items: [
-                    {title: t('watch_in_player'), subtitle: t('watch_in_player_description'), action: 'player'},
-                    {title: t('watch_in_yummytv'), subtitle: t('watch_in_yummytv_description'), action: 'yummytv'}
-                ],
-                onSelect: function (item) {
-                    if (item && item.action === 'yummytv') {
-                        if (!openYummyTv(card)) restorePlaybackInteraction();
-                        return;
-                    }
-                    openVideos(card, false);
-                }
-            });
-        }
-
         return {
             playbackReturnState: playbackReturnState,
             videoSourceUrl: videoSourceUrl,
@@ -1052,7 +1026,6 @@
             openVideos: openVideos,
             chooseEpisode: chooseEpisode,
             showDirectPlaybackOptions: showDirectPlaybackOptions,
-            openTitlePlaybackOptions: openTitlePlaybackOptions,
             groupVideos: groupVideos
         };
     }
