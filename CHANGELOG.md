@@ -9,6 +9,21 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.6] - 2026-12-23
+
+### Added
+
+- The IMDb rating on tiles and title pages
+- The source of the anime (manga, light novel, game and so on) on the title page
+
+### Changed
+
+- The search for a title's Lampa card: it also uses the IMDb id YummyAnime gives, so more titles open the right card, later seasons included
+
+### Fixed
+
+- The MAL label next to the MyAnimeList rating was cut off
+
 ## [0.65.5] - 2026-12-23
 
 ### Changed

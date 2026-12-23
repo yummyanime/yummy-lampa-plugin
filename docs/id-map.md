@@ -1,6 +1,6 @@
 # The id table
 
-`id-map/id-map.json` says which TMDB card belongs to which YummyAnime title. The plugin asks it first, in both directions, then Wikidata, then searches by names.
+`id-map/id-map.json` says which TMDB card belongs to which YummyAnime title. The plugin asks it first, in both directions, then Wikidata, then the IMDb id YummyAnime gives (YummyAnime title → Lampa card only), then searches by names.
 
 - `scripts/update-id-map.js` builds it from Wikidata (CC0) only. Do not add sources without a free licence.
 - `.github/workflows/id-map.yml` runs it once a day, `pages.yml` publishes the result. The committed copy is only a reserve.

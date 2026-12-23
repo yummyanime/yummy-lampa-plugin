@@ -9,6 +9,7 @@ const vm = require('vm');
 const anime = [{id: 16, name: 'мультфильм'}];
 const tmdb = {
     'find/tt0000001?external_source=imdb_id': {tv_results: [], movie_results: [{id: 400, title: 'Блам!', genre_ids: [16], release_date: '2017-05-20'}]},
+    'find/tt0000002?external_source=imdb_id': {movie_results: [], tv_results: [{id: 700, name: 'Иное имя', genre_ids: [16], first_air_date: '2015-01-01'}]},
     'find/Q1?external_source=wikidata_id': {movie_results: [], tv_results: [{id: 500, name: 'Другое имя', genre_ids: [16], first_air_date: '2015-01-01'}]},
     'find/Q2?external_source=wikidata_id': {movie_results: [{id: 600, title: 'Другой', genre_ids: [16], release_date: '1990-01-01'}], tv_results: []},
     'find/Q3?external_source=wikidata_id': {movie_results: [], tv_results: [], tv_season_results: [{id: 9, season_number: 2, show_id: 100, air_date: '2022-01-01'}]},
@@ -73,6 +74,28 @@ const name = (match) => !match ? '' : (match.choices ? 'ask ' + Array.from(match
     test = load({tv: ['100'], item: ['Q1']});
     await test.find(card('tv', '2020'));
     assert.strictEqual(test.calls.join(), 'tv/100', 'no extra request when the number is known');
+
+    // The IMDb id YummyAnime gives, when the table and Wikidata have nothing.
+    const withImdb = (id, type, year) => Object.assign(card(type, year), {yani_remote_ids: {myanimelist_id: 5, imdb_id: id}});
+    test = load(null);
+    assert.strictEqual(name(await test.find(withImdb('tt0000002', 'tv', '2024'))), 'tv/700', 'a later season: IMDb has one id for all');
+    assert.strictEqual(test.calls.join(), 'find/tt0000002?external_source=imdb_id', 'no title search');
+    assert.strictEqual(name(await load(null).find(withImdb('tt0000001', 'movie', '2017'))), 'movie/400');
+    assert.strictEqual(name(await load(null).find(withImdb('tt0000002', 'tv', '2010'))), 'ask tv/7', 'a series that began later is a remake');
+    assert.strictEqual(name(await load(null).find(withImdb('tt0000002', 'ova', '2017'))), 'tv/7', 'an extra tries its own card first');
+    assert.strictEqual(name(await load(null, []).find(withImdb('tt0000002', 'ova', '2017'))), 'tv/700', 'then the series it belongs to');
+    test = load({tv: ['100']});
+    await test.find(withImdb('tt0000002', 'tv', '2020'));
+    assert.strictEqual(test.calls.join(), 'tv/100', 'the known TMDB number comes first');
+    test = load({imdb: ['tt0000002']}, []);
+    await test.find(withImdb('tt0000002', 'movie', '2001'));
+    assert.strictEqual(test.calls.filter((path) => path.startsWith('find/')).length, 2, 'the same id is not asked twice in a row');
+    test = load({manual: true});
+    assert.strictEqual(name(await test.find(withImdb('tt0000002', 'tv', '2017'))), 'tv/7', '"search by names" set by hand wins');
+    assert.ok(!test.calls.some((path) => path.startsWith('find/')));
+    test = load(null);
+    await test.find(withImdb('tt1?x=', 'tv', '2017'));
+    assert.ok(!test.calls.some((path) => path.startsWith('find/')), 'a broken id is not asked');
 
     // An extra without a card of its own opens its series, after the titles.
     test = load({tv: ['100']}, []);

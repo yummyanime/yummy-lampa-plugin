@@ -22,6 +22,7 @@
             return [
                 {key: 'yummy', short: 'YA', title: 'YummyAnime', value: Number(rating.average || 0)},
                 {key: 'kp', short: 'KP', title: t('kinopoisk'), value: Number(rating.kp_rating || 0)},
+                {key: 'imdb', short: 'IMDb', title: 'IMDb', value: Number(rating.imdb_rating || 0)},
                 {key: 'shikimori', short: 'SH', title: 'Shikimori', value: Number(rating.shikimori_rating || 0)},
                 {key: 'anidub', short: 'AD', title: 'AniDUB', value: Number(rating.anidub_rating || 0)},
                 {key: 'mal', short: 'MAL', title: 'MyAnimeList', value: Number(rating.myanimelist_rating || 0)},
@@ -121,6 +122,8 @@
                 yani_min_age: item.min_age && Number(item.min_age.value) > 0
                     ? {value: Number(item.min_age.value), title: String(item.min_age.title || '')}
                     : null,
+                // What the anime is based on, already in the interface language.
+                yani_source: String(item.source && item.source.title || ''),
                 vote_average: rating || item.score || item.rating_score || 0,
                 vote_count: votes || item.votes || item.vote_count || 0,
                 yani_rating: rating || item.score || item.rating_score || 0,

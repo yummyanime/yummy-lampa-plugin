@@ -399,8 +399,15 @@
 
         // An IMDb id may lead to several cards (the BLAME! series also brings
         // its film), so the year or the title has to agree.
-        function cardByImdbId(tmdb, card, imdb, lookup) {
-            return cardByExternalId(tmdb, card, 'imdb_id', imdb, lookup);
+        function cardByImdbId(tmdb, card, imdb, lookup, trustSeries) {
+            return cardByExternalId(tmdb, card, 'imdb_id', imdb, lookup, trustSeries);
+        }
+
+        // The IMDb id YummyAnime itself gives. A card set by hand in the table
+        // (or an order to search by names) comes before it.
+        function ownImdbId(card, map) {
+            var id = String((card.yani_remote_ids || {}).imdb_id || '');
+            return !(map && map.manual) && /^tt\d+$/.test(id) ? id : '';
         }
 
         // TMDB knows Wikidata items too. An item is one title, so a series found
@@ -419,7 +426,9 @@
                         if (match || !found || !isValidNativeId(found.id) || !LampaYaniUiUtils.isAnimeTmdbCard(found)) return;
                         var foundYear = Number(String(found.release_date || found.first_air_date || '').slice(0, 4));
                         var sameYear = year > 0 && foundYear > 0 && Math.abs(year - foundYear) <= 1;
-                        if (sameYear || trustSeries && group[0] === 'tv' || (!year || !foundYear) && knownTitle(card, found)) match = nativeMatch(found, group[0]);
+                        // A series that began later is a remake, not the parent.
+                        var laterSeason = trustSeries && group[0] === 'tv' && (!year || foundYear <= year + 1);
+                        if (sameYear || laterSeason || (!year || !foundYear) && knownTitle(card, found)) match = nativeMatch(found, group[0]);
                     });
                 });
                 if (match || !trustSeries) return match;
@@ -449,14 +458,20 @@
         // A series id found for a film, OVA or special names the series it
         // belongs to, so that one waits for findParentSeries.
         function findStandardCardById(tmdb, card, map, lookup) {
-            if (!map || !tmdb.get) return Promise.resolve(null);
+            var ownImdb = ownImdbId(card, map);
+            if (!map && !ownImdb || !tmdb.get) return Promise.resolve(null);
+            map = map || {};
             // A card set by hand is final, whatever its kind.
             var series = map.manual ? map.tv.length > 0 : isSeriesTitle(card);
+            var otherImdb = (map.imdb || []).filter(function (id) { return id !== ownImdb; });
             function byNumber(method) {
                 return firstCard(map[method], function (id) { return cardByTmdbId(tmdb, card, method, id, lookup, map.manual); });
             }
             return byNumber(series ? 'tv' : 'movie').then(function (match) {
-                return match || firstCard(map.imdb, function (id) { return cardByImdbId(tmdb, card, id, lookup); });
+                // IMDb keeps all seasons under one id, so a series may be older.
+                return match || cardByImdbId(tmdb, card, ownImdb, lookup, series);
+            }).then(function (match) {
+                return match || firstCard(otherImdb, function (id) { return cardByImdbId(tmdb, card, id, lookup); });
             }).then(function (match) {
                 return match || (series ? byNumber('movie') : null);
             }).then(function (match) {
@@ -466,8 +481,10 @@
 
         // Nothing of its own: an extra opens the series it belongs to.
         function findParentSeries(tmdb, card, map, lookup) {
-            if (!map || !tmdb.get || isSeriesTitle(card)) return Promise.resolve(null);
-            return firstCard(map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id, lookup); });
+            if (!tmdb.get || isSeriesTitle(card)) return Promise.resolve(null);
+            return firstCard(map && map.tv, function (id) { return cardByTmdbId(tmdb, card, 'tv', id, lookup); }).then(function (match) {
+                return match || cardByImdbId(tmdb, card, ownImdbId(card, map), lookup, true);
+            });
         }
 
         function searchTmdbTitle(tmdb, title) {

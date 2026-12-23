@@ -750,6 +750,7 @@
                 rows.append(createDetailRow(season ? t('detail_season') : t('detail_year'),
                     $('<div class="yani-detail__meta"></div>').text(season ? season + ' ' + data.release_date : data.release_date)));
             }
+            if (data.yani_source) rows.append(createDetailRow(t('detail_source'), $('<div class="yani-detail__meta"></div>').text(data.yani_source)));
             var credits = createDetailCredits(data);
             if (credits.length) rows.append(credits.children());
             if (rows.children().length) summary.append(rows);

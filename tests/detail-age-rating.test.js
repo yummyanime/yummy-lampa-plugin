@@ -12,4 +12,8 @@ assert.match(detail, /minAge\.value >= 4 \? 'adult' : minAge\.value === 3 \? 'te
 assert.match(detail, /t\('detail_status'\)/, 'the title page has the status row');
 assert.match(detail, /summary\.append\(createViewingOrder\(/, 'viewing order sits under the synopsis, as on the site');
 assert.match(detail, /else body\.detach\(\);/, 'a closed viewing order leaves no focusable rows');
+assert.match(model, /yani_source: String\(item\.source && item\.source\.title \|\| ''\)/);
+assert.match(detail, /if \(data\.yani_source\) rows\.append\(createDetailRow\(t\('detail_source'\)/, 'the source row, only when known');
+['ru', 'en', 'uk'].forEach((lang) => assert.match(i18n, new RegExp('messages\\.' + lang + '\\.detail_source =')));
+assert.match(model, /key: 'imdb', short: 'IMDb', title: 'IMDb', value: Number\(rating\.imdb_rating \|\| 0\)/);
 console.log('detail age rating checks passed');
