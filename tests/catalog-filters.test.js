@@ -10,8 +10,8 @@ vm.runInNewContext(source, context);
 const filters = context.window.LampaYaniCatalogFilters;
 const t = key => key === 'catalog_filter_older' ? 'Before {year}' : key;
 const definitions = filters.definitions(t, 2026);
-assert.strictEqual(definitions.length, 4);
-assert.deepStrictEqual(Array.from(definitions, field => field.key), ['type', 'status', 'year', 'season']);
+assert.strictEqual(definitions.length, 5);
+assert.deepStrictEqual(Array.from(definitions, field => field.key), ['type', 'status', 'year', 'season', 'age']);
 
 let params = {limit: 30, sort: 'top', offset: 90};
 params = filters.apply(params, definitions[0], 'tv');
@@ -59,5 +59,17 @@ const cleared = filters.clear({limit: 30, types: 'movie', status: 'released', se
 assert.strictEqual(filters.activeCount(cleared), 0);
 assert.strictEqual(cleared.limit, 30);
 assert.strictEqual(cleared.offset, 0);
+
+// Age rating: the API takes several of its values separated by commas.
+const age = definitions[4];
+assert.strictEqual(age.values.map(item => item.value).join('|'), '|1,2|1,2,3|1,2,3,4');
+const teen = filters.apply({limit: 30, offset: 60}, age, '1,2,3');
+assert.strictEqual(teen.min_age, '1,2,3');
+assert.strictEqual(teen.offset, 0);
+assert.strictEqual(filters.selected(age, teen).key, 'teen');
+assert.strictEqual(filters.activeCount(teen), 1);
+assert.strictEqual(filters.signature(teen), 'all-all-any-any-all-age123');
+assert.strictEqual('min_age' in filters.apply(teen, age, ''), false);
+assert.strictEqual('min_age' in filters.clear(teen), false);
 
 console.log('Catalog filters tests passed');

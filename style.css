@@ -95,7 +95,8 @@
        subtree skips layout and paint while it is outside the viewport. */
     .yani-card--lazy-render .card__view {
         content-visibility: auto;
-        contain-intrinsic-size: auto 19em;
+        /* The poster height is padding, so the skipped content itself is 0 high. */
+        contain-intrinsic-size: auto 0px;
     }
 
     .yani-card--lazy-render.focus .card__view,

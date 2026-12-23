@@ -17,6 +17,7 @@ assert.match(media, /CSS\.supports\('content-visibility', 'auto'\)/, 'lazy card 
 assert.match(media, /render\.addClass\('yani-card--lazy-render'\)/, 'supported clients must mark cards for native off-screen rendering');
 assert.match(css, /\.yani-card--lazy-render \.card__view\s*\{[\s\S]{0,180}content-visibility:\s*auto/,
     'off-screen poster subtrees must skip rendering without removing cards from Navigator');
+assert.match(css, /contain-intrinsic-size: auto 0px;/, 'posters not drawn yet must be as high as drawn ones, or scrolling overshoots');
 assert.match(css, /\.yani-card--lazy-render\.focus \.card__view[\s\S]{0,180}content-visibility:\s*visible/,
     'a focused card must render immediately');
 assert.match(media, /Lampa\.Listener\.follow\('activity', function \(event\) \{\s*if \(event && event\.type === 'start'\) setTimeout\(refreshLazyRender, 0\);/,

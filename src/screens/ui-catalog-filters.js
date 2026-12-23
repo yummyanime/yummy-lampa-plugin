@@ -62,6 +62,18 @@
                     {key: 'summer', title: t('season_3'), value: '3'},
                     {key: 'fall', title: t('season_4'), value: '4'}
                 ]
+            },
+            {
+                // The site's scale: 1 G, 2 PG, 3 PG-13, 4 R-17+, 5 R+. Titles
+                // without a rating match none of these.
+                key: 'age',
+                title: t('detail_age_rating'),
+                values: [
+                    {key: 'all', title: t('catalog_filter_all'), value: ''},
+                    {key: 'kids', title: t('catalog_filter_age_kids'), value: '1,2'},
+                    {key: 'teen', title: t('catalog_filter_age_teen'), value: '1,2,3'},
+                    {key: 'no-r-plus', title: t('catalog_filter_age_no_r_plus'), value: '1,2,3,4'}
+                ]
             }
         ];
     }
@@ -75,6 +87,7 @@
         if (field.key === 'type') return String(params.types || '');
         if (field.key === 'status') return String(params.status || '');
         if (field.key === 'season') return String(params.season || '');
+        if (field.key === 'age') return String(params.min_age || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -104,6 +117,9 @@
         } else if (field.key === 'season') {
             if (value) result.season = value;
             else delete result.season;
+        } else if (field.key === 'age') {
+            if (value) result.min_age = value;
+            else delete result.min_age;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -118,19 +134,21 @@
         return (isSet(params.types) ? 1 : 0) +
             (isSet(params.status) ? 1 : 0) +
             (isSet(params.season) ? 1 : 0) +
+            (isSet(params.min_age) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'season', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'min_age', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
 
     function signature(params) {
         params = params || {};
-        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-');
+        return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-') +
+            (params.min_age ? '-age' + String(params.min_age).replace(/,/g, '') : '');
     }
 
     window.LampaYani = window.LampaYani || {};

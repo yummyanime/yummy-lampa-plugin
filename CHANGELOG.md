@@ -11,6 +11,15 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.65.7] - 2026-12-23
 
+### Added
+
+- An age rating filter in the catalog: for children, up to PG-13, without R+
+- A one-time hint in the list of new episode subscriptions that holding OK on a title unsubscribes
+
+### Fixed
+
+- Scrolling the catalog fast no longer runs past the titles to an empty screen
+
 ### Removed
 
 - The YummyTV integration: the setting on Android TV and the choice of that app after Watch, since it is not an official YummyAnime app

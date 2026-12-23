@@ -281,6 +281,11 @@
                 }).filter(Boolean);
                 if (!cards.length) Lampa.Noty.show(deps.t('subscriptions_empty'));
                 self.build({results: cards, total_pages: 1, title: deps.t('subscriptions')});
+                // Nothing on the screen tells about the long press, so say it once.
+                if (cards.length && !Lampa.Storage.get('yani_unsubscribe_hint_seen', false)) {
+                    Lampa.Storage.set('yani_unsubscribe_hint_seen', true);
+                    Lampa.Noty.show(deps.t('unsubscribe_hint'));
+                }
             }).catch(function (error) { console.error('[YummyAnime Subscriptions]', error); self.activity.loader(false); Lampa.Noty.show(deps.t('subscriptions_error')); });
         };
         comp.cardRender = bindCard;

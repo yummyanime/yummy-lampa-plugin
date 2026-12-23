@@ -17,6 +17,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 (async () => {
     const calls = [];
+    const stored = {};
     const notes = [];
     const focused = [];
     let shown = null;
@@ -35,6 +36,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
             removeSubscriptions: answer('all')
         },
         Lampa: {
+            Storage: {get: (key, fallback) => key in stored ? stored[key] : fallback, set: (key, value) => { stored[key] = value; }},
             InteractionCategory: function () { this.activity = {loader() {}}; this.build = (data) => { built = data; }; },
             Noty: {show: (text) => notes.push(text)},
             Select: {show: (params) => { shown = params; }},
@@ -53,6 +55,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
     });
     comp.create();
     await settle();
+    assert.strictEqual(notes.join(), 'unsubscribe_hint', 'the long press is explained');
+    comp.create();
+    await settle();
+    assert.strictEqual(notes.join(), 'unsubscribe_hint', 'only once');
     const [one, two] = Array.from(built.results);
     const press = (card, element) => { const instance = {onMenu: null, render() {}, tile: element}; comp.cardRender({}, card, instance); instance.onMenu(); };
 
