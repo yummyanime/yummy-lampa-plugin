@@ -919,8 +919,22 @@
                 body: JSON.stringify({animes: animes})
             });
         },
+        // List 6 is the titles with a subscription; each has `subs`:
+        // [{subscription_id, dubbing, player, player_id}].
         subscriptions: function (id) {
-            return request('/users/' + encodeURIComponent(id) + '/lists/subs', {auth: true, cache: false});
+            return request('/users/' + encodeURIComponent(id) + '/lists/6', {auth: true, cache: false});
+        },
+        removeSubscription: function (animeId, subscriptionId) {
+            return request('/anime/' + encodeURIComponent(animeId) + '/subscriptions/' + encodeURIComponent(subscriptionId), {
+                method: 'DELETE',
+                auth: true
+            });
+        },
+        removeSubscriptions: function (animeId) {
+            return request('/anime/' + encodeURIComponent(animeId) + '/subscriptions', {
+                method: 'DELETE',
+                auth: true
+            });
         },
         userList: function (id, listId) {
             return request('/users/' + encodeURIComponent(id) + '/lists/' + encodeURIComponent(listId), {auth: true, cache: false});

@@ -122,7 +122,7 @@
             // e-mail, so the phone is the place for it.
             if (!authorized) {
                 var links = $('<div class="yani-auth__actions"></div>');
-                addAction(links, 'register', t('auth_register'), '', function () { openSite('auth_register', '#login'); });
+                addAction(links, 'register', t('auth_register'), '', function () { openSite('auth_register', '#register'); });
                 addAction(links, 'reset', t('auth_reset_password'), '', function () { openSite('auth_reset_password', '#reset-password'); });
                 content.append(links);
             }

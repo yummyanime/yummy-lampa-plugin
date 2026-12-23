@@ -879,7 +879,13 @@
     }
 
     function Subscriptions(object) {
-        return LampaYaniAccountLists.subscriptions(object, {toCard: toCard, cardRender: bindYummyCardRender, t: t});
+        return LampaYaniAccountLists.subscriptions(object, {
+            toCard: toCard,
+            cardRender: bindYummyCardRender,
+            cardRenderTarget: cardBind.cardRenderTarget,
+            cardRenderElement: cardRenderers.cardRenderElement,
+            t: t
+        });
     }
 
     function Notifications(object) {

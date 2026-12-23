@@ -208,16 +208,82 @@
     }
     function subscriptions(object, deps) {
         var comp = new Lampa.InteractionCategory(object);
+
+        // Removes one tile and keeps the focus on its neighbour.
+        function removeTile(rendered) {
+            var neighbor = rendered.next('.card');
+            if (!neighbor.length) neighbor = rendered.prev('.card');
+            var collection = rendered.closest('.scroll');
+            rendered.remove();
+            if (!neighbor.length) return Lampa.Noty.show(deps.t('subscriptions_empty'));
+            if (Lampa.Controller.collectionSet && collection.length) Lampa.Controller.collectionSet(collection);
+            Lampa.Controller.collectionFocus(neighbor[0], collection.length ? collection : neighbor.parent());
+        }
+
+        // Long OK on a tile. The focus starts on Cancel, so a held button that
+        // repeats cannot unsubscribe by itself.
+        function askUnsubscribe(card, rendered) {
+            var subs = card.yani_subscriptions || [];
+            if (!subs.length || !Lampa.Select || !Lampa.Select.show) return;
+            var controller = Lampa.Controller.enabled ? Lampa.Controller.enabled().name : 'content';
+            var items = [{title: deps.t('history_remove_cancel')}].concat(subs.map(function (sub) {
+                return {title: deps.t('unsubscribe_dubbing').replace('{dubbing}', function () { return sub.dubbing || sub.player || ''; }), subtitle: sub.dubbing ? sub.player : '', sub: sub};
+            }));
+            if (subs.length > 1) items.push({title: deps.t('unsubscribe_all_dubbings'), all: true});
+            Lampa.Select.show(LampaYaniUiUtils.safeSelectParams({
+                title: deps.t('unsubscribe_title').replace('{title}', function () { return card.title || ''; }),
+                items: items,
+                onBack: function () { Lampa.Controller.toggle(controller); },
+                onSelect: function (item) {
+                    Lampa.Controller.toggle(controller);
+                    if (!item || !item.sub && !item.all) return;
+                    (item.all ? LampaYaniApi.removeSubscriptions(card.yani_id)
+                        : LampaYaniApi.removeSubscription(card.yani_id, item.sub.subscription_id)).then(function () {
+                        card.yani_subscriptions = item.all ? [] : (card.yani_subscriptions || []).filter(function (sub) { return sub !== item.sub; });
+                        Lampa.Noty.show(deps.t('subscription_removed'));
+                        if (card.yani_subscriptions.length) return;
+                        // The viewer may have opened another screen meanwhile.
+                        var active = Lampa.Activity.active && Lampa.Activity.active();
+                        if (active && active.component !== 'yani_subscriptions') rendered.remove();
+                        else removeTile(rendered);
+                    }).catch(function (error) {
+                        console.error('[YummyAnime Subscriptions]', error);
+                        Lampa.Noty.show(deps.t('subscription_error'));
+                    });
+                }
+            }));
+        }
+
+        function bindCard(first, second, third) {
+            deps.cardRender(first, second, third);
+            var target = deps.cardRenderTarget(first, second, third);
+            var card = target.card;
+            if (!card || !target.element) return;
+            var rendered = deps.cardRenderElement(target.element, card);
+            // Lampa's Card calls its own onMenu on a long press; builds that
+            // pass no Card instance get the long press bound directly.
+            var instance = [first, second, third].filter(function (value) {
+                return value && typeof value.render === 'function' && !value.jquery && typeof value.onMenu !== 'undefined';
+            })[0];
+            if (instance) instance.onMenu = function () { askUnsubscribe(card, rendered); };
+            else rendered.off('hover:long.yaniSubscriptions').on('hover:long.yaniSubscriptions', function () { askUnsubscribe(card, rendered); });
+        }
+
         comp.create = function () {
             var self = this; this.activity.loader(true);
             LampaYaniApi.subscriptions(object.userId).then(function (payload) {
                 var response = payload && payload.response ? payload.response : payload, values = Array.isArray(response) ? response : response && (response.anime || response.items || response.data || response.subscriptions) || [];
-                var cards = values.map(function (item) { var source = item && (item.anime || item.title_data || item.object) || item; return source && (source.anime_id || source.id || source.title) ? deps.toCard(source) : null; }).filter(Boolean);
+                var cards = values.map(function (item) { var source = item && (item.anime || item.title_data || item.object) || item; 
+                    if (!source || !(source.anime_id || source.id || source.title)) return null;
+                    var card = deps.toCard(source);
+                    card.yani_subscriptions = Array.isArray(source.subs) ? source.subs : [];
+                    return card;
+                }).filter(Boolean);
                 if (!cards.length) Lampa.Noty.show(deps.t('subscriptions_empty'));
                 self.build({results: cards, total_pages: 1, title: deps.t('subscriptions')});
             }).catch(function (error) { console.error('[YummyAnime Subscriptions]', error); self.activity.loader(false); Lampa.Noty.show(deps.t('subscriptions_error')); });
         };
-        comp.cardRender = deps.cardRender;
+        comp.cardRender = bindCard;
         return comp;
     }
 

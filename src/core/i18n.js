@@ -220,6 +220,8 @@
     messages.ru.subscription_added = 'Подписка на новые серии включена';
     messages.ru.subscription_removed = 'Подписка на новые серии отключена';
     messages.ru.subscription_error = 'Не удалось изменить подписку';
+    messages.ru.unsubscribe_title = 'Отписаться от новых серий «{title}»?';
+    messages.ru.unsubscribe_dubbing = 'Отписаться: {dubbing}';
     messages.ru.video_quality = 'Качество';
     messages.ru.quality_auto = 'авто';
     messages.en.notifications_title = 'YummyAnime notifications';
@@ -375,6 +377,8 @@
     messages.en.subscription_added = 'New episode subscription enabled';
     messages.en.subscription_removed = 'New episode subscription disabled';
     messages.en.subscription_error = 'Could not update subscription';
+    messages.en.unsubscribe_title = 'Unsubscribe from new episodes of “{title}”?';
+    messages.en.unsubscribe_dubbing = 'Unsubscribe: {dubbing}';
     messages.en.video_quality = 'Quality';
     messages.en.quality_auto = 'auto';
     messages.ru.open_yummytv = 'Открыть в YummyTV';
@@ -1211,6 +1215,8 @@ messages.en.cvh_page_silent = 'The CVH player did not start. Choose another sour
     messages.uk.subscription_added = 'Підписку на нові серії увімкнено';
     messages.uk.subscription_removed = 'Підписку на нові серії вимкнено';
     messages.uk.subscription_error = 'Не вдалося змінити підписку';
+    messages.uk.unsubscribe_title = 'Відписатися від нових серій «{title}»?';
+    messages.uk.unsubscribe_dubbing = 'Відписатися: {dubbing}';
     messages.uk.video_quality = 'Якість';
     messages.uk.quality_auto = 'авто';
     messages.uk.open_yummytv = 'Відкрити в YummyTV';

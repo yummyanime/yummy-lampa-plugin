@@ -15,6 +15,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - The IMDb rating on tiles and title pages
 - The source of the anime (manga, light novel, game and so on) on the title page
+- Unsubscribing right in the list of new episode subscriptions: hold OK on a title and pick a dubbing or all of them
 
 ### Changed
 
@@ -23,6 +24,8 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 ### Fixed
 
 - The MAL label next to the MyAnimeList rating was cut off
+- The list of new episode subscriptions did not open, and Updates and For You left the subscribed titles out
+- The sign-up link opened the sign-in window of the site instead of the registration
 
 ## [0.65.5] - 2026-12-23
 
