@@ -9,6 +9,15 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.8] - 2026-12-25
+
+### Added
+
+- A "Go to episode" button in the episode list: enter a number to jump to that episode
+- How many of the available episodes are watched, above the episode list
+- Minutes left on an episode that was started, instead of a percentage
+- A message when every episode of the title, or every one available in the dubbing, is watched
+
 ## [0.65.7] - 2026-12-23
 
 ### Added
@@ -16,13 +25,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 - An age rating filter in the catalog: for children, up to PG-13, without R+
 - A one-time hint in the list of new episode subscriptions that holding OK on a title unsubscribes
 
-### Fixed
-
-- Scrolling the catalog fast no longer runs past the titles to an empty screen
-
 ### Removed
 
 - The YummyTV integration: the setting on Android TV and the choice of that app after Watch, since it is not an official YummyAnime app
+
+### Fixed
+
+- Scrolling the catalog fast no longer runs past the titles to an empty screen
 
 ## [0.65.6] - 2026-12-23
 

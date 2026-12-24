@@ -223,6 +223,18 @@
             return joined ? Number(joined[1]) : toEpisodeNumber(episodeNumber(video));
         }
 
+        // The episode with this number: its own entry first, then a joined one
+        // ("221-222") that covers the number.
+        function findEpisode(episodes, entered) {
+            var wanted = toEpisodeNumber(entered);
+            if (!isFinite(wanted)) return null;
+            return episodes.filter(function (video) { return toEpisodeNumber(episodeNumber(video)) === wanted; })[0] ||
+                episodes.filter(function (video) {
+                    var joined = /^\s*(\d+)\s*[-–+]\s*(\d+)\s*$/.exec(String(episodeNumber(video)));
+                    return joined && wanted >= Number(joined[1]) && wanted <= Number(joined[2]);
+                })[0] || null;
+        }
+
         // Ranges of a long episode list: {items, from, to}, from/to are the
         // episode numbers to show. Cut by number, not by place in the list, so
         // the borders stay the same when a dubbing lacks some episodes or has
@@ -572,6 +584,11 @@
                 var progress = episodeProgress(video, Object.assign({}, history() || {}, resumePoint() || {}), timelineOf(video));
                 item.toggleClass('watched', progress.finished);
                 var status = video.yani_unavailable ? t('source_temporarily_unavailable') : progress.finished ? t('title_watched') : progress.percent > 0 ? progress.percent + '%' : '';
+                if (!video.yani_unavailable && !progress.finished && progress.position > 0 &&
+                    isFinite(progress.duration) && progress.duration > progress.position) {
+                    status = t('episode_time_remaining').replace('{minutes}',
+                        String(Math.ceil((progress.duration - progress.position) / 60)));
+                }
                 var label = item.find('.yani-playback-browser__episode-status');
                 if (status && !label.length) label = $('<div class="yani-playback-browser__episode-status"></div>').appendTo(item);
                 if (status) label.text(status);
@@ -581,6 +598,7 @@
 
             // After playback the page is shown again: show what was watched.
             function refreshProgress() {
+                content.find('.yani-playback-browser__summary').text(progressSummary());
                 content.find('.yani-playback-browser__episode:not(.yani-playback-browser__episode--missing)').each(function () {
                     var item = $(this);
                     var video = item.data('yaniVideo');
@@ -843,6 +861,61 @@
                 showRange(index, episodeSelector(next));
             }
 
+            function renderEpisodeJump() {
+                var button = $('<div class="yani-playback-browser__range yani-playback-browser__jump selector"></div>').text(t('episode_jump'));
+                bindFocus(button);
+                button.on('hover:enter click.yaniPlaybackJump', function () {
+                    if (!deps.input) return;
+                    deps.input({title: t('episode_jump'), value: '', nosave: true, layout: 'nums', nomic: true, confirmOnly: true}, function (value) {
+                        Lampa.Controller.toggle('content');
+                        moves += 1;
+                        var entered = String(value || '').trim().replace(',', '.');
+                        if (!entered) {
+                            focusLater('.yani-playback-browser__jump');
+                            return;
+                        }
+                        var video = findEpisode(voiceEpisodes(), entered);
+                        if (!video) {
+                            if (Lampa.Noty) Lampa.Noty.show(t('episode_not_found'));
+                            focusLater('.yani-playback-browser__jump');
+                            return;
+                        }
+                        if (episodeFilter() === 'unwatched' && episodeFinished(video)) {
+                            var storage = window.Lampa && Lampa.Storage;
+                            if (storage && storage.set) storage.set('yani_playback_filter', 'all');
+                        }
+                        var index = rangeIndexOf(episodeRanges(shownEpisodes()), episodePosition(video));
+                        showRange(index, episodeSelector(video));
+                    });
+                });
+                return button;
+            }
+
+            function progressSummary() {
+                var episodes = voiceEpisodes().filter(function (video) {
+                    return !video.yani_missing && !video.yani_unavailable;
+                });
+                var watched = episodes.filter(episodeFinished).length;
+                if (episodes.length && watched === episodes.length) {
+                    var status = card.yani_status || {};
+                    var released = (typeof status === 'string' ? status : status.alias) === 'released';
+                    var counts = card.yani_episodes || {};
+                    var total = Number(counts.total || counts.count || 0);
+                    var numbers = {};
+                    episodes.forEach(function (video) { numbers[toEpisodeNumber(episodeNumber(video))] = true; });
+                    var complete = released && total > 0 && isFinite(total) && Math.floor(total) === total &&
+                        total <= episodes.length;
+                    for (var number = 1; complete && number <= total; number += 1) {
+                        if (!numbers[number]) complete = false;
+                    }
+                    if (complete) return t('playback_title_complete');
+                    return t('playback_available_complete');
+                }
+                return t('episodes_progress_summary')
+                    .replace('{watched}', String(episodes.filter(episodeFinished).length))
+                    .replace('{total}', String(episodes.length));
+            }
+
             function renderNextUnwatched() {
                 var button = $('<div class="yani-playback-browser__range yani-playback-browser__next selector"></div>')
                     .text(t('episodes_next_unwatched'));
@@ -903,6 +976,7 @@
                 var list = $('<div class="yani-playback-browser__ranges"></div>');
                 if (filter) list.append(filter);
                 if (next) list.append(next);
+                if (voiceEpisodes().length > 1) list.append(renderEpisodeJump());
                 ranges.forEach(function (range, index) {
                     var button = $('<div class="yani-playback-browser__range selector"></div>')
                         .toggleClass('active', index === rangeIndex)
@@ -947,6 +1021,7 @@
                 var list = $('<div class="yani-playback-browser__episodes"></div>');
                 var all = voiceEpisodes();
                 var multipleEpisodes = all.length > 1;
+                if (multipleEpisodes) section.append($('<div class="yani-playback-browser__hint yani-playback-browser__summary"></div>').text(progressSummary()));
                 var episodes = shownEpisodes();
                 var resume = resumeKey();
                 shownResume = resume;
@@ -960,7 +1035,7 @@
                     if (rangeIndex < 0 || rangeIndex >= ranges.length) rangeIndex = rangeIndexOf(ranges, point && point.number);
                     section.append(renderRanges(ranges, filter, next));
                     episodes = ranges[rangeIndex].items;
-                } else if (filter) {
+                } else if (filter || multipleEpisodes) {
                     section.append(renderRanges([], filter, next));
                 }
                 if (!episodes.length && all.length) {
@@ -1140,7 +1215,8 @@
             return true;
         }
 
-        return {Component: Component, open: open, missingEpisodes: missingEpisodes, voicesWith: voicesWith, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
+        return {Component: Component, open: open, missingEpisodes: missingEpisodes, voicesWith: voicesWith,
+            findEpisode: findEpisode, episodeRanges: episodeRanges, rangeIndexOf: rangeIndexOf, flagLabel: flagLabel, episodeProgress: episodeProgress, latestAvailableEpisode: latestAvailableEpisode, episodeThumbnail: episodeThumbnail, titleBanner: titleBanner, sourceColorClass: sourceColorClass};
     }
 
     window.LampaYani = window.LampaYani || {};

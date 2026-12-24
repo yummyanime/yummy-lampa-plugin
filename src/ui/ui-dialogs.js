@@ -118,12 +118,13 @@
             // Prevent double-showing input on some devices
             if (inputActive) return;
             var controller = currentControllerName();
-            if (controller === 'input' || controller === 'keyboard') return;
+            if (controller === 'input' || controller === 'keyboard' || controller === 'keybord') return;
 
             inputActive = true;
             var navigation = transientNavigationSnapshot();
             var inputParams = Object.assign({}, params || {});
             var originalBack = inputParams.onBack;
+            var originalCancel = inputParams.onCancel;
             var complete = function (value) {
                 inputActive = false;
                 var result = callback(value);
@@ -138,6 +139,11 @@
             inputParams.onBack = function () {
                 inputActive = false;
                 if (originalBack) originalBack();
+                restoreTransientInteraction(navigation);
+            };
+            inputParams.onCancel = function () {
+                inputActive = false;
+                if (originalCancel) originalCancel();
                 restoreTransientInteraction(navigation);
             };
             // Prefer Input.edit — documented standard API in recent Lampa versions.

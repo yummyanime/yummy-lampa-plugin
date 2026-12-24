@@ -129,6 +129,7 @@
 
     var playbackBrowser = LampaYaniPlaybackBrowser.create({
         t: t,
+        input: function (params, done) { return showYummyInput(params, done); },
         // The history is read fresh on every refresh: playback writes it.
         getPlayback: function (id) { return getPlayback(id); },
         episodeFlags: function (card) { return episodeFlagsFor(card); }

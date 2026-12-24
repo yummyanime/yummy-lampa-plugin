@@ -3426,6 +3426,7 @@ body.yani-player-open .head--simple {
 .yani-playback-browser__kind-title { display: flex; align-items: center; gap: .4em; }
 .yani-playback-browser__kind-title svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 .yani-playback-browser__dub-tag { flex: none; padding: .1em .4em; border-radius: .3em; background: #f66; color: #fff; font-size: .7em; font-weight: 700; line-height: 1.3; }
+.yani-playback-browser__summary { margin-bottom: .75em; }
 .yani-playback-browser__ranges { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .75em; }
 .yani-playback-browser__range { padding: .42em .75em; border: .09em solid transparent; border-radius: .5em; background: #414141; color: rgba(255,255,255,.85); font-size: .78em; font-weight: 600; white-space: nowrap; }
 .yani-playback-browser__range.active, .yani-playback-browser__filter--on { border-color: #f66; background: #4a4444; color: #fff; }

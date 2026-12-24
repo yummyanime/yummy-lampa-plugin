@@ -256,3 +256,13 @@ const all = [gappy, otherTeam, sameTeam];
 assert.strictEqual(browser.missingEpisodes(all, gappy).join(), '4', 'only gaps inside its own episodes');
 assert.strictEqual(browser.voicesWith(all, gappy, 4).map((voice) => voice.sourceId).join(), 'vk,kodik');
 console.log('missing episode checks passed');
+
+// "Go to episode": the exact number, then a joined episode that covers it.
+const joined = [{number: '1'}, {number: '02'}, {number: '6.5'}, {number: '221-222'}, {number: '222'}];
+const jump = (entered) => (browser.findEpisode(joined, entered) || {}).number;
+assert.strictEqual(jump('2'), '02');
+assert.strictEqual(jump('6.5'), '6.5');
+assert.strictEqual(jump('221'), '221-222');
+assert.strictEqual(jump('222'), '222');
+['', '3', 'abc', '-1'].forEach((entered) => assert.strictEqual(browser.findEpisode(joined, entered), null));
+console.log('go to episode checks passed');
