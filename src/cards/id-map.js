@@ -1,7 +1,7 @@
 (function (window) {
     'use strict';
 
-    // The table of TMDB cards for YummyAnime titles, built daily by
+    // The table of TMDB cards for YummyAnime titles, built weekly by
     // scripts/update-id-map.js and served from the plugin's Pages site. It
     // answers at once and without Wikidata, and id-map/overrides.json corrects
     // a wrong card without a plugin release.

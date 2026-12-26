@@ -11,4 +11,11 @@ assert.ok(source.indexOf('if (refreshing) return;') >= 0, 'repeated presses wait
 ['ru', 'en', 'uk'].forEach((lang) => ['status_refreshed', 'status_snapshot_same'].forEach((key) => {
     assert.ok(i18n.indexOf('messages.' + lang + '.' + key + ' = ') >= 0, lang + '.' + key);
 }));
+// The promised interval follows the schedule that publishes the snapshot.
+const pages = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
+const hours = Number(/cron: '\d+ \*\/(\d+) \* \* \*'/.exec(pages)[1]);
+assert.ok(source.indexOf('SNAPSHOT_INTERVAL = ' + hours + ' * 60 * 60 * 1000') >= 0, 'the next snapshot is announced by the real schedule');
+const notices = i18n.match(/snapshot_notice(?:: | = )'[^']*'/g);
+assert.strictEqual(notices.length, 3);
+notices.forEach((notice) => assert.ok(notice.indexOf(' ' + hours + ' ') > 0, notice));
 console.log('status refresh tests passed');

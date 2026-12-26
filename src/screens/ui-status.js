@@ -1,7 +1,7 @@
 (function (window) {
     'use strict';
 
-    // The status page: availability of the YummyAnime domains from the hourly
+    // The status page: availability of the YummyAnime domains from the
     // YummyStatus snapshot, with a period switch and a refresh button.
 
     var DOMAIN_NAMES = {
@@ -12,6 +12,9 @@
         'api.yani.tv': 'domain_api',
         'waf.valtrix.org': 'domain_waf'
     };
+
+    // How often pages.yml publishes a new snapshot; GitHub may be late.
+    var SNAPSHOT_INTERVAL = 6 * 60 * 60 * 1000;
 
     var HEADLINE_COLORS = {up: '#4caf50', down: '#db4455', unknown: '#888'};
 
@@ -198,7 +201,7 @@
             if (target.length) scroll.update(target, true);
         }
 
-        // The page reads a snapshot that GitHub rebuilds about once an hour:
+        // The page reads a snapshot that GitHub rebuilds about every six hours:
         // YummyStatus itself allows no requests from a browser and its raw
         // logs run to megabytes. So the viewer is told whether the press
         // brought anything new and when the next snapshot is due.
@@ -208,7 +211,7 @@
             if (generated && generated !== snapshotAt) {
                 Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(at)));
             } else if (isFinite(at)) {
-                var next = Math.max(at + 60 * 60 * 1000, Date.now() + 5 * 60 * 1000);
+                var next = Math.max(at + SNAPSHOT_INTERVAL, Date.now() + 5 * 60 * 1000);
                 Lampa.Noty.show(deps.t('status_snapshot_same').replace('{time}', time(at)).replace('{next}', time(next)));
             } else {
                 Lampa.Noty.show(deps.t('status_refreshed').replace('{time}', time(Date.now())));
