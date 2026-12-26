@@ -1,11 +1,11 @@
 name: Update the id table
 
 # Collects which TMDB card belongs to which YummyAnime title. The result goes to
-# the cache, and the hourly Pages deploy publishes it; nothing is committed.
+# the cache, and the scheduled Pages deploy publishes it; nothing is committed.
 
 on:
   schedule:
-    - cron: '41 3 * * *'
+    - cron: '41 3 * * 1'
   workflow_dispatch:
 
 permissions:

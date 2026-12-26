@@ -1,10 +1,21 @@
 name: Deploy YummyAnime plugin to GitHub Pages
 
+# An ordinary commit is only checked (validate.yml). The site is published right
+# away for a release or a change of its own pages; everything else, the test
+# bundle included, goes out with the next scheduled run or "Run workflow".
 on:
   push:
     branches: [main]
+    paths:
+      - stable.json
+      - stable/**
+      - index.js
+      - guide/**
+      - embed/**
+      - id-map/overrides.json
+      - .github/workflows/pages.yml
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,8 +27,12 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# One job on purpose: a second one for the deploy step costs another machine.
 jobs:
-  build:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -76,7 +91,7 @@ jobs:
         if: steps.yummy_status.outcome == 'failure'
         run: echo "::warning::YummyStatus snapshot update failed; continuing Pages deploy with the existing status files."
 
-      # Built once a day by id-map.yml; without it the committed copy is served.
+      # Built once a week by id-map.yml; without it the committed copy is served.
       - name: Take the latest id table
         uses: actions/cache/restore@v6
         with:
@@ -108,13 +123,6 @@ jobs:
         with:
           path: _pages
 
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5

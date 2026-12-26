@@ -107,7 +107,7 @@ To roll the production channel back to an existing tag:
 node scripts/release.js --promote 0.41.38
 ```
 
-The `YummyAnime → Status` screen shows YummyStatus history for three hours, one day, one week or one month. GitHub Actions publishes a fresh monitoring snapshot every hour.
+The `YummyAnime → Status` screen shows YummyStatus history for three hours, one day, one week or one month. GitHub Actions publishes a fresh monitoring snapshot about every six hours, together with the current test bundle. A release is published right away; to publish the test bundle sooner, run "Deploy YummyAnime plugin to GitHub Pages" by hand on the Actions page.
 
 ## Authorization
 
