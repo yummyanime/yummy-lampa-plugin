@@ -2817,224 +2817,6 @@ body.yani-player-open .head--simple {
     line-height: 1.4;
 }
 
-.yani-status__content {
-    padding: 1.4em 2em 3em;
-}
-
-.yani-status__periods {
-    display: flex;
-    gap: 0.65em;
-    margin-bottom: 1em;
-}
-
-.yani-status__period {
-    padding: 0.65em 1.15em;
-    border-radius: .5em;
-    background: #414141;
-}
-
-.yani-status__period.active {
-    background: #f66;
-    color: #fff;
-}
-
-.yani-status__period.focus {
-    background: #fff;
-    color: #201d27;
-    outline: .16em solid #ef6470;
-    outline-offset: .08em;
-}
-
-.yani-status__summary {
-    display: flex;
-    align-items: center;
-    gap: 2em;
-    padding: 1.4em;
-    border-radius: .6em;
-    background: #333;
-    box-shadow: -.2em .25em .45em rgba(32,32,32,.6), .2em .25em .45em rgba(32,32,32,.6);
-}
-
-.yani-status__summary.focus,
-.yani-status__domain.focus,
-.yani-status__refresh.focus,
-.yani-status__error.focus {
-    background: #c2c2c2;
-    color: #fff;
-    outline: .16em solid #ef6470;
-    outline-offset: .08em;
-}
-
-.yani-status__ring {
-    display: flex;
-    flex: 0 0 10em;
-    align-items: center;
-    justify-content: center;
-    width: 10em;
-    height: 10em;
-    border-radius: 50%;
-}
-
-.yani-status__ring-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 7em;
-    height: 7em;
-    border-radius: 50%;
-    background: #292929;
-    color: #fff;
-}
-
-.yani-status__ring-center strong {
-    font-size: 1.65em;
-}
-
-.yani-status__ring-center span {
-    margin-top: 0.2em;
-    opacity: 0.7;
-}
-
-.yani-status__summary-info {
-    flex: 1;
-}
-
-.yani-status__headline {
-    margin-bottom: 0.7em;
-    font-size: 1.8em;
-    font-weight: 700;
-}
-
-.yani-status__metrics {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(8em, 1fr));
-    gap: 0.6em;
-}
-
-.yani-status__metric {
-    padding: 0.65em;
-    border-radius: .5em;
-    background: #414141;
-}
-
-.yani-status__metric span,
-.yani-status__metric strong {
-    display: block;
-}
-
-.yani-status__metric span {
-    margin-bottom: 0.25em;
-    opacity: 0.65;
-}
-
-.yani-status__metric strong {
-    font-size: 1.1em;
-}
-
-.yani-status__legend {
-    display: flex;
-    align-items: center;
-    gap: 0.45em;
-    margin: 1.1em 0 0.7em;
-    opacity: 0.75;
-}
-
-.yani-status__dot,
-.yani-status__state {
-    display: inline-block;
-    width: 0.7em;
-    height: 0.7em;
-    border-radius: 50%;
-}
-
-.yani-status__dot--up,
-.yani-status--up .yani-status__state,
-.yani-status__bar--up { background: #4caf50; }
-.yani-status__dot--degraded,
-.yani-status--degraded .yani-status__state,
-.yani-status__bar--degraded { background: #f0a33b; }
-.yani-status__dot--down,
-.yani-status--down .yani-status__state,
-.yani-status__bar--down { background: #db4455; }
-.yani-status__bar--unknown { background: #777; }
-
-.yani-status__domain {
-    margin-bottom: 0.65em;
-    padding: 0.85em 1em;
-    border-radius: .5em;
-    background: #414141;
-}
-
-.yani-status__domain-head,
-.yani-status__domain-name,
-.yani-status__domain-values {
-    display: flex;
-    align-items: center;
-}
-
-.yani-status__domain-head {
-    justify-content: space-between;
-    margin-bottom: 0.6em;
-}
-
-.yani-status__domain-name {
-    gap: 0.55em;
-}
-
-.yani-status__domain-name strong {
-    font-size: 1.1em;
-}
-
-.yani-status__domain-name small {
-    opacity: 0.5;
-}
-
-.yani-status__domain-values {
-    gap: 1em;
-    opacity: 0.7;
-}
-
-.yani-status__history {
-    display: flex;
-    gap: 0.12em;
-    width: 100%;
-    height: 1.35em;
-}
-
-.yani-status__bar {
-    flex: 1 1 0;
-    min-width: 0.18em;
-    border-radius: 0.15em;
-}
-
-.yani-status__refresh,
-.yani-status__error {
-    margin-top: 1em;
-    padding: 0.9em 1.1em;
-    border-radius: .5em;
-    background: #414141;
-}
-
-.yani-status__source {
-    margin-top: 0.8em;
-    opacity: 0.55;
-}
-
-.yani-status__refresh {
-    display: inline-block;
-}
-
-.yani-status__error strong,
-.yani-status__error span {
-    display: block;
-}
-
-.yani-status__error span {
-    margin-top: 0.4em;
-    opacity: 0.65;
-}
-
 .yani-section-state-host {
     position: relative;
     z-index: 6;
@@ -3192,12 +2974,6 @@ body.yani-player-open .head--simple {
     .yani-account__content { padding: 1em; }
     .yani-account__grid,
     .yani-account__lists { grid-template-columns: repeat(2, minmax(8em, 1fr)); }
-    .yani-status__content { padding: 1em; }
-    .yani-status__summary { align-items: flex-start; gap: 1em; }
-    .yani-status__ring { flex-basis: 7em; width: 7em; height: 7em; }
-    .yani-status__ring-center { width: 5em; height: 5em; }
-    .yani-status__metrics { grid-template-columns: repeat(2, minmax(7em, 1fr)); }
-    .yani-status__domain-name small { display: none; }
 }
 
 /* Portrait emulator windows share the narrow-column layout even above 700px. */
@@ -3239,7 +3015,6 @@ body.yani-player-open .head--simple {
     .yani-home__item { min-height: 5.8em; }
     .yani-section-state__panel { min-height: 6.2em; padding: .9em 1em; }
     .yani-notifications__hero { min-height: 5.4em; }
-    .yani-status__ring { flex-basis: 6.4em; width: 6.4em; height: 6.4em; }
 }
 
 /* 4K / ultra-wide: stop endless stretch so em-based chrome stays readable. */
@@ -3247,7 +3022,6 @@ body.yani-player-open .head--simple {
     .yani-home__grid { max-width: 112em; }
     .yani-notifications__content,
     .yani-schedule__content,
-    .yani-status__content,
     .yani-account__content { max-width: 78em; margin-left: auto; margin-right: auto; }
     .yani-detail { max-width: 96em; margin-left: auto; margin-right: auto; }
 }
@@ -3507,7 +3281,6 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-review .yani-news__block.focus { box-shadow: inset .2em 0 0 #f66; }
 .yani-news__picture { display: flex; justify-content: center; }
 .yani-news__image { display: block; max-width: 100%; max-height: 22em; border-radius: .6em; object-fit: contain; }
-.yani-status__refresh.loading { opacity: .6; }
 
 /* 0.62.11: "Search anime" in Lampa's header. */
 .head__action.yani-anime-search { display: flex; align-items: center; gap: .4em; width: auto; padding: 0 .75em; }
@@ -3555,14 +3328,7 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-notification.focus,
 .yani-notification.focus *,
 .yani-settings-page__row.focus,
-.yani-settings-page__row.focus *,
-.yani-status__summary.focus,
-.yani-status__summary.focus *,
-.yani-status__domain.focus,
-.yani-status__domain.focus *,
-.yani-status__refresh.focus,
-.yani-status__error.focus,
-.yani-status__error.focus * { color: #201d27 !important; }
+.yani-settings-page__row.focus * { color: #201d27 !important; }
 .yani-settings-page__row.focus.is-on .yani-settings-page__value { color: #fff !important; }
 .yani-notification.focus .yani-notification__text,
 .yani-notification.focus .yani-notification__date,

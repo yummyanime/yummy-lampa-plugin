@@ -705,9 +705,6 @@
                 else if (row.id === 'resolver') notes.push(t('version_label') + ' ' + row.value);
                 else notes.push(String(row.value));
             }
-            if (row.id === 'yummystatus' && row.value) {
-                notes = [t('self_check_status_' + row.value) + (row.uptime ? ' · ' + row.uptime + '%' : '')];
-            }
             if (row.id === 'resolver' && row.status === 'warn') notes.push(t('version_label') + ' ' + (row.value || '?'));
             if (row.note) notes.push(t('self_check_' + row.note));
             if (row.disabled) notes.push(t('self_check_source_off'));

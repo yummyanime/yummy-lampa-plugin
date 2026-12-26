@@ -38,7 +38,9 @@ assert.strictEqual(script.match(/https:\/\/[a-z.]+/g).join(), 'https://api.yani.
 const pages = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
 const daily = fs.readFileSync('.github/workflows/id-map.yml', 'utf8');
 assert.ok(pages.indexOf('update-id-map.js --manual') > pages.indexOf('restore-keys: id-map-'), 'corrections go on top of the collected table');
-assert.ok(pages.indexOf('cp -R dist assets status id-map _pages/') > pages.indexOf('update-id-map.js --manual'));
+assert.ok(pages.indexOf('cp -R dist assets id-map _pages/') > pages.indexOf('update-id-map.js --manual'));
+assert.match(pages, /workflow_run:\s*\n\s*workflows: \[Update the id table\]/, 'a new table is published');
+assert.match(daily, /^name: Update the id table$/m);
 assert.match(daily, /cron: '41 3 \* \* 1'/);
 assert.doesNotMatch(daily, /git\s+(add|commit|push)/);
 

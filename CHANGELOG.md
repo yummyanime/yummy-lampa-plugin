@@ -9,6 +9,16 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.9] - 2026-12-27
+
+### Changed
+
+- The Status tile on the home screen: it opens a link and a QR code to yummystatus.me
+
+### Removed
+
+- The status screen with its own copy of the YummyStatus data, and the YummyStatus row in the self-check
+
 ## [0.65.8] - 2026-12-25
 
 ### Added

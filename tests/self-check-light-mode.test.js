@@ -68,7 +68,6 @@ const context = {
     LampaYaniApi: {
         health: function () { return Promise.resolve({}); },
         profile: function () { return Promise.resolve({response: {nickname: 'Tester'}}); },
-        status: function () { return Promise.resolve({default_period: '3hour', periods: {'3hour': {summary: {status: 'degraded', uptime_percent: 97.1}}}}); },
         anilibertySearch: function () { return Promise.resolve([1, 2]); },
         animevostSearch: function () { return Promise.reject(new Error('AnimeVost API: 503')); }
     },
@@ -87,13 +86,11 @@ assert.strictEqual(SelfCheck.compareVersions('1.10.0', '1.4.0'), 1);
 const signedOut = SelfCheck.run().then(function (rows) {
     const byId = {};
     rows.forEach(function (row) { byId[row.id] = row; });
-    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,yummystatus,aniliberty,animevost,yummyplayer,skip_sources,wikidata,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
+    assert.strictEqual(rows.map(function (row) { return row.id; }).join(','), 'device,api,account,aniliberty,animevost,yummyplayer,skip_sources,wikidata,resolver,cors_proxy,live,kodik_frames', 'rows keep their order');
     assert.strictEqual(byId.device.status, 'info');
     assert.strictEqual(byId.device.parts.join(' '), 'Lampa 3.4.8 webos memory_gb:4 cores:4');
     assert.strictEqual(byId.api.status, 'ok');
     assert.strictEqual(byId.account.note, 'signed_out');
-    assert.strictEqual(byId.yummystatus.status, 'warn');
-    assert.strictEqual(byId.yummystatus.uptime, 97.1);
     assert.strictEqual(byId.aniliberty.value, 2);
     assert.strictEqual(byId.animevost.status, 'fail');
     assert.strictEqual(byId.animevost.error, 'AnimeVost API: 503');
@@ -122,9 +119,9 @@ const settingsSource = settings;
 assert.match(settingsSource, /if \(!window\.LampaYaniSelfCheck \|\| selfCheckRunning\) return;/, 'one run at a time');
 const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 ['ru', 'en', 'uk'].forEach(function (lang) {
-    ['device', 'api', 'account', 'yummystatus', 'aniliberty', 'animevost', 'skip_sources', 'wikidata', 'resolver', 'cors_proxy', 'live', 'kodik_frames',
+    ['device', 'api', 'account', 'aniliberty', 'animevost', 'skip_sources', 'wikidata', 'resolver', 'cors_proxy', 'live', 'kodik_frames',
         'signed_out', 'not_set', 'resolver_old', 'disabled', 'live_connected', 'live_connecting', 'live_denied', 'live_off', 'frames_need', 'light_mode',
-        'via_android', 'via_resolver', 'via_proxy', 'status_up', 'status_degraded', 'status_down', 'memory_gb', 'cores',
+        'via_android', 'via_resolver', 'via_proxy', 'memory_gb', 'cores',
         'reason_memory', 'reason_cores', 'reason_reduced_motion', 'reason_lampa_lite'].forEach(function (key) {
         assert.ok(i18n.indexOf('messages.' + lang + '.self_check_' + key + ' = ') >= 0, lang + ' self_check_' + key);
     });

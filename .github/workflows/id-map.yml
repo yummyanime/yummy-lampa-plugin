@@ -1,7 +1,7 @@
 name: Update the id table
 
 # Collects which TMDB card belongs to which YummyAnime title. The result goes to
-# the cache, and the scheduled Pages deploy publishes it; nothing is committed.
+# the cache, and pages.yml publishes it right after this run; nothing is committed.
 
 on:
   schedule:
@@ -30,11 +30,21 @@ jobs:
 
       # The previous table guards against a source that answers only in part.
       - name: Take the previous table
+        id: table
         uses: actions/cache/restore@v6
         with:
           path: id-map/id-map.json
           key: id-map-latest
           restore-keys: id-map-
+
+      # GitHub drops a cache nobody read for a week; the site still has the table.
+      - name: Take the published table when the cache is gone
+        if: steps.table.outputs.cache-matched-key == ''
+        run: |
+          curl -fsSL --max-time 60 https://yummyanime.github.io/yummy-lampa-plugin/id-map/id-map.json -o "$RUNNER_TEMP/id-map.json" \
+            && node -e "if (!JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).titles) process.exit(1)" "$RUNNER_TEMP/id-map.json" \
+            && cp "$RUNNER_TEMP/id-map.json" id-map/id-map.json \
+            || echo "::warning::The published id table is not available, using the committed copy."
 
       - name: Collect ids
         env:

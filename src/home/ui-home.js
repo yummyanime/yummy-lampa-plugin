@@ -287,7 +287,7 @@
                             activateHomeFocus(event.currentTarget || event.target, {countdown: false});
                         });
                         serviceHub.on('hover:enter click.yaniHome', function () {
-                            Lampa.Activity.push({url: 'yani/status', title: 'YummyAnime ' + t('status'), component: 'yani_status'});
+                            LampaYaniSupport.show({url: LampaYaniConfig.statusUrl, title: 'status'}, t);
                         });
                         homeButtons.status = serviceHub;
                         constellation.append(serviceHub, content);

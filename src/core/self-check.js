@@ -100,20 +100,6 @@
         });
     }
 
-    // The status snapshot the plugin site keeps from YummyStatus.
-    function yummyStatus() {
-        return LampaYaniApi.status().then(function (data) {
-            var period = data && data.periods && data.periods[data.default_period];
-            var summary = period && period.summary || {};
-            var state = String(summary.status || '');
-            return {
-                status: state === 'up' ? 'ok' : state ? 'warn' : 'info',
-                value: state,
-                uptime: Number(summary.uptime_percent) || 0
-            };
-        });
-    }
-
     function sourceEnabled(id) {
         var value = storageValue('yani_source_' + id, true);
         return value !== false && value !== 'false';
@@ -178,7 +164,6 @@
         {id: 'device', run: device},
         {id: 'api', run: api},
         {id: 'account', run: account},
-        {id: 'yummystatus', run: yummyStatus},
         {id: 'aniliberty', run: aniliberty},
         {id: 'animevost', run: animevost},
         {id: 'yummyplayer', run: function () {

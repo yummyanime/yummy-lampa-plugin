@@ -15,7 +15,6 @@ function createWindowContext() {
         LampaYaniConfig: {
             version: 'test',
             apiBase: 'https://api.example.invalid',
-            statusUrl: 'https://status.example.invalid/status.json',
             applicationToken: function () { return 'test-token'; },
             cacheTtl: 0,
             cacheEntries: 1,

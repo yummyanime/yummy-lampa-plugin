@@ -442,7 +442,6 @@
             Lampa.Component.add('yani_subscriptions', Subscriptions);
             Lampa.Component.add('yani_auth', AuthPage);
 
-            Lampa.Component.add('yani_status', StatusDashboard);
             Lampa.Component.add('yani_player', IframePlayer);
             Lampa.Component.add('yani_playback_browser', playbackBrowser.Component);
 
@@ -1299,14 +1298,6 @@
         var days = Math.floor(hours / 24);
         var restHours = hours % 24;
         return days ? days + ' ' + t('days_short') + ' ' + restHours + ' ' + t('hours_short') : hours + ' ' + t('hours_short');
-    }
-
-    function StatusDashboard(object) {
-        return LampaYaniStatus.create(object, {
-            t: t,
-            locale: locale,
-            goBack: goBack
-        });
     }
 
     function Schedule(object) {
