@@ -678,7 +678,7 @@
      * and an unknown count is what decides between "offer episode 6" and
      * "this title is over".
      */
-    function resolveCeilings(entries, loadDetail) {
+    function resolveCeilings(entries, loadDetail, prepare) {
         if (!loadDetail) return Promise.resolve({ceilings: {}, titles: {}});
         var wanted = {};
         (entries || []).forEach(function (entry) {
@@ -689,6 +689,7 @@
         var known = cachedCeilings(Object.keys(wanted));
         var ids = known.missing;
         if (!ids.length) return Promise.resolve({ceilings: known.ceilings, titles: known.titles});
+        if (prepare) prepare(ids);
         var resolveOne = function (id) {
             return loadDetail(id).then(function (payload) {
                 var value = payload && payload.response ? payload.response : payload;
@@ -730,7 +731,7 @@
         var entries = withoutHiddenTitles(normalizeLocalHistory(deps.history())).sort(function (a, b) {
             return Number(b.updated_at || 0) - Number(a.updated_at || 0);
         }).slice(0, limit * 2);
-        return resolveCeilings(entries, deps.detail).then(function (known) {
+        return resolveCeilings(entries, deps.detail, deps.prepareDetails).then(function (known) {
             return Promise.all(continueWatchingEntries(entries, {}, known.ceilings, known.titles).filter(function (entry) {
                 return !entry.awaiting_next;
             }).slice(0, limit).map(function (entry) { return historyCard(entry, deps, false, deps.detail); }));
@@ -815,6 +816,7 @@
             var rails = window.LampaYaniCardRails;
             var pending = cards.filter(function (card) { return card && card.yani_id; });
             if (!pending.length) return;
+            if (deps.prepareDetails) deps.prepareDetails(pending.map(function (card) { return card.yani_id; }));
             var mapper = function (card) {
                 return loadDetail(card.yani_id).then(function (payload) {
                     var value = payload && payload.response ? payload.response : payload;
@@ -871,7 +873,7 @@
          */
         function continueCards(page, local) {
             var entries = mergeHistory(deps.history() || local, remoteEntries);
-            return resolveCeilings(entries, deps.detail && loadDetail).then(function (known) {
+            return resolveCeilings(entries, deps.detail && loadDetail, deps.prepareDetails).then(function (known) {
                 var queue = continueWatchingEntries(entries, shownTitles, known.ceilings, known.titles, {includeFinished: true}).filter(function (entry) {
                     // The empty-queue fallback ignores exclusions on purpose,
                     // so titles already on screen are filtered here as well.

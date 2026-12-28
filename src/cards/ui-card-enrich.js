@@ -5,10 +5,9 @@
     // ratings, the type/status/year line and, for a signed-in viewer, which of
     // their lists the title is in. Feeds such as New translations or the
     // schedule describe a video or an event, not the title, so their tiles
-    // arrive without these; the title is read once (a few at a time) and the
-    // tile is decorated again. List membership comes from the account's lists.
+    // arrive without these; the title is looked up (title-facts.js keeps that
+    // to few requests) and the tile is decorated again. List membership comes from the account's lists.
 
-    var LIMIT = 4;
     var FIELDS = ['yani_ratings', 'yani_rating', 'vote_average', 'yani_type', 'yani_status', 'yani_year',
         'release_date', 'yani_episodes', 'yani_media', 'yani_genres', 'yani_remote_ids'];
 
@@ -49,8 +48,7 @@
 
     function create(deps) {
         var titles = {};
-        var queue = [];
-        var active = 0;
+        var counts = {};
         var lists = null;
         var listsKey = '';
 
@@ -62,35 +60,17 @@
             try { deps.decorate(tile, card); } catch (ignore) {}
         }
 
-        function pump() {
-            while (active < LIMIT && queue.length) {
-                var job = queue.shift();
-                active += 1;
-                job().then(done, done);
-            }
-        }
-
-        function done() {
-            active -= 1;
-            pump();
-        }
-
-        function title(id) {
-            if (!titles[id]) {
-                titles[id] = new Promise(function (resolve) {
-                    queue.push(function () {
-                        return Promise.resolve(deps.detail(id)).then(function (payload) {
-                            var value = payload && payload.response ? payload.response : payload;
-                            resolve(value ? deps.toCard(value) : null);
-                        }).catch(function () {
-                            delete titles[id];
-                            resolve(null);
-                        });
-                    });
-                    pump();
+        function lookUp(known, read, id) {
+            if (!known[id]) {
+                known[id] = Promise.resolve(read(id)).then(function (payload) {
+                    var value = payload && payload.response ? payload.response : payload;
+                    return value ? deps.toCard(value) : null;
+                }).catch(function () {
+                    delete known[id];
+                    return null;
                 });
             }
-            return titles[id];
+            return known[id];
         }
 
         // One map of title id -> list for the signed-in account, refreshed when
@@ -137,7 +117,11 @@
                 if (applyList(card, map)) redraw(tile, card);
             });
             if (!needsTitle(card)) return;
-            title(id).then(function (source) {
+            // The number of episodes takes longer; the rest does not wait for it.
+            lookUp(titles, deps.facts, id).then(function (source) {
+                if (source && fill(card, source)) redraw(tile, card);
+                return empty(card.yani_episodes) ? lookUp(counts, deps.detail, id) : null;
+            }).then(function (source) {
                 if (source && fill(card, source)) redraw(tile, card);
             });
         }

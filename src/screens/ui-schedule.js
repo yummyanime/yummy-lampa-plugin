@@ -91,7 +91,7 @@
             animeId = String(animeId || '');
             if (!animeId) return Promise.resolve(null);
             if (!ratingCache[animeId]) {
-                ratingCache[animeId] = LampaYaniApi.detail(animeId).then(function (payload) {
+                ratingCache[animeId] = deps.titleFacts(animeId).then(function (payload) {
                     var item = payload && payload.response !== undefined ? payload.response : payload;
                     return item && typeof item === 'object' ? toCard(item) : null;
                 }).catch(function () {

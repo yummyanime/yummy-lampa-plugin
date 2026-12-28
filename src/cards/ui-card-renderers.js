@@ -5,6 +5,9 @@
     // all bind through these so badge, metadata and progress markup stay in one
     // place while the enter/open lifecycle remains in ui.js.
 
+    // How long a tile keeps the focus before its videos are read.
+    var MEDIA_FOCUS_WAIT = 900;
+
     function create(deps) {
         deps = deps || {};
         var t = deps.t || function (name) { return name; };
@@ -27,13 +30,26 @@
 
         function addCardMediaBadges(element, card) {
             var requested = false;
+            var waiting = 0;
             var cardRender = cardRenderElement(element, card);
             renderCardMediaBadges(element, card, card.yani_media || mediaMeta(card));
             if (!card.yani_id || (card.yani_media && card.yani_media.loaded)) return;
 
-            cardRender.off('hover:focus.yaniMedia').one('hover:focus.yaniMedia', function () {
+            // Every title costs a request, so tiles the viewer only scrolls
+            // past are left alone: the focus has to stay for a moment.
+            cardRender.off('hover:focus.yaniMedia').on('hover:focus.yaniMedia', function () {
                 if (requested) return;
-                requested = true;
+                clearTimeout(waiting);
+                waiting = setTimeout(function () {
+                    if (requested || !document.documentElement.contains(cardRender[0])) return;
+                    if (!cardRender.hasClass('focus') && !cardRender.find('.focus').length) return;
+                    requested = true;
+                    cardRender.off('hover:focus.yaniMedia');
+                    loadMedia();
+                }, MEDIA_FOCUS_WAIT);
+            });
+
+            function loadMedia() {
                 loadVideos(card.yani_id).then(function (payload) {
                     var videos = payload && payload.response ? payload.response : payload;
                     card.yani_media = mediaMeta({videos: Array.isArray(videos) ? videos : []});
@@ -42,7 +58,7 @@
                         renderCardMediaBadges(element, card, card.yani_media);
                     });
                 }).catch(function () {});
-            });
+            }
         }
 
         function mediaTypeLabels(value) {

@@ -57,9 +57,28 @@
     var createRatingLogo = cardRenderers.createRatingLogo;
     var addCardRatings = cardRenderers.addCardRatings;
 
+    // What tiles need to know about titles, with as few requests as possible.
+    var titleFacts = LampaYaniTitleFacts.create({
+        list: function (ids) {
+            return LampaYaniApi.catalog({ids: ids.join(','), limit: ids.length}, {auth: false, cache: false});
+        },
+        detail: function (id) { return LampaYaniApi.detail(id); },
+        schedule: function () { return LampaYaniApi.schedule({backgroundRefresh: false}); },
+        language: function () { return LampaYaniI18n.getLanguage(); }
+    });
+
+    function tileDetail(id) {
+        return titleFacts.title(id, {episodes: true});
+    }
+
+    function prepareTileDetails(ids) {
+        titleFacts.prepare(ids, {episodes: true});
+    }
+
     var cardEnrich = LampaYaniCardEnrich.create({
         decorate: cardRenderers.decorate,
-        detail: function (id) { return LampaYaniApi.detail(id); },
+        facts: function (id) { return titleFacts.title(id); },
+        detail: tileDetail,
         toCard: toCard,
         accountKey: function () {
             if (!LampaYaniAuth.token()) return '';
@@ -683,7 +702,8 @@
             t: t,
             history: playbackHistory,
             toCard: toCard,
-            detail: LampaYaniApi.detail,
+            detail: tileDetail,
+            prepareDetails: prepareTileDetails,
             authorized: function () { return Boolean(LampaYaniAuth.token()); },
             fetchRemote: LampaYaniApi.watchHistory,
             importRemote: importRemoteEntries,
@@ -812,7 +832,8 @@
                 t: t,
                 history: playbackHistory,
                 toCard: toCard,
-                detail: LampaYaniApi.detail
+                detail: tileDetail,
+                prepareDetails: prepareTileDetails
             }, 20);
         },
         openContinue: openWatchHistory,
@@ -1140,8 +1161,7 @@
         function next(offset) {
             if (offset >= missing.length) return Promise.resolve(cards);
             return Promise.all(missing.slice(offset, offset + 2).map(function (card) {
-                return LampaYaniApi.detail(card.yani_id).then(function (payload) {
-                    var value = payload && payload.response ? payload.response : payload;
+                return titleFacts.title(card.yani_id).then(function (value) {
                     var detailed = toCard(value || {});
                     card.yani_remote_ids = detailed.yani_remote_ids || card.yani_remote_ids;
                     return resolveEpisodeFrame(card, detailed).then(function (frame) {
@@ -1302,6 +1322,7 @@
 
     function Schedule(object) {
         return LampaYaniSchedule.create(object, {
+            titleFacts: function (id) { return titleFacts.title(id); },
             t: t,
             locale: locale,
             toCard: toCard,

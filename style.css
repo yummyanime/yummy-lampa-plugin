@@ -3397,7 +3397,7 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-detail__age--adult { border-color: #f66; }
 
 /* Viewing order as on the site: a grey bar under the synopsis. */
-.yani-detail__summary .yani-detail__order { margin-top: 1em; padding: 0; background: none; box-shadow: none; }
+.yani-detail__summary .yani-detail__order { margin: 1em 0; padding: 0; background: none; box-shadow: none; }
 .yani-detail__order-toggle { display: flex; align-items: center; justify-content: center; gap: .4em; padding: .45em 1em; border-radius: .4em; background: #666; font-weight: 700; }
 .yani-detail__order-toggle.focus { background: #fff; color: #111; outline: .12em solid #f66; }
 .yani-detail__order-chevron { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 3; }

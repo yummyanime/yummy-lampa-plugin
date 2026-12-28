@@ -11,9 +11,15 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [0.65.10] - 2026-12-28
 
+### Changed
+
+- Far fewer requests to YummyAnime: what tiles show about a title is kept on the device, so Watch history opens again with 3 requests instead of about 60
+- Quality and dubbing badges are loaded only for a tile the focus stays on, not for every tile scrolled past
+
 ### Fixed
 
 - The remote not working on the sign-in page after a login or password was typed or cancelled with Lampa's on-screen keyboard
+- No space between the "Viewing order" panel and the buttons below it on the title page
 
 ## [0.65.9] - 2026-12-27
 

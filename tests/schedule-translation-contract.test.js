@@ -35,7 +35,7 @@ assert.match(css, /\.yani-schedule__translation-row--voices/);
 assert.match(css, /\.yani-schedule__translation-list span/);
 assert.match(css, /\.yani-schedule__poster\s*\{[^}]*width:\s*7\.2em;[^}]*height:\s*9\.9em;/, 'schedule posters must be 20% larger');
 assert.match(schedule, /function loadAnimeRatingCard\(animeId\)/);
-assert.match(schedule, /LampaYaniApi\.detail\(animeId\)/);
+assert.match(schedule, /deps\.titleFacts\(animeId\)/);
 assert.match(schedule, /enrichItemRating\(rating, card\)/);
 assert.match(schedule, /host\.find\('\.yani-schedule__rating'\)\.length/, 'async rating enrichment must not duplicate an existing rating');
 assert.match(css, /\.yani-schedule__rating/);
