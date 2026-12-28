@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.65.10',
-        build: {hash: '06ada02c68', date: '2026-12-28', type: 'test'},
+        build: {hash: '8d82de1420', date: '2026-12-28', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2079,6 +2079,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.live_title_updated = 'Changed on another device: list and rating updated';
     messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
 
+    messages.ru.api_limit_reached = 'YummyAnime временно не принимает новые запросы от расширения: превышен лимит. Попробуйте позже';
+    messages.en.api_limit_reached = 'YummyAnime is not taking new requests from the extension for now: the limit is exceeded. Try again later';
+    messages.uk.api_limit_reached = 'YummyAnime тимчасово не приймає нові запити від розширення: перевищено ліміт. Спробуйте пізніше';
+
     // 0.62.1: sign-in captcha.
     messages.ru.api_mirror_used = 'Основной адрес YummyAnime недоступен, данные идут через зеркало. Списки, оценки и прогресс обновятся, когда он снова откроется';
     messages.ru.self_check_mirror = 'основной адрес недоступен, работает зеркало: без входа и списков';
@@ -3143,6 +3147,23 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         });
     }
 
+    // 429: YummyAnime takes no more requests for now, either too many at once
+    // or the application's monthly limit is spent (how much is left comes in
+    // X-Quota-* headers, which the server does not open to web pages). Said on
+    // the extension's own screens only, and not with every failed request.
+    var LIMIT_NOTICE_EVERY = 10 * 60 * 1000;
+    var limitNoticeAt = 0;
+
+    function noticeRequestLimit() {
+        if (limitNoticeAt && Date.now() - limitNoticeAt < LIMIT_NOTICE_EVERY) return;
+        if (!window.Lampa || !Lampa.Noty || !Lampa.Noty.show || !window.LampaYaniI18n) return;
+        var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+        if (!active || String(active.component || '').indexOf('yani_') !== 0) return;
+        limitNoticeAt = Date.now();
+        // After the screen's own "could not load", which it explains.
+        setTimeout(function () { Lampa.Noty.show(LampaYaniI18n.t('api_limit_reached')); }, 500);
+    }
+
     function markFromCache(payload) {
         if (!payload || typeof payload !== 'object') return payload;
         try {
@@ -3307,6 +3328,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
+                if (response.status === 429) noticeRequestLimit();
                 throw responseError;
             }
             return response.json();

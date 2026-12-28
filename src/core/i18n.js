@@ -1871,6 +1871,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.live_title_updated = 'Changed on another device: list and rating updated';
     messages.uk.live_title_updated = 'Зміни з іншого пристрою: список і оцінку оновлено';
 
+    messages.ru.api_limit_reached = 'YummyAnime временно не принимает новые запросы от расширения: превышен лимит. Попробуйте позже';
+    messages.en.api_limit_reached = 'YummyAnime is not taking new requests from the extension for now: the limit is exceeded. Try again later';
+    messages.uk.api_limit_reached = 'YummyAnime тимчасово не приймає нові запити від розширення: перевищено ліміт. Спробуйте пізніше';
+
     // 0.62.1: sign-in captcha.
     messages.ru.api_mirror_used = 'Основной адрес YummyAnime недоступен, данные идут через зеркало. Списки, оценки и прогресс обновятся, когда он снова откроется';
     messages.ru.self_check_mirror = 'основной адрес недоступен, работает зеркало: без входа и списков';

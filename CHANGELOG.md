@@ -15,6 +15,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - Far fewer requests to YummyAnime: what tiles show about a title is kept on the device, so Watch history opens again with 3 requests instead of about 60
 - Quality and dubbing badges are loaded only for a tile the focus stays on, not for every tile scrolled past
+- When YummyAnime refuses requests because their limit is exceeded, the extension says so instead of only "could not load"
 
 ### Fixed
 

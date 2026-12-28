@@ -210,6 +210,23 @@
         });
     }
 
+    // 429: YummyAnime takes no more requests for now, either too many at once
+    // or the application's monthly limit is spent (how much is left comes in
+    // X-Quota-* headers, which the server does not open to web pages). Said on
+    // the extension's own screens only, and not with every failed request.
+    var LIMIT_NOTICE_EVERY = 10 * 60 * 1000;
+    var limitNoticeAt = 0;
+
+    function noticeRequestLimit() {
+        if (limitNoticeAt && Date.now() - limitNoticeAt < LIMIT_NOTICE_EVERY) return;
+        if (!window.Lampa || !Lampa.Noty || !Lampa.Noty.show || !window.LampaYaniI18n) return;
+        var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+        if (!active || String(active.component || '').indexOf('yani_') !== 0) return;
+        limitNoticeAt = Date.now();
+        // After the screen's own "could not load", which it explains.
+        setTimeout(function () { Lampa.Noty.show(LampaYaniI18n.t('api_limit_reached')); }, 500);
+    }
+
     function markFromCache(payload) {
         if (!payload || typeof payload !== 'object') return payload;
         try {
@@ -374,6 +391,7 @@
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
+                if (response.status === 429) noticeRequestLimit();
                 throw responseError;
             }
             return response.json();
