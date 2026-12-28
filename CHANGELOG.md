@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.10] - 2026-12-28
+
+### Fixed
+
+- The remote not working on the sign-in page after a login or password was typed or cancelled with Lampa's on-screen keyboard
+
 ## [0.65.9] - 2026-12-27
 
 ### Changed

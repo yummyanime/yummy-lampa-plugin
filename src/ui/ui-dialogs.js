@@ -129,8 +129,13 @@
                 inputActive = false;
                 var result = callback(value);
                 setTimeout(function () {
+                    // The callback may have asked for the next value already.
+                    if (inputActive) return;
                     var ctrl = currentControllerName();
-                    if (!ctrl || ctrl === 'input' || ctrl === 'settings_component') {
+                    // Lampa hands control to its settings window after typing. When
+                    // that window was never opened nothing takes over, and the closed
+                    // keyboard ('keybord' in Lampa) would keep swallowing the remote.
+                    if (!ctrl || ctrl === 'input' || ctrl === 'settings_component' || ctrl === 'keybord' || ctrl === 'keyboard') {
                         restoreTransientInteraction(navigation);
                     }
                 }, 0);

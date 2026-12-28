@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.9',
-        build: {hash: '44b35334bc', date: '2026-12-27', type: 'test'},
+        version: '0.65.10',
+        build: {hash: '74fa8fd46a', date: '2026-12-28', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -9482,8 +9482,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 inputActive = false;
                 var result = callback(value);
                 setTimeout(function () {
+                    // The callback may have asked for the next value already.
+                    if (inputActive) return;
                     var ctrl = currentControllerName();
-                    if (!ctrl || ctrl === 'input' || ctrl === 'settings_component') {
+                    // Lampa hands control to its settings window after typing. When
+                    // that window was never opened nothing takes over, and the closed
+                    // keyboard ('keybord' in Lampa) would keep swallowing the remote.
+                    if (!ctrl || ctrl === 'input' || ctrl === 'settings_component' || ctrl === 'keybord' || ctrl === 'keyboard') {
                         restoreTransientInteraction(navigation);
                     }
                 }, 0);
