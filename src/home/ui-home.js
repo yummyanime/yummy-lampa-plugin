@@ -924,7 +924,9 @@
                         }
                         return LampaYaniHomeInsights.dashboard({
                         feed: function () { return LampaYaniApi.feed(requestControl); },
-                        schedule: function () { return LampaYaniApi.schedule(requestControl); },
+                        // Coming back to this screen reads the feed again, but not the
+                        // schedule: its saved copy is renewed every half an hour.
+                        schedule: function () { return LampaYaniApi.schedule({signal: requestControl.signal}); },
                         now: Date.now()
                     }).then(function (dashboard) {
                         if (destroyed) return;

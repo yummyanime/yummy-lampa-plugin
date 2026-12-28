@@ -10,7 +10,7 @@ const css = fs.readFileSync('style.css', 'utf8');
 
 assert.match(build, /src\/home\/ui-home-insights\.js/);
 assert.match(homeScreen, /LampaYaniHomeInsights\.dashboard\(\{/);
-assert.match(homeScreen, /schedule: function \(\) \{ return LampaYaniApi\.schedule\(requestControl\); \}/);
+assert.match(homeScreen, /schedule: function \(\) \{ return LampaYaniApi\.schedule\(\{signal: requestControl\.signal\}\); \}/);
 assert.match(homeScreen, /refreshEpisodeDashboard = function \(\) \{ return refreshDashboardInsights\(true\); \}/);
 assert.match(homeScreen, /yani-home__count/);
 assert.match(homeScreen, /yani-home__item-insight/);

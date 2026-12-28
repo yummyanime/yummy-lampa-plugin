@@ -362,8 +362,12 @@
         // wait for the network. Expired data is still kept as an offline
         // fallback while a normal request tries to refresh it.
         var cached = method === 'GET' && options.cache !== false ? readCache(cacheKey) : null;
-        if (options.cacheFirst && !options.forceRefresh && cached && config.isFresh(cached.time, cacheTtl)) {
-            if (options.backgroundRefresh !== false) refreshCacheInBackground(path, options, cached, apiLanguage);
+        // `sameDay`: a copy saved before midnight is not used, however young.
+        var outdated = options.sameDay && cached && new Date(cached.time).toDateString() !== new Date().toDateString();
+        if (options.cacheFirst && !options.forceRefresh && cached && !outdated && config.isFresh(cached.time, cacheTtl)) {
+            // `refreshAfter`: a younger copy is not even checked for changes.
+            var settled = options.refreshAfter && config.isFresh(cached.time, options.refreshAfter);
+            if (options.backgroundRefresh !== false && !settled) refreshCacheInBackground(path, options, cached, apiLanguage);
             return Promise.resolve(cached.data);
         }
 
@@ -678,8 +682,12 @@
         },
         schedule: function (control) {
             control = control || {};
+            // A large answer (about 280 KB) with airing times and episode
+            // counts. New dubbings come from /feed and /videos, not from here.
             return request('/anime/schedule', {
                 cacheTtl: 60 * 60 * 1000,
+                refreshAfter: 30 * 60 * 1000,
+                sameDay: true,
                 cacheFirst: true,
                 staleFallback: true,
                 forceRefresh: control.forceRefresh,

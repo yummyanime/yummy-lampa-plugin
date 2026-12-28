@@ -66,6 +66,41 @@
         return posterUrl(full);
     }
 
+    // Codes browsers do not know in any language; none of these zones has
+    // summer time.
+    var ZONE_CODES = {
+        'Europe/Moscow': 'MSK', 'Europe/Minsk': 'MSK', 'Europe/Simferopol': 'MSK', 'Europe/Kirov': 'MSK', 'Europe/Volgograd': 'MSK',
+        'Europe/Samara': 'SAMT', 'Asia/Yekaterinburg': 'YEKT', 'Asia/Omsk': 'OMST', 'Asia/Novosibirsk': 'NOVT',
+        'Asia/Krasnoyarsk': 'KRAT', 'Asia/Irkutsk': 'IRKT', 'Asia/Yakutsk': 'YAKT', 'Asia/Vladivostok': 'VLAT',
+        'Asia/Sakhalin': 'SAKT', 'Asia/Magadan': 'MAGT', 'Asia/Kamchatka': 'PETT', 'Asia/Tokyo': 'JST', 'Asia/Seoul': 'KST'
+    };
+    // Each knows the codes of its own part of the world.
+    var ZONE_LOCALES = ['en-GB', 'en-US', 'en-NZ', 'en-AU', 'en-IN', 'en-ZA'];
+
+    // The code of the device's time zone on that date ("MSK", "NZDT"), or
+    // its offset for a zone that has no code.
+    function timeZoneCode(date) {
+        date = date || new Date();
+        try {
+            var own = ZONE_CODES[new Intl.DateTimeFormat().resolvedOptions().timeZone];
+            if (own) return own;
+            for (var index = 0; index < ZONE_LOCALES.length; index += 1) {
+                var parts = new Intl.DateTimeFormat(ZONE_LOCALES[index], {timeZoneName: 'short'}).formatToParts(date);
+                var name = parts.filter(function (part) { return part.type === 'timeZoneName'; })[0];
+                if (name && /^[A-Z]{2,5}$/.test(name.value)) return name.value;
+            }
+        } catch (ignore) {}
+        return utcOffsetLabel(date);
+    }
+
+    // "UTC+3", "UTC+5:30".
+    function utcOffsetLabel(date) {
+        var minutes = -(date || new Date()).getTimezoneOffset();
+        if (!minutes) return 'UTC';
+        var rest = Math.abs(minutes) % 60;
+        return 'UTC' + (minutes > 0 ? '+' : '−') + Math.floor(Math.abs(minutes) / 60) + (rest ? ':' + ('0' + rest).slice(-2) : '');
+    }
+
     function posterSources(value) {
         var card = posterUrl(value, 'card');
         var full = posterUrl(value, 'full');
@@ -851,6 +886,8 @@
         videoHost: videoHost,
         posterUrl: posterUrl,
         posterSources: posterSources,
+        utcOffsetLabel: utcOffsetLabel,
+        timeZoneCode: timeZoneCode,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
         isAndroidPlatform: isAndroidPlatform,

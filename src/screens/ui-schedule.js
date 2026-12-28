@@ -221,14 +221,14 @@
             enrichItemRating(rating, card);
             info.append($('<div class="yani-schedule__episode"></div>').text(episodeLabel(entry)));
             info.append(translations);
-            release.append($('<div class="yani-schedule__time"></div>').text(timeLabel(releaseDate))); release.append($('<div class="yani-schedule__timezone"></div>').text(t('local_time')));
+            release.append($('<div class="yani-schedule__time"></div>').text(timeLabel(releaseDate)));
             row.append(poster, info, release);
             enrichItemTranslations(translations, entry);
             // A schedule item already has a YummyAnime id.  Opening its
             // native Lampa match first can show a transient "not found" page
             // before the inevitable YummyAnime fallback, so go straight to
             // the known detail card.
-            var opened = false, open = function () { if (opened) return; opened = true; card.yani_schedule = episodeLabel(entry) + ', ' + dateTimeLabel(releaseDate); deps.openYummyDetail(card, false); setTimeout(function () { opened = false; }, 500); };
+            var opened = false, open = function () { if (opened) return; opened = true; card.yani_schedule = episodeLabel(entry) + ', ' + dateTimeLabel(releaseDate) + ' ' + LampaYaniUiUtils.timeZoneCode(releaseDate); deps.openYummyDetail(card, false); setTimeout(function () { opened = false; }, 500); };
             row.on('hover:focus', function (event) { var target = event.currentTarget || event.target; content.find('.yani-schedule__item.focus').removeClass('focus'); row.addClass('focus'); last = target; scroll.update($(target), true); });
             row.on('hover:blur', function () { row.removeClass('focus'); }); row.on('hover:enter click.yaniSchedule', open);
             return row;
@@ -268,7 +268,12 @@
             var group = dayGroups[selectedDay];
             if (!group) return;
             var chip = dayChipNodes().removeClass('selected').eq(selectedDay).addClass('selected');
-            content.find('.yani-schedule__selected-title').text(dayLabel(group.day, group.relativeOffset));
+            // The time zone is said once for the day; noon is past the hour
+            // when clocks change.
+            var noon = new Date(group.day.getFullYear(), group.day.getMonth(), group.day.getDate(), 12);
+            content.find('.yani-schedule__selected-title').empty()
+                .append($('<span></span>').text(dayLabel(group.day, group.relativeOffset)))
+                .append($('<span class="yani-schedule__timezone"></span>').text(t('schedule_time_zone') + ': ' + LampaYaniUiUtils.timeZoneCode(noon)));
             var releases = content.find('.yani-schedule__releases').empty();
             if (!group.releases.length) releases.append($('<div class="yani-schedule__empty"></div>').text(t(scope === 'mine' ? 'schedule_mine_empty' : 'no_releases')));
             else group.releases.forEach(function (entry) { releases.append(createItem(entry)); });

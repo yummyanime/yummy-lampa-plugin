@@ -1469,6 +1469,9 @@ body.yani-player-open .head--simple {
 .yani-schedule__day-chip.focus .yani-schedule__day-count { color: #d6455a; }
 
 .yani-schedule__selected-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     margin: 0.3em 0 0.7em;
     color: #ffffff;
     font-size: 1.45em;
@@ -1642,6 +1645,14 @@ body.yani-player-open .head--simple {
     color: #f66;
 }
 
+
+.yani-schedule__timezone {
+    flex-shrink: 0;
+    margin-left: 1em;
+    font-size: .7em;
+    font-weight: 400;
+    text-transform: none;
+}
 
 .yani-schedule__timezone,
 .yani-schedule__empty {
@@ -2959,7 +2970,6 @@ body.yani-player-open .head--simple {
 @media (max-width: 700px) {
     .yani-schedule__content { padding: 1em; }
     .yani-schedule__release { min-width: 5em; }
-    .yani-schedule__timezone { display: none; }
     .yani-ratings { gap: 0.35em; }
     /* The same bands on the YummyAnime rating of Lampa's own full card and of
    the plugin's detail and schedule screens. */
@@ -3333,8 +3343,7 @@ body.yani-light .yani-playback-browser__translation-meta--secondary { display: n
 .yani-notification.focus .yani-notification__text,
 .yani-notification.focus .yani-notification__date,
 .yani-notification.focus .yani-notification__kind,
-.yani-schedule__item.focus .yani-schedule__episode,
-.yani-schedule__item.focus .yani-schedule__timezone { color: #3c3a44 !important; }
+.yani-schedule__item.focus .yani-schedule__episode { color: #3c3a44 !important; }
 
 /* Tiles in the genre and collection lists: on focus the tile turns the same light grey. */
 .yani-genre-tile-card.focus .card__img,
