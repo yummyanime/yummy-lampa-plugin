@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.65.11',
-        build: {hash: 'bfed2127b1', date: '2026-12-30', type: 'test'},
+        build: {hash: '0a61ffa090', date: '2026-12-30', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2325,6 +2325,19 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.uk.support_description = 'Питання та помилки: напишіть нам, додайте дані з «Діагностики збірки»';
     messages.uk.support_scan = 'Наведіть камеру телефона на код або відкрийте посилання';
     messages.uk.support_open = 'Відкрити посилання';
+
+    messages.ru.schedule_weeks = 'Период расписания';
+    messages.ru.schedule_weeks_description = 'Прошлая, текущая и следующая неделя, как на сайте, или ещё две недели вперёд. На них обычно видны только премьеры';
+    messages.ru.schedule_weeks_3 = '3 недели';
+    messages.ru.schedule_weeks_5 = '5 недель';
+    messages.en.schedule_weeks = 'Schedule period';
+    messages.en.schedule_weeks_description = 'Last, current and next week, as on the site, or two more weeks ahead, where usually only premieres are known';
+    messages.en.schedule_weeks_3 = '3 weeks';
+    messages.en.schedule_weeks_5 = '5 weeks';
+    messages.uk.schedule_weeks = 'Період розкладу';
+    messages.uk.schedule_weeks_description = 'Минулий, поточний і наступний тиждень, як на сайті, або ще два тижні вперед. На них зазвичай видно лише прем’єри';
+    messages.uk.schedule_weeks_3 = '3 тижні';
+    messages.uk.schedule_weeks_5 = '5 тижнів';
 
     messages.ru.open_on_phone = 'Открыть на телефоне';
     messages.en.open_on_phone = 'Open on your phone';
@@ -10389,6 +10402,17 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                     default: 'comfortable'
                 },
                 field: {name: t('playback_density'), description: t('playback_density_description')}
+            });
+
+            addParam({
+                component: 'yani_options',
+                param: {
+                    name: 'yani_schedule_weeks',
+                    type: 'select',
+                    values: {'3': t('schedule_weeks_3'), '5': t('schedule_weeks_5')},
+                    default: '3'
+                },
+                field: {name: t('schedule_weeks'), description: t('schedule_weeks_description')}
             });
 
             addParam({
@@ -22584,6 +22608,12 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
             return box;
         }
+        // Last week, this one and the next, as on the site; the setting adds two
+        // more, where only premieres stand, as a title has one next date.
+        function weekCount() {
+            var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_schedule_weeks', '3') : 3;
+            return Number(value) === 5 ? 5 : 3;
+        }
         function render(items) {
             currentItems = items || [];
             items = visibleItems(currentItems);
@@ -22599,9 +22629,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 releasesByDay[key].push(entry);
             });
             dayGroups = [];
-            // Last week, this one and the next, as on the site: only the nearest
-            // episode of a title is known, so later days would be almost empty.
-            for (var offset = 0; offset < 21; offset++) {
+            for (var offset = 0; offset < weekCount() * 7; offset++) {
                 var day = new Date(rangeStart.getTime()); day.setDate(rangeStart.getDate() + offset);
                 var releases = releasesByDay[day.getTime()] || [];
                 releases.sort(function (a, b) {

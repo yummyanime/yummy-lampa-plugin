@@ -17,7 +17,7 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ### Changed
 
-- The schedule covers three weeks, the last, the current and the next one, as on the YummyAnime site: the fourth was almost empty
+- The schedule covers three weeks, the last, the current and the next one, as on the YummyAnime site; five weeks can be chosen in the settings
 
 ### Fixed
 

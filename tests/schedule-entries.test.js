@@ -25,9 +25,11 @@ assert.strictEqual(entries({aired: 0, count: 0, prev_date: at(-300), next_date: 
 assert.strictEqual(entries({aired: 1, count: 12, prev_date: at(2), next_date: at(2)}), '2 2 false false');
 assert.strictEqual(entries(null), '');
 
-// Three weeks from the Monday of the last one, as on the site.
+// Three weeks from the Monday of the last one, as on the site, or five.
 const schedule = fs.readFileSync('src/screens/ui-schedule.js', 'utf8');
 assert.match(schedule, /rangeStart\.setDate\(rangeStart\.getDate\(\) - 7\);/);
-assert.match(schedule, /offset < 21; offset\+\+/);
+assert.match(schedule, /offset < weekCount\(\) \* 7; offset\+\+/);
+assert.match(schedule, /return Number\(value\) === 5 \? 5 : 3;/);
+assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /name: 'yani_schedule_weeks',[\s\S]{0,160}default: '3'/);
 
 console.log('schedule entries checks passed');

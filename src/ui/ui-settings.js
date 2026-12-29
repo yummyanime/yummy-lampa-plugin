@@ -205,6 +205,17 @@
 
             addParam({
                 component: 'yani_options',
+                param: {
+                    name: 'yani_schedule_weeks',
+                    type: 'select',
+                    values: {'3': t('schedule_weeks_3'), '5': t('schedule_weeks_5')},
+                    default: '3'
+                },
+                field: {name: t('schedule_weeks'), description: t('schedule_weeks_description')}
+            });
+
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_rating_colors', type: 'trigger', default: true},
                 field: {name: t('rating_colors'), description: t('rating_colors_description')}
             });

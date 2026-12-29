@@ -338,6 +338,12 @@
             });
             return box;
         }
+        // Last week, this one and the next, as on the site; the setting adds two
+        // more, where only premieres stand, as a title has one next date.
+        function weekCount() {
+            var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_schedule_weeks', '3') : 3;
+            return Number(value) === 5 ? 5 : 3;
+        }
         function render(items) {
             currentItems = items || [];
             items = visibleItems(currentItems);
@@ -353,9 +359,7 @@
                 releasesByDay[key].push(entry);
             });
             dayGroups = [];
-            // Last week, this one and the next, as on the site: only the nearest
-            // episode of a title is known, so later days would be almost empty.
-            for (var offset = 0; offset < 21; offset++) {
+            for (var offset = 0; offset < weekCount() * 7; offset++) {
                 var day = new Date(rangeStart.getTime()); day.setDate(rangeStart.getDate() + offset);
                 var releases = releasesByDay[day.getTime()] || [];
                 releases.sort(function (a, b) {
