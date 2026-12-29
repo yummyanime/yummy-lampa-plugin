@@ -287,7 +287,7 @@
                             activateHomeFocus(event.currentTarget || event.target, {countdown: false});
                         });
                         serviceHub.on('hover:enter click.yaniHome', function () {
-                            LampaYaniSupport.show({url: LampaYaniConfig.statusUrl, title: 'status'}, t);
+                            LampaYaniStatus.open(t);
                         });
                         homeButtons.status = serviceHub;
                         constellation.append(serviceHub, content);

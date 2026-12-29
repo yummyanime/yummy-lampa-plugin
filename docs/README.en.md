@@ -107,7 +107,7 @@ To roll the production channel back to an existing tag:
 node scripts/release.js --promote 0.41.38
 ```
 
-The `Status` tile on the YummyAnime home screen opens a link and a QR code to [YummyStatus](https://yummystatus.me/).
+The `Status` tile on the YummyAnime home screen shows YummyStatus history for three hours, one day, one week or one month. YummyStatus has no CORS, so the data comes from an hourly copy (`statusSnapshotUrl` in `src/core/config.js`); the screen also shows a QR code of the live page. When the copy is unavailable or older than six hours, the tile opens a link and a QR code to [YummyStatus](https://yummystatus.me/).
 
 GitHub Pages is deployed for a release, a change of the guide or other site pages, and once a week with the new id table. Other commits are only checked. To publish the current test bundle sooner, run "Deploy YummyAnime plugin to GitHub Pages" by hand on the Actions page.
 

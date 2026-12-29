@@ -28,8 +28,8 @@ assert.match(ui, /yani_home_notification_count/);
 assert.match(homeScreen, /yani-home__service-hub/);
 assert.match(homeScreen, /setServiceHub\(serviceState, serviceTitle/);
 assert.match(homeScreen, /homeButtons\.status = serviceHub/);
-// The status itself lives on yummystatus.me; the plugin only links to it.
-assert.match(homeScreen, /LampaYaniSupport\.show\(\{url: LampaYaniConfig\.statusUrl, title: 'status'\}, t\)/);
+// ui-status.js decides between the screen and the link, see status-open.test.js.
+assert.match(homeScreen, /LampaYaniStatus\.open\(t\)/);
 assert.match(fs.readFileSync('src/core/config.js', 'utf8'), /statusUrl: 'https:\/\/yummystatus\.me\/'/);
 // The status hub is the first stop of the service section for Up/Down.
 assert.match(homeScreen, /if \(group === 'service' && homeButtons\.status && keys\.indexOf\('status'\) < 0\) keys\.unshift\('status'\)/);

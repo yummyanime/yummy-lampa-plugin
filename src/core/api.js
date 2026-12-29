@@ -151,6 +151,10 @@
         return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
     }
 
+    var STATUS_WAIT = 6000;
+    // The copy is made hourly, but GitHub may skip a few runs.
+    var STATUS_MAX_AGE = 6 * 60 * 60 * 1000;
+
     function fetchWithRetry(url, options, canRetry, timeoutMs) {
         var retries = canRetry ? Number(config.requestRetries || 0) : 0;
         var timeout = Number(timeoutMs || config.requestTimeout || 15000);
@@ -1055,6 +1059,17 @@
         },
         health: function () {
             return request('/anime?limit=1');
+        },
+        // Rejects for a copy that is missing, broken or too old to be shown.
+        status: function () {
+            return fetchWithRetry(config.statusSnapshotUrl + '?_=' + Date.now(), {cache: 'no-store'}, false, STATUS_WAIT).then(function (response) {
+                if (!response.ok) throw new Error('YummyStatus snapshot: ' + response.status);
+                return response.json();
+            }).then(function (data) {
+                if (!data || !data.periods || !data.periods[data.default_period]) throw new Error('YummyStatus snapshot: no data');
+                if (!(Date.now() - Date.parse(data.generated_at) < STATUS_MAX_AGE)) throw new Error('YummyStatus snapshot: too old');
+                return data;
+            });
         }
     };
 

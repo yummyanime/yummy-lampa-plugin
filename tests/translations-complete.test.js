@@ -26,7 +26,7 @@ Object.keys(messages.ru).forEach((key) => assert.ok(!ukrainianOnly.test(messages
 Object.keys(messages.en).filter((key) => key !== 'language_name').forEach((key) => assert.ok(!/[А-Яа-яЁё]/.test(messages.en[key]), 'en.' + key + ' has Cyrillic: ' + messages.en[key]));
 
 // The Ukrainian strings that used to fall back to Russian are really translated.
-['history_empty', 'auth_login_empty', 'token_removed', 'input_unavailable'].forEach((key) => {
+['history_empty', 'status_error_hint', 'domain_old', 'auth_login_empty', 'token_removed', 'input_unavailable'].forEach((key) => {
     assert.notStrictEqual(messages.uk[key], messages.ru[key], 'uk.' + key + ' must differ from the Russian text');
 });
 

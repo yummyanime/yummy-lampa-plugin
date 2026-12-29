@@ -2,6 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 
 const auth = fs.readFileSync('src/screens/ui-auth.js', 'utf8');
+const status = fs.readFileSync('src/screens/ui-status.js', 'utf8');
 const notifications = fs.readFileSync('src/screens/ui-notifications.js', 'utf8');
 const player = fs.readFileSync('src/playback/ui-player.js', 'utf8');
 const ui = fs.readFileSync('src/ui.js', 'utf8');
@@ -12,6 +13,10 @@ const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');
 assert.match(auth, /data-yani-focus-key/);
 assert.match(auth, /function refreshFocus\(\)[\s\S]{0,800}collectionFocus/);
 assert.match(auth, /toggle: refreshFocus/);
+
+assert.match(status, /data-yani-focus-key/);
+assert.match(status, /last && document\.documentElement\.contains\(last\)/);
+assert.match(status, /period-["'] \+ key/);
 
 assert.match(notifications, /function focusable\(element\)[\s\S]{0,220}LampaYaniNavigation\.bindFocus/);
 assert.match(notifications, /function refreshFocus\(preferred\)[\s\S]{0,700}collectionFocus/);
