@@ -1125,6 +1125,14 @@ body > .yani-skip-prompt {
 .yani-detail__order-item .yani-detail__order-rating.yani-rating--mid { background: #f2b800; color: #222; }
 .yani-detail__order-item .yani-detail__order-rating.yani-rating--low { background: #f66; color: #fff; }
 
+/* The last row of the page: the title's address for the phone. */
+.yani-detail__phone { display: flex; align-items: center; gap: 1em; margin-top: 1.5em; padding: .7em .85em; border-radius: .45em; background: rgba(255, 255, 255, .08); }
+.yani-detail__phone.focus { background: #fff; color: #111; outline: .16em solid #ef6470; }
+.yani-detail__phone-qr { flex: none; box-sizing: border-box; width: 6em; height: 6em; padding: .4em; border-radius: .35em; background: #fff; }
+.yani-detail__phone-qr img, .yani-detail__phone-qr canvas, .yani-detail__phone-qr svg { display: block; width: 100%; height: 100%; }
+.yani-detail__phone-title { font-weight: 600; }
+.yani-detail__phone-url { margin-top: .25em; opacity: .7; }
+
 .yani-detail__extra { margin-top: 1.5em; }
 .yani-detail__extra-title { margin-bottom: .65em; font-size: 1.35em; font-weight: 600; }
 .yani-detail__recommendations-list { display: flex; gap: .65em; max-width: 100%; overflow-x: auto; padding: .25em .1em .7em; }

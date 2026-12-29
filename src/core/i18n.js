@@ -2113,6 +2113,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.uk.support_scan = 'Наведіть камеру телефона на код або відкрийте посилання';
     messages.uk.support_open = 'Відкрити посилання';
 
+    messages.ru.open_on_phone = 'Открыть на телефоне';
+    messages.en.open_on_phone = 'Open on your phone';
+    messages.uk.open_on_phone = 'Відкрити на телефоні';
+
     messages.ru.random_anime = 'Случайное аниме';
     messages.ru.random_tile = 'Случайное';
     messages.ru.random_from_planned = 'Из списка «В планах»';

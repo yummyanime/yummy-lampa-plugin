@@ -32,6 +32,6 @@ assert.strictEqual(Reviews.splitText('а'.repeat(1500), 600).join('').length, 15
 
 const ui = fs.readFileSync('src/ui.js', 'utf8');
 assert.match(ui, /Lampa\.Component\.add\('yani_review', Review\)/);
-assert.match(fs.readFileSync('src/screens/ui-detail.js', 'utf8'), /info\.append\(reviews, comments\)/, 'reviews stand before comments');
+assert.match(fs.readFileSync('src/screens/ui-detail.js', 'utf8'), /info\.append\(reviews, comments\b/, 'reviews stand before comments');
 assert.match(fs.readFileSync('src/core/api.js', 'utf8'), /'\/reviews\/' \+ encodeURIComponent\(id\) \+ '\/vote'/);
 console.log('reviews tests passed');

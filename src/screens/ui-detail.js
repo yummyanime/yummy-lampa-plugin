@@ -841,7 +841,9 @@
             info.append(summary);
             loadDetailRecommendations(data, info, bindDetailScrollTargets, appendDetailNavigation, deps);
             var reviews = $('<div></div>');
-            info.append(reviews, comments);
+            // The very end of the page, below the comments: out of the way of
+            // everything the viewer came for.
+            info.append(reviews, comments, createPhoneLink(data));
             html.append(posterColumn, info);
             scroll.append(html);
             bindDetailScrollTargets(html);
@@ -854,6 +856,26 @@
                 focus: function (row) { focusDetailElement(row); }
             });
             loadInlineComments(data, comments);
+        }
+
+        // The title's short address with a small QR code for the phone; OK
+        // opens the larger code. The number is the title's id, no request.
+        function createPhoneLink(cardData) {
+            if (!cardData.yani_id || !window.LampaYaniSupport) return $();
+            var url = LampaYaniConfig.titleLinkUrl + cardData.yani_id;
+            var block = $('<div class="yani-detail__phone selector" data-yani-focus-key="phone-link"></div>');
+            var qr = $('<div class="yani-detail__phone-qr"></div>');
+            block.append(qr, $('<div class="yani-detail__phone-text"></div>').append(
+                $('<div class="yani-detail__phone-title"></div>').text(t('open_on_phone')),
+                $('<div class="yani-detail__phone-url"></div>').text(url.replace(/^https?:\/\//, ''))
+            ));
+            if (Lampa.Utils && Lampa.Utils.qrcode) Lampa.Utils.qrcode(url, qr, function () { qr.remove(); });
+            else qr.remove();
+            block.on('hover:enter', function () {
+                LampaYaniSupport.show({url: url, title: 'open_on_phone'}, t);
+            });
+            bindDetailButtonFocus(block);
+            return block;
         }
 
         function createDetailEpisodeSummary(cardData) {

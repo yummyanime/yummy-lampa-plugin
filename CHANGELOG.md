@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.11] - 2026-12-30
+
+### Added
+
+- A QR code with the title's short address at the very bottom of the title page, to open it on a phone
+
 ## [0.65.10] - 2026-12-28
 
 ### Changed
