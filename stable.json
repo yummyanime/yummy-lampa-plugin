@@ -1,8 +1,8 @@
 {
     "channel": "production",
-    "version": "0.65.10",
-    "tag": "v0.65.10",
+    "version": "0.65.11",
+    "tag": "v0.65.11",
     "url": "https://yummyanime.github.io/yummy-lampa-plugin/stable/index.js",
     "testUrl": "https://yummyanime.github.io/yummy-lampa-plugin/dist/index.js",
-    "releasedAt": "2026-12-28T01:53:46.543Z"
+    "releasedAt": "2026-12-29T21:57:23.213Z"
 }
