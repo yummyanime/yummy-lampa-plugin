@@ -29,13 +29,6 @@
             return start;
         }
         function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
-        function timestampDate(value) {
-            var timestamp = Number(value || 0);
-            if (!timestamp) return null;
-            if (timestamp < 100000000000) timestamp *= 1000;
-            var date = new Date(timestamp);
-            return isNaN(date.getTime()) ? null : date;
-        }
         function dayLabel(date, relativeOffset) { var prefix = relativeOffset === 0 ? t('today') + ', ' : relativeOffset === 1 ? t('tomorrow') + ', ' : ''; try { return prefix + date.toLocaleDateString(locale(), {weekday: 'long', day: 'numeric', month: 'long'}); } catch (error) { return prefix + date.toLocaleDateString(); } }
         function timeLabel(date) { try { return date.toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'}); } catch (error) { return ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2); } }
         function dateTimeLabel(date) { try { return date.toLocaleString(locale(), {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}); } catch (error) { return date.toLocaleString(); } }
@@ -50,27 +43,7 @@
                 : t('episode') + ' ' + number;
         }
         function releaseEpisodeNumber(entry) {
-            var episodes = entry && entry.item && entry.item.episodes || {};
-            var aired = Math.max(0, Math.floor(Number(episodes.aired || 0)));
-            var count = Math.max(0, Math.floor(Number(episodes.count || 0)));
-            if (entry && entry.aired) {
-                if (aired > 0) return aired;
-                // A premiere that has aired but is not on YummyAnime yet still
-                // counts 0 episodes. Show it as episode 1 for two weeks after
-                // its date, as the site does; older or future dates are
-                // placeholders (often 1 January) and stay hidden.
-                var age = entry.date instanceof Date ? Date.now() - entry.date.getTime() : -1;
-                return age >= 0 && age < 14 * 86400000 ? 1 : 0;
-            }
-            // YummyAnime may count the finale as aired before its broadcast
-            // date. Like the site, an upcoming date then shows the last
-            // episode; a date already past is stale and must not invent
-            // episode 13 of a season complete at 12.
-            if (count > 0 && aired >= count) {
-                var upcoming = entry && entry.date instanceof Date && entry.date.getTime() > Date.now();
-                return upcoming ? count : 0;
-            }
-            return aired + 1;
+            return Number(entry && entry.episode || 0);
         }
         function appendYummyRating(host, card) {
             host = host && host.jquery ? host : $(host);
@@ -300,14 +273,8 @@
         function scheduleItems(items) {
             var normalized = [];
             (items || []).forEach(function (item) {
-                var episodes = item && item.episodes || {};
-                [
-                    {value: episodes.prev_date, aired: true},
-                    {value: episodes.next_date, aired: false}
-                ].forEach(function (release) {
-                    var releaseDate = timestampDate(release.value);
-                    var entry = {item: item, date: releaseDate, aired: release.aired};
-                    if (releaseDate && releaseEpisodeNumber(entry) > 0) normalized.push(entry);
+                LampaYaniUiUtils.scheduleEntries(item).forEach(function (release) {
+                    normalized.push({item: item, date: new Date(release.timestamp), aired: release.aired, episode: release.episode});
                 });
             });
             return normalized;

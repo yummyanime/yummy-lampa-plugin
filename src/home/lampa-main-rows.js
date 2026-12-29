@@ -97,20 +97,20 @@
     }
 
     window.LampaYani = window.LampaYani || {};
-    // Releases of today, as cards: the schedule lists each title with the
-    // date of its next episode.
+    // Releases of today, as cards, the ones already out included.
     function scheduleToday(payload, toCard, now) {
         var value = payload && payload.response !== undefined ? payload.response : payload;
         var day = new Date(now || Date.now());
         var start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
         var end = start + 24 * 60 * 60 * 1000;
         return (Array.isArray(value) ? value : []).map(function (item) {
-            var episodes = item && item.episodes || {};
-            var at = Number(episodes.next_date || 0) * 1000;
-            if (!(at >= start && at < end)) return null;
+            var release = LampaYaniUiUtils.scheduleEntries(item, day.getTime()).filter(function (entry) {
+                return entry.timestamp >= start && entry.timestamp < end;
+            }).pop();
+            if (!release) return null;
             var card = toCard(item);
-            card.yani_release_at = at;
-            card.yani_release_episode = Number(episodes.aired || 0) + 1;
+            card.yani_release_at = release.timestamp;
+            card.yani_release_episode = release.episode;
             return card;
         }).filter(function (card) { return card && card.yani_id; }).sort(function (a, b) {
             return a.yani_release_at - b.yani_release_at;

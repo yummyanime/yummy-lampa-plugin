@@ -62,31 +62,26 @@
         return match ? Number(match[1]) : 0;
     }
 
-    function scheduleReleases(payload) {
+    function scheduleReleases(payload, now) {
         var items = payload && payload.response !== undefined ? payload.response : payload;
         items = Array.isArray(items) ? items : items && (items.items || items.data) || [];
         var releases = [];
         var seen = {};
         items.forEach(function (item) {
-            var episodes = item && item.episodes || {};
-            [
-                {value: episodes.prev_date, aired: true},
-                {value: episodes.next_date, aired: false}
-            ].forEach(function (release) {
-                var timestamp = timestampMilliseconds(release.value);
-                if (!timestamp) return;
-                var animeId = item.anime_id || item.id || '';
-                var key = String(animeId || titleOf(item)) + ':' + timestamp;
+            var animeId = item && (item.anime_id || item.id) || '';
+            LampaYaniUiUtils.scheduleEntries(item, now).forEach(function (release) {
+                var key = String(animeId || titleOf(item)) + ':' + release.timestamp;
                 if (seen[key]) return;
                 seen[key] = true;
                 releases.push({
                     anime_id: animeId,
                     title: titleOf(item),
                     poster: posterOf(item),
-                    timestamp: timestamp,
-                    episode: release.aired ? Number(episodes.aired || 0) : Number(episodes.aired || 0) + 1,
-                    total: Number(episodes.count || 0),
-                    aired: release.aired
+                    timestamp: release.timestamp,
+                    episode: release.episode,
+                    total: Number(item.episodes.count || 0),
+                    aired: release.aired,
+                    late: release.late
                 });
             });
         });
@@ -114,7 +109,7 @@
         var today = new Date(now);
         var dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
         var dayEnd = dayStart + 86400000;
-        var releases = scheduleReleases(payload);
+        var releases = scheduleReleases(payload, now);
         var upcoming = releases.filter(function (release) { return release.timestamp >= now; });
         var preview = upcoming[0] || releases[releases.length - 1] || null;
         return {
@@ -203,10 +198,11 @@
 
     function episodeFlow(schedulePayload, feedPayload, now) {
         now = Number(now || Date.now());
-        var releases = scheduleReleases(schedulePayload);
+        var releases = scheduleReleases(schedulePayload, now);
         var videos = translationEntries(feedPayload);
         var upcoming = releases.filter(function (release) { return release.timestamp >= now; });
-        var aired = releases.filter(function (release) { return release.aired && release.timestamp <= now; }).sort(function (a, b) {
+        // A late date may be a week after the real finale, so nothing waits for it.
+        var aired = releases.filter(function (release) { return release.aired && !release.late && release.timestamp <= now; }).sort(function (a, b) {
             return b.timestamp - a.timestamp;
         });
 

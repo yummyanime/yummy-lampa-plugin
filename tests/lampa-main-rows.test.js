@@ -12,6 +12,8 @@ const timers = [];
 const window = {Lampa: {ContentRows: {add: (row) => rows.push(row)}}};
 window.window = window;
 const context = {window, Lampa: window.Lampa, Promise, console: {warn: () => {}}, setTimeout: (fn) => timers.push(fn), clearTimeout: () => {}, $: (node) => ({attr: () => {}, closest: () => null, node})};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
+context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
 vm.runInNewContext(fs.readFileSync('src/home/lampa-main-rows.js', 'utf8'), context);
 
 const opened = [];

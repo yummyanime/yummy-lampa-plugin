@@ -876,6 +876,43 @@
         return params;
     }
 
+    // Episodes of one title from the schedule, by the rule of the YummyAnime
+    // site, so that every screen counts the same: [{timestamp (ms), episode,
+    // aired, late}]. The answer has the date of the last episode (prev_date),
+    // of the next one (next_date) and the number of episodes out (aired).
+    function scheduleEntries(item, now) {
+        var episodes = item && item.episodes || {};
+        now = Number(now || Date.now());
+        var number = Math.max(0, Math.floor(Number(episodes.aired || 0)));
+        var count = Math.max(0, Math.floor(Number(episodes.count || 0)));
+        function milliseconds(value) {
+            var timestamp = Number(value || 0);
+            if (!(timestamp > 0)) return 0;
+            return timestamp < 100000000000 ? timestamp * 1000 : timestamp;
+        }
+        // A premiere that has aired but is not counted yet is episode 1 for
+        // two weeks; older dates are placeholders (often 1 January).
+        function airedNumber(timestamp) {
+            return number || (now - timestamp < 14 * 86400000 ? 1 : 0);
+        }
+        var previous = milliseconds(episodes.prev_date);
+        var next = milliseconds(episodes.next_date);
+        var entries = [];
+        if (previous && previous < now) {
+            entries.push({timestamp: previous, episode: airedNumber(previous), aired: true, late: false});
+        }
+        if (next && next >= now) {
+            // The finale may be counted before its broadcast.
+            entries.push({timestamp: next, episode: count > 0 && number >= count ? count : number + 1, aired: false, late: false});
+        } else if (next && next !== previous) {
+            // The date has passed and no later one is known: most often the
+            // finale. It keeps its place in the day, without inventing
+            // episode 13 of 12.
+            entries.push({timestamp: next, episode: airedNumber(next), aired: true, late: true});
+        }
+        return entries.filter(function (entry) { return entry.episode > 0; });
+    }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.UiUtils = window.LampaYaniUiUtils = {
         escapeHtml: escapeHtml,
@@ -888,6 +925,7 @@
         posterSources: posterSources,
         utcOffsetLabel: utcOffsetLabel,
         timeZoneCode: timeZoneCode,
+        scheduleEntries: scheduleEntries,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
         isAndroidPlatform: isAndroidPlatform,

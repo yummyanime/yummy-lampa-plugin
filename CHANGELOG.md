@@ -15,6 +15,11 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - A QR code with the title's short address at the very bottom of the title page, to open it on a phone
 
+### Fixed
+
+- The schedule showing fewer titles than the YummyAnime site: an episode, most often the last one of a season, disappeared from its day once its release time had come
+- The Schedule tile on home and the "Today" row in Lampa's Anime category counting releases differently from the schedule itself
+
 ## [0.65.10] - 2026-12-28
 
 ### Changed

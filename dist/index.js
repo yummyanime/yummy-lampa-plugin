@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.65.11',
-        build: {hash: '8d5fb982cc', date: '2026-12-30', type: 'test'},
+        build: {hash: '061ecf193b', date: '2026-12-30', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -7864,6 +7864,43 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return params;
     }
 
+    // Episodes of one title from the schedule, by the rule of the YummyAnime
+    // site, so that every screen counts the same: [{timestamp (ms), episode,
+    // aired, late}]. The answer has the date of the last episode (prev_date),
+    // of the next one (next_date) and the number of episodes out (aired).
+    function scheduleEntries(item, now) {
+        var episodes = item && item.episodes || {};
+        now = Number(now || Date.now());
+        var number = Math.max(0, Math.floor(Number(episodes.aired || 0)));
+        var count = Math.max(0, Math.floor(Number(episodes.count || 0)));
+        function milliseconds(value) {
+            var timestamp = Number(value || 0);
+            if (!(timestamp > 0)) return 0;
+            return timestamp < 100000000000 ? timestamp * 1000 : timestamp;
+        }
+        // A premiere that has aired but is not counted yet is episode 1 for
+        // two weeks; older dates are placeholders (often 1 January).
+        function airedNumber(timestamp) {
+            return number || (now - timestamp < 14 * 86400000 ? 1 : 0);
+        }
+        var previous = milliseconds(episodes.prev_date);
+        var next = milliseconds(episodes.next_date);
+        var entries = [];
+        if (previous && previous < now) {
+            entries.push({timestamp: previous, episode: airedNumber(previous), aired: true, late: false});
+        }
+        if (next && next >= now) {
+            // The finale may be counted before its broadcast.
+            entries.push({timestamp: next, episode: count > 0 && number >= count ? count : number + 1, aired: false, late: false});
+        } else if (next && next !== previous) {
+            // The date has passed and no later one is known: most often the
+            // finale. It keeps its place in the day, without inventing
+            // episode 13 of 12.
+            entries.push({timestamp: next, episode: airedNumber(next), aired: true, late: true});
+        }
+        return entries.filter(function (entry) { return entry.episode > 0; });
+    }
+
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.UiUtils = window.LampaYaniUiUtils = {
         escapeHtml: escapeHtml,
@@ -7876,6 +7913,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         posterSources: posterSources,
         utcOffsetLabel: utcOffsetLabel,
         timeZoneCode: timeZoneCode,
+        scheduleEntries: scheduleEntries,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
         isAndroidPlatform: isAndroidPlatform,
@@ -22237,13 +22275,6 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return start;
         }
         function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
-        function timestampDate(value) {
-            var timestamp = Number(value || 0);
-            if (!timestamp) return null;
-            if (timestamp < 100000000000) timestamp *= 1000;
-            var date = new Date(timestamp);
-            return isNaN(date.getTime()) ? null : date;
-        }
         function dayLabel(date, relativeOffset) { var prefix = relativeOffset === 0 ? t('today') + ', ' : relativeOffset === 1 ? t('tomorrow') + ', ' : ''; try { return prefix + date.toLocaleDateString(locale(), {weekday: 'long', day: 'numeric', month: 'long'}); } catch (error) { return prefix + date.toLocaleDateString(); } }
         function timeLabel(date) { try { return date.toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'}); } catch (error) { return ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2); } }
         function dateTimeLabel(date) { try { return date.toLocaleString(locale(), {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}); } catch (error) { return date.toLocaleString(); } }
@@ -22258,27 +22289,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 : t('episode') + ' ' + number;
         }
         function releaseEpisodeNumber(entry) {
-            var episodes = entry && entry.item && entry.item.episodes || {};
-            var aired = Math.max(0, Math.floor(Number(episodes.aired || 0)));
-            var count = Math.max(0, Math.floor(Number(episodes.count || 0)));
-            if (entry && entry.aired) {
-                if (aired > 0) return aired;
-                // A premiere that has aired but is not on YummyAnime yet still
-                // counts 0 episodes. Show it as episode 1 for two weeks after
-                // its date, as the site does; older or future dates are
-                // placeholders (often 1 January) and stay hidden.
-                var age = entry.date instanceof Date ? Date.now() - entry.date.getTime() : -1;
-                return age >= 0 && age < 14 * 86400000 ? 1 : 0;
-            }
-            // YummyAnime may count the finale as aired before its broadcast
-            // date. Like the site, an upcoming date then shows the last
-            // episode; a date already past is stale and must not invent
-            // episode 13 of a season complete at 12.
-            if (count > 0 && aired >= count) {
-                var upcoming = entry && entry.date instanceof Date && entry.date.getTime() > Date.now();
-                return upcoming ? count : 0;
-            }
-            return aired + 1;
+            return Number(entry && entry.episode || 0);
         }
         function appendYummyRating(host, card) {
             host = host && host.jquery ? host : $(host);
@@ -22508,14 +22519,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         function scheduleItems(items) {
             var normalized = [];
             (items || []).forEach(function (item) {
-                var episodes = item && item.episodes || {};
-                [
-                    {value: episodes.prev_date, aired: true},
-                    {value: episodes.next_date, aired: false}
-                ].forEach(function (release) {
-                    var releaseDate = timestampDate(release.value);
-                    var entry = {item: item, date: releaseDate, aired: release.aired};
-                    if (releaseDate && releaseEpisodeNumber(entry) > 0) normalized.push(entry);
+                LampaYaniUiUtils.scheduleEntries(item).forEach(function (release) {
+                    normalized.push({item: item, date: new Date(release.timestamp), aired: release.aired, episode: release.episode});
                 });
             });
             return normalized;
@@ -27224,31 +27229,26 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return match ? Number(match[1]) : 0;
     }
 
-    function scheduleReleases(payload) {
+    function scheduleReleases(payload, now) {
         var items = payload && payload.response !== undefined ? payload.response : payload;
         items = Array.isArray(items) ? items : items && (items.items || items.data) || [];
         var releases = [];
         var seen = {};
         items.forEach(function (item) {
-            var episodes = item && item.episodes || {};
-            [
-                {value: episodes.prev_date, aired: true},
-                {value: episodes.next_date, aired: false}
-            ].forEach(function (release) {
-                var timestamp = timestampMilliseconds(release.value);
-                if (!timestamp) return;
-                var animeId = item.anime_id || item.id || '';
-                var key = String(animeId || titleOf(item)) + ':' + timestamp;
+            var animeId = item && (item.anime_id || item.id) || '';
+            LampaYaniUiUtils.scheduleEntries(item, now).forEach(function (release) {
+                var key = String(animeId || titleOf(item)) + ':' + release.timestamp;
                 if (seen[key]) return;
                 seen[key] = true;
                 releases.push({
                     anime_id: animeId,
                     title: titleOf(item),
                     poster: posterOf(item),
-                    timestamp: timestamp,
-                    episode: release.aired ? Number(episodes.aired || 0) : Number(episodes.aired || 0) + 1,
-                    total: Number(episodes.count || 0),
-                    aired: release.aired
+                    timestamp: release.timestamp,
+                    episode: release.episode,
+                    total: Number(item.episodes.count || 0),
+                    aired: release.aired,
+                    late: release.late
                 });
             });
         });
@@ -27276,7 +27276,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var today = new Date(now);
         var dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
         var dayEnd = dayStart + 86400000;
-        var releases = scheduleReleases(payload);
+        var releases = scheduleReleases(payload, now);
         var upcoming = releases.filter(function (release) { return release.timestamp >= now; });
         var preview = upcoming[0] || releases[releases.length - 1] || null;
         return {
@@ -27365,10 +27365,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
     function episodeFlow(schedulePayload, feedPayload, now) {
         now = Number(now || Date.now());
-        var releases = scheduleReleases(schedulePayload);
+        var releases = scheduleReleases(schedulePayload, now);
         var videos = translationEntries(feedPayload);
         var upcoming = releases.filter(function (release) { return release.timestamp >= now; });
-        var aired = releases.filter(function (release) { return release.aired && release.timestamp <= now; }).sort(function (a, b) {
+        // A late date may be a week after the real finale, so nothing waits for it.
+        var aired = releases.filter(function (release) { return release.aired && !release.late && release.timestamp <= now; }).sort(function (a, b) {
             return b.timestamp - a.timestamp;
         });
 
@@ -28732,20 +28733,20 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     }
 
     window.LampaYani = window.LampaYani || {};
-    // Releases of today, as cards: the schedule lists each title with the
-    // date of its next episode.
+    // Releases of today, as cards, the ones already out included.
     function scheduleToday(payload, toCard, now) {
         var value = payload && payload.response !== undefined ? payload.response : payload;
         var day = new Date(now || Date.now());
         var start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
         var end = start + 24 * 60 * 60 * 1000;
         return (Array.isArray(value) ? value : []).map(function (item) {
-            var episodes = item && item.episodes || {};
-            var at = Number(episodes.next_date || 0) * 1000;
-            if (!(at >= start && at < end)) return null;
+            var release = LampaYaniUiUtils.scheduleEntries(item, day.getTime()).filter(function (entry) {
+                return entry.timestamp >= start && entry.timestamp < end;
+            }).pop();
+            if (!release) return null;
             var card = toCard(item);
-            card.yani_release_at = at;
-            card.yani_release_episode = Number(episodes.aired || 0) + 1;
+            card.yani_release_at = release.timestamp;
+            card.yani_release_episode = release.episode;
             return card;
         }).filter(function (card) { return card && card.yani_id; }).sort(function (a, b) {
             return a.yani_release_at - b.yani_release_at;

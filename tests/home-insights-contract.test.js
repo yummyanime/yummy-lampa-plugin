@@ -26,6 +26,8 @@ assert.match(css, /\.yani-home__item-insight-title/);
 assert.match(css, /\.yani-home__episode-timeline/);
 
 const context = {window: {}};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), context);
+context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
 vm.runInNewContext(source, context);
 const insights = context.window.LampaYaniHomeInsights;
 const result = insights.counts({response: {
