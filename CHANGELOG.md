@@ -15,6 +15,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 - A QR code with the title's short address at the very bottom of the title page, to open it on a phone
 
+### Changed
+
+- The schedule covers three weeks, the last, the current and the next one, as on the YummyAnime site: the fourth was almost empty
+
 ### Fixed
 
 - The schedule showing fewer titles than the YummyAnime site: an episode, most often the last one of a season, disappeared from its day once its release time had come

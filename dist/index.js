@@ -16,7 +16,7 @@ function pluginYummyAnime() {
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
         version: '0.65.11',
-        build: {hash: '061ecf193b', date: '2026-12-30', type: 'test'},
+        build: {hash: 'bfed2127b1', date: '2026-12-30', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -22599,7 +22599,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 releasesByDay[key].push(entry);
             });
             dayGroups = [];
-            for (var offset = 0; offset < 28; offset++) {
+            // Last week, this one and the next, as on the site: only the nearest
+            // episode of a title is known, so later days would be almost empty.
+            for (var offset = 0; offset < 21; offset++) {
                 var day = new Date(rangeStart.getTime()); day.setDate(rangeStart.getDate() + offset);
                 var releases = releasesByDay[day.getTime()] || [];
                 releases.sort(function (a, b) {

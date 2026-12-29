@@ -25,4 +25,9 @@ assert.strictEqual(entries({aired: 0, count: 0, prev_date: at(-300), next_date: 
 assert.strictEqual(entries({aired: 1, count: 12, prev_date: at(2), next_date: at(2)}), '2 2 false false');
 assert.strictEqual(entries(null), '');
 
+// Three weeks from the Monday of the last one, as on the site.
+const schedule = fs.readFileSync('src/screens/ui-schedule.js', 'utf8');
+assert.match(schedule, /rangeStart\.setDate\(rangeStart\.getDate\(\) - 7\);/);
+assert.match(schedule, /offset < 21; offset\+\+/);
+
 console.log('schedule entries checks passed');
