@@ -153,6 +153,12 @@
             });
             addParam({
                 component: 'yani_options',
+                param: {name: 'yani_transfer', type: 'button'},
+                field: {name: t('transfer_settings'), description: t('transfer_settings_description')},
+                onChange: deps.transferSettings
+            });
+            addParam({
+                component: 'yani_options',
                 param: {name: 'yani_live_notifications', type: 'trigger', default: true},
                 field: {name: t('live_notifications'), description: t('live_notifications_description')},
                 onChange: function () { if (window.LampaYaniRealtime) LampaYaniRealtime.check(); }
@@ -984,6 +990,8 @@
         return {
             addSettings: addSettings,
             pageEntries: pageEntries,
+            allEntries: function () { return registry; },
+            backToSettings: backToSettings,
             setPageOpen: setPageOpen,
             selfCheckSubtitle: selfCheckSubtitle,
             localizedAuthText: localizedAuthText,

@@ -2190,6 +2190,7 @@
     var settingsSection = LampaYaniSettings.create({
         t: t,
         importShikimori: function () { listImport.start(); },
+        transferSettings: function () { settingsTransfer.open(); },
         playbackSourceIds: PLAYBACK_SOURCE_IDS,
         sameVoiceRecoveryDefault: sameVoiceRecoveryDefault,
         sourceEnabled: isPlaybackSourceEnabled,
@@ -2203,6 +2204,17 @@
         migrateLegacyPlayerPreference: function () { return migrateLegacyPlayerPreference(); },
         externalPlayerAvailable: function () { return externalPlayerAvailable(); },
         showYummyInput: function (params, callback) { return showYummyInput(params, callback); }
+    });
+    var settingsTransfer = LampaYaniSettingsTransfer.create({
+        t: t,
+        entries: settingsSection.allEntries,
+        input: function (params, callback) { return showYummyInput(params, callback); },
+        back: settingsSection.backToSettings,
+        // The page shows the values it was drawn with.
+        refresh: function () {
+            var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+            if (active && active.component === 'yani_settings') Lampa.Activity.replace({url: active.url, title: active.title, component: 'yani_settings'});
+        }
     });
     var addSettings = settingsSection.addSettings;
     var localizedAuthText = settingsSection.localizedAuthText;

@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-// 0.65.16: skipping of openings and endings chosen for one title.
+// 0.65.15: skipping of openings and endings chosen for one title.
 const read = (file) => fs.readFileSync(file, 'utf8');
 const lampa = require('./lampa-storage')();
 const context = {console};

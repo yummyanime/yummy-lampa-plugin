@@ -9,17 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
-## [0.65.16] - 2027-01-01
-
-### Added
-
-- A Skip openings button on the episode page: skipping can be turned off, limited or offered for one anime without changing the settings
-
 ## [0.65.15] - 2027-01-01
 
 ### Added
 
 - A My lists filter in the catalog and the Random tile: signed-in viewers can hide what they have started, watched or dropped, or everything in their lists
+- A Skip openings button on the episode page: skipping can be turned off, limited or offered for one anime without changing the settings
+- Settings can be transferred to another TV with a code of 20 digits: options page, Transfer settings
 
 ### Fixed
 
