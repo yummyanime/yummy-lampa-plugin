@@ -9,6 +9,13 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.13] - 2027-01-01
+
+### Added
+
+- The last ten searches are offered when the Search tile is opened, so a title need not be typed again
+- Type, year and genre filters for the Random tile; the choice is remembered
+
 ## [0.65.12] - 2027-01-01
 
 ### Added

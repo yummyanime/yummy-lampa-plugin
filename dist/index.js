@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.12',
-        build: {hash: '9039aa1ae2', date: '2027-01-01', type: 'test'},
+        version: '0.65.13',
+        build: {hash: 'f6a71a95ab', date: '2027-01-01', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2350,6 +2350,38 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.ru.open_on_phone = 'Открыть на телефоне';
     messages.en.open_on_phone = 'Open on your phone';
     messages.uk.open_on_phone = 'Відкрити на телефоні';
+
+    // Search history and the filters of "Random anime".
+    messages.ru.search_new = 'Новый поиск';
+    messages.ru.search_history_clear = 'Очистить историю поиска';
+    messages.ru.search_history_cleared = 'История поиска очищена';
+    messages.ru.random_from_filtered = 'По вашим фильтрам';
+    messages.ru.random_filters = 'Фильтры';
+    messages.ru.random_filters_hint = 'Тип, год и жанр: расширение их запомнит';
+    messages.ru.random_filter_genre = 'Жанр';
+    messages.ru.random_filter_pick = 'Выбрать случайное';
+    messages.ru.random_filter_reset = 'Сбросить фильтры';
+    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените тип, год или жанр';
+    messages.en.search_new = 'New search';
+    messages.en.search_history_clear = 'Clear search history';
+    messages.en.search_history_cleared = 'Search history cleared';
+    messages.en.random_from_filtered = 'With your filters';
+    messages.en.random_filters = 'Filters';
+    messages.en.random_filters_hint = 'Type, year and genre: the extension remembers them';
+    messages.en.random_filter_genre = 'Genre';
+    messages.en.random_filter_pick = 'Pick a random title';
+    messages.en.random_filter_reset = 'Reset filters';
+    messages.en.random_filter_empty = 'Nothing matches these filters. Change the type, year or genre';
+    messages.uk.search_new = 'Новий пошук';
+    messages.uk.search_history_clear = 'Очистити історію пошуку';
+    messages.uk.search_history_cleared = 'Історію пошуку очищено';
+    messages.uk.random_from_filtered = 'За вашими фільтрами';
+    messages.uk.random_filters = 'Фільтри';
+    messages.uk.random_filters_hint = 'Тип, рік і жанр: розширення їх запам’ятає';
+    messages.uk.random_filter_genre = 'Жанр';
+    messages.uk.random_filter_pick = 'Вибрати випадкове';
+    messages.uk.random_filter_reset = 'Скинути фільтри';
+    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть тип, рік або жанр';
 
     messages.ru.random_anime = 'Случайное аниме';
     messages.ru.random_tile = 'Случайное';
@@ -11308,6 +11340,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var DEFAULT_DELAY = 400;
     var CACHE_TTL = 2 * 60 * 1000;
     var CACHE_LIMIT = 20;
+    var HISTORY_KEY = 'yani_search_history';
+    var HISTORY_LIMIT = 10;
 
     function safeQuery(params) {
         var value = params && params.query !== undefined ? params.query : params;
@@ -11347,8 +11381,21 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }).map(function (entry) { return entry.card; });
     }
 
+    // The last searches, newest first. They stay on this device.
+    function readHistory() {
+        var saved = LampaYaniStorage.read(HISTORY_KEY, []);
+        return (Array.isArray(saved) ? saved : []).filter(function (item) { return item && typeof item === 'string'; }).slice(0, HISTORY_LIMIT);
+    }
+
+    function remember(query) {
+        var same = query.toLowerCase();
+        var list = [query].concat(readHistory().filter(function (item) { return item.toLowerCase() !== same; }));
+        Lampa.Storage.set(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT)), true);
+    }
+
     function create(options) {
         options = options || {};
+        var t = options.t || function (name) { return name; };
         var api = options.api;
         var lampa = options.lampa;
         var utils = options.utils || {};
@@ -11460,12 +11507,41 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return true;
         }
 
-        function open() {
-            if (!options.showInput) return;
+        function showResults(query) {
+            remember(query);
+            if (options.openResults) options.openResults(query);
+        }
+
+        function ask() {
             options.showInput({title: options.searchTitle || 'Search', value: ''}, function (value) {
                 var query = safeQuery(value);
                 if (!query) return;
-                if (options.openResults) options.openResults(query);
+                showResults(query);
+            });
+        }
+
+        // Earlier searches are offered first, so they need no typing.
+        function open() {
+            if (!options.showInput) return;
+            var history = options.select ? readHistory() : [];
+            if (!history.length) return ask();
+            options.select({
+                title: options.searchTitle || 'Search',
+                items: [{title: t('search_new'), action: 'new'}].concat(history.map(function (query) {
+                    return {title: query, query: query};
+                }), [{title: t('search_history_clear'), action: 'clear'}]),
+                onSelect: function (item) {
+                    if (item.action === 'clear') {
+                        LampaYaniStorage.drop(HISTORY_KEY);
+                        Lampa.Noty.show(t('search_history_cleared'));
+                        return;
+                    }
+                    // The list gives the focus back to the page first.
+                    setTimeout(function () {
+                        if (item.action === 'new') ask();
+                        else showResults(item.query);
+                    }, 50);
+                }
             });
         }
 
@@ -31705,6 +31781,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     // The same choice as "Random" in the website's menu: any title that at
     // least twenty people have rated.
     var CATALOG_QUERY = {limit: 50, sort: 'random', min_rating_counters: 20};
+    // {types, from_year, to_year, genres, genre_title}, kept between starts.
+    var FILTER_KEY = 'yani_random_filter';
+    var MAIN_GENRES = -2;
 
     function create(deps) {
         var t = deps.t || function (name) { return name; };
@@ -31712,6 +31791,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var pool = [];
         var shown = {};
         var busy = false;
+        var snapshot = null;
+        var filterModel = window.LampaYaniCatalogFilters;
+        var fields = [];
+        var saved = LampaYaniStorage.read(FILTER_KEY, {});
+        var filter = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
 
         function idOf(item) {
             return String(item && (item.yani_id || item.anime_id || item.id) || '');
@@ -31741,6 +31825,31 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return chosen;
         }
 
+        function setFilter(value) {
+            filter = value;
+            delete filter.offset;
+            pool = [];
+            Lampa.Storage.set(FILTER_KEY, JSON.stringify(filter), true);
+        }
+
+        function filtered() {
+            return Boolean(filterModel.activeCount(filter) || filter.genres);
+        }
+
+        function summary() {
+            var parts = fields.filter(function (field) {
+                return filterModel.activeCount(filter) && filterModel.selected(field, filter).key !== 'all';
+            }).map(function (field) { return filterModel.selected(field, filter).title; });
+            if (filter.genres) parts.push(filter.genre_title);
+            return parts.join(' · ');
+        }
+
+        function catalogQuery() {
+            var query = Object.assign({}, CATALOG_QUERY, filter);
+            delete query.genre_title;
+            return query;
+        }
+
         // One request brings fifty titles, enough for many presses.
         function fromCatalog() {
             function next() {
@@ -31749,7 +31858,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 return chosen;
             }
             if (pool.length) return Promise.resolve(next());
-            return deps.loadCatalog(CATALOG_QUERY).then(function (items) {
+            return deps.loadCatalog(catalogQuery()).then(function (items) {
                 pool = (items || []).slice();
                 return next();
             });
@@ -31781,20 +31890,103 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }
 
-        function open() {
-            if (!deps.authorized()) return run(fromCatalog, 'random_error');
+        function pickFromCatalog() {
+            return run(fromCatalog, filtered() ? 'random_filter_empty' : 'random_error');
+        }
+
+        // The best known genres first, the other hundred by name.
+        function genreItems(genres) {
+            function main(genre) { return Number(genre.group_id) === MAIN_GENRES ? 0 : 1; }
+            return [{title: t('catalog_filter_all'), value: '', selected: !filter.genres}].concat((genres || []).filter(function (genre) {
+                return genre && genre.title && genre.value;
+            }).sort(function (left, right) {
+                return main(left) - main(right) || String(left.title).localeCompare(String(right.title));
+            }).map(function (genre) {
+                var chosen = String(genre.value) === String(filter.genres || '');
+                return {title: genre.title, value: String(genre.value), subtitle: chosen ? '✓' : '', selected: chosen};
+            }));
+        }
+
+        function chooseGenre() {
+            return deps.loadGenres().then(function (genres) {
+                deps.select({
+                    title: t('random_filter_genre'),
+                    items: genreItems(genres),
+                    onSelect: function (item) {
+                        var next = Object.assign({}, filter);
+                        delete next.genres;
+                        delete next.genre_title;
+                        if (item.value) Object.assign(next, {genres: item.value, genre_title: item.title});
+                        setFilter(next);
+                        openFilters();
+                    },
+                    onBack: openFilters
+                }, snapshot);
+            }, function (error) {
+                console.warn('[YummyAnime Random] Could not load genres', error);
+                Lampa.Noty.show(t('genres_load_error'));
+            });
+        }
+
+        function chooseValue(field) {
+            var current = filterModel.selected(field, filter).key;
+            deps.select({
+                title: field.title,
+                items: field.values.map(function (item) {
+                    return {title: item.title, value: item.value, subtitle: item.key === current ? '✓' : '', selected: item.key === current};
+                }),
+                onSelect: function (item) {
+                    setFilter(filterModel.apply(filter, field, item.value));
+                    openFilters();
+                },
+                onBack: openFilters
+            }, snapshot);
+        }
+
+        function openFilters() {
+            var items = fields.map(function (field) {
+                return {title: field.title, subtitle: filterModel.selected(field, filter).title, field: field};
+            });
+            items.push({title: t('random_filter_genre'), subtitle: filter.genre_title || t('catalog_filter_all'), action: 'genre'});
+            items.push({title: t('random_filter_pick'), action: 'pick'});
+            if (filtered()) items.push({title: t('random_filter_reset'), action: 'reset'});
+            deps.select({
+                title: t('random_filters'),
+                items: items,
+                onSelect: function (item) {
+                    if (item.field) return chooseValue(item.field);
+                    if (item.action === 'genre') return chooseGenre();
+                    if (item.action === 'pick') return pickFromCatalog();
+                    setFilter({});
+                    openFilters();
+                },
+                onBack: openMenu
+            }, snapshot);
+        }
+
+        function openMenu() {
+            var items = [
+                {title: t(filtered() ? 'random_from_filtered' : 'random_from_catalog'), subtitle: summary() || t('random_from_catalog_hint'), source: 'catalog'},
+                {title: t('random_filters'), subtitle: t('random_filters_hint'), source: 'filters'}
+            ];
+            if (deps.authorized()) items.unshift({title: t('random_from_planned'), subtitle: t('random_from_planned_hint'), source: 'planned'});
             deps.select({
                 title: t('random_anime'),
-                items: [
-                    {title: t('random_from_planned'), subtitle: t('random_from_planned_hint'), source: 'planned'},
-                    {title: t('random_from_catalog'), subtitle: t('random_from_catalog_hint'), source: 'catalog'}
-                ],
+                items: items,
                 onSelect: function (item) {
                     if (item.source === 'planned') run(fromPlanned, 'random_planned_empty');
-                    else run(fromCatalog, 'random_error');
+                    else if (item.source === 'filters') openFilters();
+                    else pickFromCatalog();
                 }
-            });
-            return Promise.resolve();
+            }, snapshot);
+        }
+
+        function open() {
+            // Every list on the way gives the focus back to the page itself.
+            snapshot = deps.snapshot ? deps.snapshot() : undefined;
+            // Here and not at the start: the language may have changed since.
+            fields = filterModel.definitions(t).filter(function (field) { return field.key === 'type' || field.key === 'year'; });
+            openMenu();
         }
 
         return {open: open, pick: pick};
@@ -35828,6 +36020,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 toCard: toCard,
                 sourceTitle: 'YummyAnime',
                 searchTitle: t('search_title'),
+                t: t,
+                select: showYummySelect,
                 showInput: showYummyInput,
                 openDetail: function (card) { openYummyDetail(card, false); },
                 openResults: function (query) {
@@ -36573,8 +36767,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         t: t,
         authorized: function () { return Boolean(LampaYaniAuth.token()); },
         select: showYummySelect,
+        snapshot: transientNavigationSnapshot,
         toCard: toCard,
         openDetail: function (card) { openYummyDetail(card, false); },
+        loadGenres: function () { return LampaYaniApi.genres().then(LampaYaniApi.normalizeGenres); },
         loadPlanned: function () {
             return loadUserListShortcutItems(accountListDefinitions().filter(function (item) { return item.key === 'planned'; })[0]);
         },

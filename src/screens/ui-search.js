@@ -4,6 +4,8 @@
     var DEFAULT_DELAY = 400;
     var CACHE_TTL = 2 * 60 * 1000;
     var CACHE_LIMIT = 20;
+    var HISTORY_KEY = 'yani_search_history';
+    var HISTORY_LIMIT = 10;
 
     function safeQuery(params) {
         var value = params && params.query !== undefined ? params.query : params;
@@ -43,8 +45,21 @@
         }).map(function (entry) { return entry.card; });
     }
 
+    // The last searches, newest first. They stay on this device.
+    function readHistory() {
+        var saved = LampaYaniStorage.read(HISTORY_KEY, []);
+        return (Array.isArray(saved) ? saved : []).filter(function (item) { return item && typeof item === 'string'; }).slice(0, HISTORY_LIMIT);
+    }
+
+    function remember(query) {
+        var same = query.toLowerCase();
+        var list = [query].concat(readHistory().filter(function (item) { return item.toLowerCase() !== same; }));
+        Lampa.Storage.set(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT)), true);
+    }
+
     function create(options) {
         options = options || {};
+        var t = options.t || function (name) { return name; };
         var api = options.api;
         var lampa = options.lampa;
         var utils = options.utils || {};
@@ -156,12 +171,41 @@
             return true;
         }
 
-        function open() {
-            if (!options.showInput) return;
+        function showResults(query) {
+            remember(query);
+            if (options.openResults) options.openResults(query);
+        }
+
+        function ask() {
             options.showInput({title: options.searchTitle || 'Search', value: ''}, function (value) {
                 var query = safeQuery(value);
                 if (!query) return;
-                if (options.openResults) options.openResults(query);
+                showResults(query);
+            });
+        }
+
+        // Earlier searches are offered first, so they need no typing.
+        function open() {
+            if (!options.showInput) return;
+            var history = options.select ? readHistory() : [];
+            if (!history.length) return ask();
+            options.select({
+                title: options.searchTitle || 'Search',
+                items: [{title: t('search_new'), action: 'new'}].concat(history.map(function (query) {
+                    return {title: query, query: query};
+                }), [{title: t('search_history_clear'), action: 'clear'}]),
+                onSelect: function (item) {
+                    if (item.action === 'clear') {
+                        LampaYaniStorage.drop(HISTORY_KEY);
+                        Lampa.Noty.show(t('search_history_cleared'));
+                        return;
+                    }
+                    // The list gives the focus back to the page first.
+                    setTimeout(function () {
+                        if (item.action === 'new') ask();
+                        else showResults(item.query);
+                    }, 50);
+                }
             });
         }
 

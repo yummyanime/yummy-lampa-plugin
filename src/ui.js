@@ -1488,6 +1488,8 @@
                 toCard: toCard,
                 sourceTitle: 'YummyAnime',
                 searchTitle: t('search_title'),
+                t: t,
+                select: showYummySelect,
                 showInput: showYummyInput,
                 openDetail: function (card) { openYummyDetail(card, false); },
                 openResults: function (query) {
@@ -2233,8 +2235,10 @@
         t: t,
         authorized: function () { return Boolean(LampaYaniAuth.token()); },
         select: showYummySelect,
+        snapshot: transientNavigationSnapshot,
         toCard: toCard,
         openDetail: function (card) { openYummyDetail(card, false); },
+        loadGenres: function () { return LampaYaniApi.genres().then(LampaYaniApi.normalizeGenres); },
         loadPlanned: function () {
             return loadUserListShortcutItems(accountListDefinitions().filter(function (item) { return item.key === 'planned'; })[0]);
         },
