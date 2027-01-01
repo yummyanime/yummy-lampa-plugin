@@ -64,7 +64,14 @@
             panel.append($('<span class="yani-section-state__icon"></span>').html(icon(state === 'error' ? 'error' : state)));
             var text = $('<div class="yani-section-state__copy"></div>');
             text.append($('<strong></strong>').text(title));
-            if (hint) text.append($('<span></span>').text(hint));
+            if (hint) {
+                var hintLine = $('<span></span>').text(hint);
+                text.append(hintLine);
+                // "Check the connection" gives way to the real reason once it is known.
+                if (state === 'offline' && options.hint === undefined && window.LampaYaniApi && LampaYaniApi.unreachableReason) {
+                    LampaYaniApi.unreachableReason().then(function (reason) { if (reason) hintLine.text(reason); });
+                }
+            }
             panel.append(text);
 
             if (typeof options.onRetry === 'function' && state !== 'loading') {

@@ -1875,6 +1875,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.api_limit_reached = 'YummyAnime is not taking new requests from the extension for now: the limit is exceeded. Try again later';
     messages.uk.api_limit_reached = 'YummyAnime тимчасово не приймає нові запити від розширення: перевищено ліміт. Спробуйте пізніше';
 
+    // Neither the API nor its mirror answers, see reachability.js.
+    messages.ru.api_unreachable_network = 'YummyAnime не отвечает из вашей сети, хотя по данным YummyStatus на {time} он работал. Попробуйте мобильный интернет; если через него всё открывается, напишите в поддержку YummyAnime';
+    messages.en.api_unreachable_network = 'YummyAnime does not answer from your network, although it was working at {time} according to YummyStatus. Try mobile internet; if everything opens there, write to YummyAnime support';
+    messages.uk.api_unreachable_network = 'YummyAnime не відповідає з вашої мережі, хоча за даними YummyStatus на {time} він працював. Спробуйте мобільний інтернет; якщо через нього все відкривається, напишіть у підтримку YummyAnime';
+    messages.ru.api_unreachable_outage = 'Сбой на стороне YummyAnime: по данным YummyStatus на {time} он не работал. Попробуйте позже';
+    messages.en.api_unreachable_outage = 'YummyAnime itself has a problem: it was not working at {time} according to YummyStatus. Try again later';
+    messages.uk.api_unreachable_outage = 'Збій на боці YummyAnime: за даними YummyStatus на {time} він не працював. Спробуйте пізніше';
+
     // 0.62.1: sign-in captcha.
     messages.ru.api_mirror_used = 'Основной адрес YummyAnime недоступен, данные идут через зеркало. Списки, оценки и прогресс обновятся, когда он снова откроется';
     messages.ru.self_check_mirror = 'основной адрес недоступен, работает зеркало: без входа и списков';

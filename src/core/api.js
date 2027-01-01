@@ -231,6 +231,23 @@
         setTimeout(function () { Lampa.Noty.show(LampaYaniI18n.t('api_limit_reached')); }, 500);
     }
 
+    // Neither address answered, see reachability.js.
+    function unreachableText(verdict) {
+        return verdict && window.LampaYaniI18n ? LampaYaniI18n.t('api_unreachable_' + verdict.reason).replace('{time}', verdict.time) : '';
+    }
+
+    var reachability = window.LampaYaniReachability ? LampaYaniReachability.create({
+        apiBase: config.apiBase,
+        status: function () { return window.LampaYaniApi.status(); },
+        onVerdict: function (verdict) {
+            if (!window.Lampa || !Lampa.Noty || !Lampa.Noty.show || !window.LampaYaniI18n) return;
+            var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+            if (!active || String(active.component || '').indexOf('yani_') !== 0) return;
+            // After the screen's own "could not load", which it explains.
+            setTimeout(function () { Lampa.Noty.show(unreachableText(verdict)); }, 500);
+        }
+    }) : null;
+
     function markFromCache(payload) {
         if (!payload || typeof payload !== 'object') return payload;
         try {
@@ -388,6 +405,7 @@
         if (pendingKey && pendingRequests[pendingKey]) return pendingRequests[pendingKey];
 
         var fromMirror = false;
+        var answered = false;
         var operation = send(path, {
             method: method,
             headers: headers,
@@ -396,6 +414,8 @@
         }, method === 'GET' && options.retry !== false, options.timeout).then(function (result) {
             var response = result.response;
             fromMirror = result.mirror;
+            answered = true;
+            if (reachability) reachability.answered();
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
@@ -421,6 +441,8 @@
             }
             // A closed screen gets its abort, not a saved answer.
             var cancelled = options.signal && options.signal.aborted;
+            // Personal requests never go to the mirror, which may still work.
+            if (reachability && mirror && method === 'GET' && !answered && !cancelled && !LampaYaniApiMirror.personal(path)) reachability.failed();
             if (method === 'GET' && options.cache !== false && !cancelled) {
                 cached = cached || readCache(cacheKey);
                 if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
@@ -1059,6 +1081,10 @@
         },
         health: function () {
             return request('/anime?limit=1');
+        },
+        // Why nothing loads, as a text for the viewer; '' when it is not known.
+        unreachableReason: function () {
+            return reachability ? reachability.verdict().then(unreachableText) : Promise.resolve('');
         },
         // Rejects for a copy that is missing, broken or too old to be shown.
         status: function () {

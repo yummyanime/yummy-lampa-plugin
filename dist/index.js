@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.11',
-        build: {hash: '0a61ffa090', date: '2026-12-30', type: 'test'},
+        version: '0.65.12',
+        build: {hash: '9039aa1ae2', date: '2027-01-01', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2088,6 +2088,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.api_limit_reached = 'YummyAnime is not taking new requests from the extension for now: the limit is exceeded. Try again later';
     messages.uk.api_limit_reached = 'YummyAnime тимчасово не приймає нові запити від розширення: перевищено ліміт. Спробуйте пізніше';
 
+    // Neither the API nor its mirror answers, see reachability.js.
+    messages.ru.api_unreachable_network = 'YummyAnime не отвечает из вашей сети, хотя по данным YummyStatus на {time} он работал. Попробуйте мобильный интернет; если через него всё открывается, напишите в поддержку YummyAnime';
+    messages.en.api_unreachable_network = 'YummyAnime does not answer from your network, although it was working at {time} according to YummyStatus. Try mobile internet; if everything opens there, write to YummyAnime support';
+    messages.uk.api_unreachable_network = 'YummyAnime не відповідає з вашої мережі, хоча за даними YummyStatus на {time} він працював. Спробуйте мобільний інтернет; якщо через нього все відкривається, напишіть у підтримку YummyAnime';
+    messages.ru.api_unreachable_outage = 'Сбой на стороне YummyAnime: по данным YummyStatus на {time} он не работал. Попробуйте позже';
+    messages.en.api_unreachable_outage = 'YummyAnime itself has a problem: it was not working at {time} according to YummyStatus. Try again later';
+    messages.uk.api_unreachable_outage = 'Збій на боці YummyAnime: за даними YummyStatus на {time} він не працював. Спробуйте пізніше';
+
     // 0.62.1: sign-in captcha.
     messages.ru.api_mirror_used = 'Основной адрес YummyAnime недоступен, данные идут через зеркало. Списки, оценки и прогресс обновятся, когда он снова откроется';
     messages.ru.self_check_mirror = 'основной адрес недоступен, работает зеркало: без входа и списков';
@@ -3051,6 +3059,68 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 (function (window) {
     'use strict';
 
+    // Neither api.yani.tv nor its mirror answers. The hourly copy of
+    // YummyStatus tells whether the site itself is down or only this network
+    // cannot reach it (YummyAnime's protection drops some addresses without an
+    // answer). The copy comes from GitHub, so reading it also proves that the
+    // internet works; without it nothing is claimed.
+    var ASK_EVERY = 10 * 60 * 1000;
+    var RECENT_POINTS = 3;
+
+    function clock(time) {
+        var date = new Date(time);
+        return ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2);
+    }
+
+    // {reason: 'network' | 'outage', time: 'HH:MM'} or null when unclear.
+    function judge(data, host) {
+        var period = data && data.periods && data.periods[data.default_period];
+        var domain = (period && period.domains || []).filter(function (item) { return item && item.domain === host; })[0];
+        var points = (domain && domain.history || []).filter(function (point) { return point && point.checks > 0; }).slice(-RECENT_POINTS);
+        if (!points.length) return null;
+        var last = points[points.length - 1];
+        var time = Date.parse(last.time);
+        if (!isFinite(time)) return null;
+        if (last.failed >= last.checks) return {reason: 'outage', time: clock(time)};
+        if (points.some(function (point) { return point.failed > 0; })) return null;
+        return {reason: 'network', time: clock(time)};
+    }
+
+    function create(deps) {
+        var now = deps.now || function () { return Date.now(); };
+        var host = String(deps.apiBase || '').replace(/^https?:\/\//, '').split('/')[0];
+        var pending = null;
+        var askedAt = 0;
+
+        // Called with every request that got no answer from either address.
+        function failed() {
+            if (pending && now() - askedAt < ASK_EVERY) return pending;
+            askedAt = now();
+            var current = pending = deps.status().then(function (data) {
+                return judge(data, host);
+            }, function () { return null; }).then(function (verdict) {
+                // The API answered in the meantime: nothing to explain.
+                if (pending !== current) return null;
+                if (verdict && deps.onVerdict) deps.onVerdict(verdict);
+                return verdict;
+            });
+            return current;
+        }
+
+        return {
+            failed: failed,
+            answered: function () { pending = null; },
+            verdict: function () { return pending || Promise.resolve(null); }
+        };
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.Reachability = window.LampaYaniReachability = {create: create, judge: judge};
+}(window));
+
+(function (window) {
+    'use strict';
+
     var config = window.LampaYaniConfig;
     var pendingRequests = {};
     var pendingRefreshes = {};
@@ -3281,6 +3351,23 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         setTimeout(function () { Lampa.Noty.show(LampaYaniI18n.t('api_limit_reached')); }, 500);
     }
 
+    // Neither address answered, see reachability.js.
+    function unreachableText(verdict) {
+        return verdict && window.LampaYaniI18n ? LampaYaniI18n.t('api_unreachable_' + verdict.reason).replace('{time}', verdict.time) : '';
+    }
+
+    var reachability = window.LampaYaniReachability ? LampaYaniReachability.create({
+        apiBase: config.apiBase,
+        status: function () { return window.LampaYaniApi.status(); },
+        onVerdict: function (verdict) {
+            if (!window.Lampa || !Lampa.Noty || !Lampa.Noty.show || !window.LampaYaniI18n) return;
+            var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+            if (!active || String(active.component || '').indexOf('yani_') !== 0) return;
+            // After the screen's own "could not load", which it explains.
+            setTimeout(function () { Lampa.Noty.show(unreachableText(verdict)); }, 500);
+        }
+    }) : null;
+
     function markFromCache(payload) {
         if (!payload || typeof payload !== 'object') return payload;
         try {
@@ -3438,6 +3525,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (pendingKey && pendingRequests[pendingKey]) return pendingRequests[pendingKey];
 
         var fromMirror = false;
+        var answered = false;
         var operation = send(path, {
             method: method,
             headers: headers,
@@ -3446,6 +3534,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }, method === 'GET' && options.retry !== false, options.timeout).then(function (result) {
             var response = result.response;
             fromMirror = result.mirror;
+            answered = true;
+            if (reachability) reachability.answered();
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
@@ -3471,6 +3561,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             // A closed screen gets its abort, not a saved answer.
             var cancelled = options.signal && options.signal.aborted;
+            // Personal requests never go to the mirror, which may still work.
+            if (reachability && mirror && method === 'GET' && !answered && !cancelled && !LampaYaniApiMirror.personal(path)) reachability.failed();
             if (method === 'GET' && options.cache !== false && !cancelled) {
                 cached = cached || readCache(cacheKey);
                 if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
@@ -4109,6 +4201,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         },
         health: function () {
             return request('/anime?limit=1');
+        },
+        // Why nothing loads, as a text for the viewer; '' when it is not known.
+        unreachableReason: function () {
+            return reachability ? reachability.verdict().then(unreachableText) : Promise.resolve('');
         },
         // Rejects for a copy that is missing, broken or too old to be shown.
         status: function () {
@@ -10091,7 +10187,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             panel.append($('<span class="yani-section-state__icon"></span>').html(icon(state === 'error' ? 'error' : state)));
             var text = $('<div class="yani-section-state__copy"></div>');
             text.append($('<strong></strong>').text(title));
-            if (hint) text.append($('<span></span>').text(hint));
+            if (hint) {
+                var hintLine = $('<span></span>').text(hint);
+                text.append(hintLine);
+                // "Check the connection" gives way to the real reason once it is known.
+                if (state === 'offline' && options.hint === undefined && window.LampaYaniApi && LampaYaniApi.unreachableReason) {
+                    LampaYaniApi.unreachableReason().then(function (reason) { if (reason) hintLine.text(reason); });
+                }
+            }
             panel.append(text);
 
             if (typeof options.onRetry === 'function' && state !== 'loading') {

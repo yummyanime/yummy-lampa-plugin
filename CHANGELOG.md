@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.12] - 2027-01-01
+
+### Added
+
+- When YummyAnime cannot be reached, the extension says whether the site itself is down or only your network cannot open it, and what to try
+
 ## [0.65.11] - 2026-12-30
 
 ### Added
