@@ -16,6 +16,8 @@ assert.match(source, /event\.player_title/);
 assert.match(source, /slice\(0, 40\)/);
 
 const context = {window: {}};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), {window: context.window, console});
+context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
 vm.runInNewContext(source, context);
 const updates = context.window.LampaYaniUpdates;
 const lists = [
@@ -45,5 +47,17 @@ const cards = updates.cards(lists, subscriptions, {response: [
 assert.deepEqual(Array.from(cards, (card) => card.yani_id), [3, 4, 1]);
 assert.equal(cards[1].yani_update_label, 'Episode 5 · Kodik');
 assert.equal(cards[2].yani_update_label, 'Episode 2 · Dub A');
+
+// An announced title with only the year known has no date to be listed by.
+const planned = (next) => updates.cards([{anime_id: 9, title: 'Some day', user: {list: {list: {id: 0}}}}], {response: []}, {response: [
+    {anime_id: 9, episodes: {aired: 0, prev_date: 0, next_date: next}}
+]}, {response: {new_videos: []}}, {
+    normalize: (payload) => payload.response || [],
+    toCard: (item) => ({yani_id: item.anime_id, title: item.title}),
+    t: (key) => key
+}).length;
+const newYear = Date.UTC(2027, 0, 1) / 1000;
+assert.equal(planned(newYear), 0);
+assert.equal(planned(newYear + 86400), 1);
 
 console.log('updates contract checks passed');

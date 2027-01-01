@@ -31,6 +31,8 @@ assert.doesNotMatch(source, /deps\.recommendations/);
 assert.doesNotMatch(source, /sort: 'top'/);
 
 const context = {window: {}};
+vm.runInNewContext(fs.readFileSync('src/ui/ui-utils.js', 'utf8'), {window: context.window, console});
+context.LampaYaniUiUtils = context.window.LampaYaniUiUtils;
 vm.runInNewContext(source, context);
 const recommendations = context.window.LampaYaniRecommendations;
 const recent = recommendations.recentSources({

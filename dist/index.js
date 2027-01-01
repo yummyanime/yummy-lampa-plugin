@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.13',
-        build: {hash: 'f6a71a95ab', date: '2027-01-01', type: 'test'},
+        version: '0.65.14',
+        build: {hash: '4f41002c1f', date: '2027-01-01', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -8005,10 +8005,27 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return params;
     }
 
+    // Release dates as the API gives them, without the placeholder: when only
+    // the year is known, YummyAnime writes exactly 1 January 00:00 UTC, and on
+    // that day a hundred announced titles would look released. A title with
+    // episodes out keeps its dates; a real premiere that day without a known
+    // time cannot be told apart and waits for its first episode.
+    function releaseDates(episodes) {
+        episodes = episodes || {};
+        function known(value) {
+            var timestamp = Number(value || 0);
+            if (!(timestamp > 0) || Number(episodes.aired || 0) > 0) return timestamp;
+            var date = new Date(timestamp < 100000000000 ? timestamp * 1000 : timestamp);
+            return date.getTime() === Date.UTC(date.getUTCFullYear(), 0, 1) ? 0 : timestamp;
+        }
+        return {previous: known(episodes.prev_date), next: known(episodes.next_date)};
+    }
+
     // Episodes of one title from the schedule, by the rule of the YummyAnime
     // site, so that every screen counts the same: [{timestamp (ms), episode,
     // aired, late}]. The answer has the date of the last episode (prev_date),
     // of the next one (next_date) and the number of episodes out (aired).
+    // Unlike the site, titles with a placeholder date are left out.
     function scheduleEntries(item, now) {
         var episodes = item && item.episodes || {};
         now = Number(now || Date.now());
@@ -8020,12 +8037,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return timestamp < 100000000000 ? timestamp * 1000 : timestamp;
         }
         // A premiere that has aired but is not counted yet is episode 1 for
-        // two weeks; older dates are placeholders (often 1 January).
+        // two weeks; older dates prove nothing.
         function airedNumber(timestamp) {
             return number || (now - timestamp < 14 * 86400000 ? 1 : 0);
         }
-        var previous = milliseconds(episodes.prev_date);
-        var next = milliseconds(episodes.next_date);
+        var dates = releaseDates(episodes);
+        var previous = milliseconds(dates.previous);
+        var next = milliseconds(dates.next);
         var entries = [];
         if (previous && previous < now) {
             entries.push({timestamp: previous, episode: airedNumber(previous), aired: true, late: false});
@@ -8054,6 +8072,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         posterSources: posterSources,
         utcOffsetLabel: utcOffsetLabel,
         timeZoneCode: timeZoneCode,
+        releaseDates: releaseDates,
         scheduleEntries: scheduleEntries,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
@@ -30144,7 +30163,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var episodes = scheduled.episodes || {};
             var videoDate = timestamp(video && (video.date || video.updated_at));
             var notificationDate = timestamp(notification && notification.item && (notification.item.date || notification.item.updated_at));
-            var scheduleDate = timestamp(episodes.prev_date || episodes.next_date || scheduled.updated_at);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            var scheduleDate = timestamp(dates.previous || dates.next || scheduled.updated_at);
             var source = Object.assign({}, trackedSource.source || {}, scheduled, video || {});
             var card = deps.toCard(source);
             if (!card.yani_id) card.yani_id = trackedSource.id;
@@ -30158,7 +30178,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 card.yani_update_date = videoDate;
                 card.yani_personal_event = videoKind;
             } else if (scheduleDate) {
-                card.yani_update_label = Number(episodes.next_date || 0) && !Number(episodes.prev_date || 0)
+                card.yani_update_label = dates.next && !dates.previous
                     ? deps.t('upcoming_release')
                     : deps.t('personal_new_episode') + (episodes.aired ? ' ' + episodes.aired : '');
                 card.yani_update_date = scheduleDate;
@@ -30474,7 +30494,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var source = Object.assign({}, relevant[id], scheduled, event || {});
             var card = deps.toCard(source);
             var episodes = scheduled.episodes || source.episodes || {};
-            card.yani_update_date = Number(event && event.date || episodes.prev_date || episodes.next_date || 0);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            card.yani_update_date = Number(event && event.date || dates.previous || dates.next || 0);
             card.yani_update_label = updateLabel(event, episodes, deps.t);
             return card;
         }).filter(function (card) { return Boolean(card.yani_id && card.yani_update_date); });

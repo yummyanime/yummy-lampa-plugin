@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.14] - 2027-01-01
+
+### Fixed
+
+- About a hundred announced titles shown as released on 1 January: when YummyAnime knows only the year, the title no longer appears in the schedule, My Feed and Updates
+
 ## [0.65.13] - 2027-01-01
 
 ### Added

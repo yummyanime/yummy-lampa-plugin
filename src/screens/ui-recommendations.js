@@ -229,7 +229,8 @@
             var episodes = scheduled.episodes || {};
             var videoDate = timestamp(video && (video.date || video.updated_at));
             var notificationDate = timestamp(notification && notification.item && (notification.item.date || notification.item.updated_at));
-            var scheduleDate = timestamp(episodes.prev_date || episodes.next_date || scheduled.updated_at);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            var scheduleDate = timestamp(dates.previous || dates.next || scheduled.updated_at);
             var source = Object.assign({}, trackedSource.source || {}, scheduled, video || {});
             var card = deps.toCard(source);
             if (!card.yani_id) card.yani_id = trackedSource.id;
@@ -243,7 +244,7 @@
                 card.yani_update_date = videoDate;
                 card.yani_personal_event = videoKind;
             } else if (scheduleDate) {
-                card.yani_update_label = Number(episodes.next_date || 0) && !Number(episodes.prev_date || 0)
+                card.yani_update_label = dates.next && !dates.previous
                     ? deps.t('upcoming_release')
                     : deps.t('personal_new_episode') + (episodes.aired ? ' ' + episodes.aired : '');
                 card.yani_update_date = scheduleDate;

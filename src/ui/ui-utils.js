@@ -876,10 +876,27 @@
         return params;
     }
 
+    // Release dates as the API gives them, without the placeholder: when only
+    // the year is known, YummyAnime writes exactly 1 January 00:00 UTC, and on
+    // that day a hundred announced titles would look released. A title with
+    // episodes out keeps its dates; a real premiere that day without a known
+    // time cannot be told apart and waits for its first episode.
+    function releaseDates(episodes) {
+        episodes = episodes || {};
+        function known(value) {
+            var timestamp = Number(value || 0);
+            if (!(timestamp > 0) || Number(episodes.aired || 0) > 0) return timestamp;
+            var date = new Date(timestamp < 100000000000 ? timestamp * 1000 : timestamp);
+            return date.getTime() === Date.UTC(date.getUTCFullYear(), 0, 1) ? 0 : timestamp;
+        }
+        return {previous: known(episodes.prev_date), next: known(episodes.next_date)};
+    }
+
     // Episodes of one title from the schedule, by the rule of the YummyAnime
     // site, so that every screen counts the same: [{timestamp (ms), episode,
     // aired, late}]. The answer has the date of the last episode (prev_date),
     // of the next one (next_date) and the number of episodes out (aired).
+    // Unlike the site, titles with a placeholder date are left out.
     function scheduleEntries(item, now) {
         var episodes = item && item.episodes || {};
         now = Number(now || Date.now());
@@ -891,12 +908,13 @@
             return timestamp < 100000000000 ? timestamp * 1000 : timestamp;
         }
         // A premiere that has aired but is not counted yet is episode 1 for
-        // two weeks; older dates are placeholders (often 1 January).
+        // two weeks; older dates prove nothing.
         function airedNumber(timestamp) {
             return number || (now - timestamp < 14 * 86400000 ? 1 : 0);
         }
-        var previous = milliseconds(episodes.prev_date);
-        var next = milliseconds(episodes.next_date);
+        var dates = releaseDates(episodes);
+        var previous = milliseconds(dates.previous);
+        var next = milliseconds(dates.next);
         var entries = [];
         if (previous && previous < now) {
             entries.push({timestamp: previous, episode: airedNumber(previous), aired: true, late: false});
@@ -925,6 +943,7 @@
         posterSources: posterSources,
         utcOffsetLabel: utcOffsetLabel,
         timeZoneCode: timeZoneCode,
+        releaseDates: releaseDates,
         scheduleEntries: scheduleEntries,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,

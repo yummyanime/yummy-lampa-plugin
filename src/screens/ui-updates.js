@@ -76,7 +76,8 @@
             var source = Object.assign({}, relevant[id], scheduled, event || {});
             var card = deps.toCard(source);
             var episodes = scheduled.episodes || source.episodes || {};
-            card.yani_update_date = Number(event && event.date || episodes.prev_date || episodes.next_date || 0);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            card.yani_update_date = Number(event && event.date || dates.previous || dates.next || 0);
             card.yani_update_label = updateLabel(event, episodes, deps.t);
             return card;
         }).filter(function (card) { return Boolean(card.yani_id && card.yani_update_date); });
