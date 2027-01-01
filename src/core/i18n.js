@@ -2138,6 +2138,17 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.open_on_phone = 'Open on your phone';
     messages.uk.open_on_phone = 'Відкрити на телефоні';
 
+    // Skipping chosen for one title (the episode page).
+    messages.ru.title_skip = 'Пропуск заставок';
+    messages.ru.title_skip_choose = 'Пропуск в этом аниме';
+    messages.ru.title_skip_general = 'Как в настройках';
+    messages.en.title_skip = 'Skip openings';
+    messages.en.title_skip_choose = 'Skipping in this anime';
+    messages.en.title_skip_general = 'As in the settings';
+    messages.uk.title_skip = 'Пропуск заставок';
+    messages.uk.title_skip_choose = 'Пропуск у цьому аніме';
+    messages.uk.title_skip_general = 'Як у налаштуваннях';
+
     // The catalog filter that leaves out the viewer's own lists.
     messages.ru.catalog_filter_lists = 'Мои списки';
     messages.ru.catalog_filter_lists_show = 'Показывать всё';

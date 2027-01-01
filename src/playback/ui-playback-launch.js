@@ -476,6 +476,8 @@
                     yummyAudioMemory.set(card, value.label || value.alias);
                 },
                 skipMode: function () {
+                    var own = deps.titleSkip ? deps.titleSkip(card) : '';
+                    if (own) return own;
                     return Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
                 },
                 // The same delays as in Lampa's own player: 0, 3, 5 or 10 s.

@@ -56,7 +56,11 @@
             return storedFlag('yani_marathon');
         }
 
-        function skipPreference() {
+        // What the viewer chose for this very title comes before everything,
+        // marathon included.
+        function skipPreference(card) {
+            var own = deps.titleSkip ? deps.titleSkip(card) : '';
+            if (own) return own;
             if (marathonEnabled()) return 'op_ed';
             var value = Lampa.Storage && Lampa.Storage.get ? Lampa.Storage.get('yani_aniskip', 'off') : 'off';
             return value === 'op' || value === 'ed' || value === 'op_ed' || value === 'suggest' ? value : 'off';
@@ -214,7 +218,7 @@
             stopPlaybackWatcher();
             var generation = ++playbackWatcherGeneration;
             if (!context) return;
-            var skipMode = skipPreference();
+            var skipMode = skipPreference(context.card);
             var autoNext = autoNextEnabled();
             var progressSync = autoProgressSyncEnabled();
 

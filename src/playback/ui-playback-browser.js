@@ -1095,7 +1095,7 @@
                 var heroCopy = $('<div class="yani-playback-browser__hero-copy"></div>');
                 heroCopy.append($('<div class="yani-playback-browser__eyebrow"></div>').text(t('watch')));
                 heroCopy.append($('<h1></h1>').text(card.title || card.name || object.title || 'YummyAnime'));
-                var titleButton = $('<div class="yani-playback-browser__title-button selector"></div>').text(t('back_to_title'));
+                var titleButton = $('<div class="yani-playback-browser__title-button yani-playback-browser__title-button--back selector"></div>').text(t('back_to_title'));
                 bindFocus(titleButton);
                 titleButton.on('hover:enter click.yaniPlaybackTitle', leaveToTitle);
                 var heroActions = $('<div class="yani-playback-browser__hero-actions"></div>');
@@ -1104,6 +1104,16 @@
                     bindFocus(manageButton);
                     manageButton.on('hover:enter click.yaniPlaybackManage', function () { openProgress(null, manageButton); });
                     heroActions.append(manageButton);
+                }
+                if (options.onSkip) {
+                    var skipButton = $('<div class="yani-playback-browser__title-button yani-playback-browser__skip selector"></div>').text(options.skipLabel());
+                    bindFocus(skipButton);
+                    skipButton.on('hover:enter click.yaniPlaybackSkip', function () {
+                        options.onSkip({element: skipButton[0], collection: scroll.render(), latestEpisode: latestEpisode}, function () {
+                            skipButton.text(options.skipLabel());
+                        });
+                    });
+                    heroActions.append(skipButton);
                 }
                 hero.append(heroCopy, heroActions.append(titleButton));
                 content.append(hero);
@@ -1157,7 +1167,7 @@
                     // the sources below, so it is reached explicitly.
                     up: function () {
                         moves += 1;
-                        var titleButton = content.find('.yani-playback-browser__title-button:not(.yani-playback-browser__manage)')[0];
+                        var titleButton = content.find('.yani-playback-browser__title-button--back')[0];
                         // The range buttons fill only the left of their row:
                         // from the right of the first episode row Lampa's
                         // navigator would skip them for the dubbing above.

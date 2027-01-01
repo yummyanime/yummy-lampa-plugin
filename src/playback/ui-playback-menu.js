@@ -604,6 +604,11 @@
                         setPlaybackBrowserReturn(returnMeta);
                         showProgressActions(card, videos, video);
                     },
+                    skipLabel: function () { return titleSkipLabel(card); },
+                    onSkip: function (returnMeta, changed) {
+                        setPlaybackBrowserReturn(returnMeta);
+                        showTitleSkip(card, changed);
+                    },
                     onUnavailable: unavailableNotice,
                     onBack: clearPlaybackReturn
                 })) return;
@@ -629,6 +634,32 @@
                 console.error('[YummyAnime Videos]', error);
                 Lampa.Noty.show(t('videos_load_error'));
                 restorePlaybackInteraction();
+            });
+        }
+
+        function skipModeTitle(mode) {
+            return t({off: 'aniskip_off', op: 'aniskip_openings', ed: 'aniskip_endings', op_ed: 'aniskip_openings_endings', suggest: 'aniskip_suggest'}[mode] || 'aniskip_off');
+        }
+
+        // The button names the choice only when the title has its own.
+        function titleSkipLabel(card) {
+            var own = window.LampaYaniTitleSkip.get(card);
+            return t('title_skip') + (own ? ': ' + skipModeTitle(own).toLowerCase() : '');
+        }
+
+        function showTitleSkip(card, changed) {
+            var own = window.LampaYaniTitleSkip.get(card);
+            var general = Lampa.Storage.get('yani_aniskip', 'off');
+            showPlaybackSelect({
+                title: t('title_skip_choose'),
+                items: [{title: t('title_skip_general'), subtitle: skipModeTitle(general), mode: '', selected: !own}].concat(window.LampaYaniTitleSkip.MODES.map(function (mode) {
+                    return {title: skipModeTitle(mode), mode: mode, selected: own === mode};
+                })),
+                onSelect: function (item) {
+                    window.LampaYaniTitleSkip.set(card, item.mode);
+                    if (changed) changed();
+                    restorePlaybackInteraction();
+                }
             });
         }
 

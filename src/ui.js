@@ -1731,6 +1731,7 @@
         notify: function (numbers) { Lampa.Noty.show(t('filler_skipped') + ' ' + numbers.join(', ')); }
     });
     var playbackWatcherApi = LampaYaniPlaybackWatcher.create({
+        titleSkip: LampaYaniTitleSkip.get,
         offerRecovery: function (context) { playbackLaunch.offerRecovery(context); },
         episodeNotice: episodeNotice,
         t: t,
@@ -1762,6 +1763,7 @@
     var destroySkipPrompt = playbackWatcherApi.destroySkipPrompt;
 
     var playbackLaunch = LampaYaniPlaybackLaunch.create({
+        titleSkip: LampaYaniTitleSkip.get,
         preferSameVoiceRecovery: function () {
             return triggerSettingEnabled(undefined, 'yani_recovery_same_voice', sameVoiceRecoveryDefault());
         },
