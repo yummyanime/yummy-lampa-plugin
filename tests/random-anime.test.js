@@ -97,6 +97,22 @@ function load(overrides, lampa) {
     later.menu().onBack();
     assert.strictEqual(later.menu().items[0].title, 'random_from_catalog', 'Back leads to the first list');
 
+    // 0.65.15: the viewer's lists can be left out; a guest's request never says so.
+    const member = load({authorized: () => true});
+    member.random.open();
+    await member.choose((item) => item.source === 'filters');
+    await member.choose((item) => item.field && item.field.key === 'lists');
+    await member.choose((item) => item.value === '0,2,3');
+    await member.choose((item) => item.action === 'pick');
+    assert.strictEqual(member.queries[0].exclude_list, '0,2,3');
+    const signedOut = load({}, member.lampa);
+    await signedOut.catalog();
+    assert.strictEqual('exclude_list' in signedOut.queries[0], false);
+    assert.strictEqual(signedOut.menus[0].items[0].title, 'random_from_catalog');
+    signedOut.random.open();
+    await signedOut.choose((item) => item.source === 'filters');
+    assert.ok(!signedOut.menu().items.some((item) => item.field && item.field.key === 'lists' || item.action === 'reset'));
+
     assert.match(fs.readFileSync('src/home/ui-home.js', 'utf8'), /key: 'random'[^\n]+group: 'explore', action: openRandom/);
     assert.match(fs.readFileSync('src/ui/ui-settings.js', 'utf8'), /\['random', 'random_anime'\]/);
     const i18n = fs.readFileSync('src/core/i18n.js', 'utf8');

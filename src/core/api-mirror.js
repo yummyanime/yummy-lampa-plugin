@@ -23,6 +23,11 @@
         return /^\/(profile|users|video)([\/?]|$)/.test(path);
     }
 
+    // The mirror answers as for a guest and refuses the filter by lists.
+    function guestPath(path) {
+        return path.replace(/([?&])exclude_list=[^&]*(&|$)/, function (match, before, after) { return after ? before : ''; });
+    }
+
     function create(deps) {
         var config = deps.config;
         var send = deps.send; // (url, options, canRetry, timeout)
@@ -66,7 +71,7 @@
         }
 
         function askMirror(path, options, timeout) {
-            return send(mirrorBase() + path, {
+            return send(mirrorBase() + guestPath(path), {
                 method: 'GET',
                 headers: {
                     Accept: 'application/json',

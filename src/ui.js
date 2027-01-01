@@ -544,7 +544,8 @@
         genreTitle: genreTitle,
         genreDescription: genreDescription,
         copyParams: copyParams,
-        mapUniqueCards: mapUniqueCards
+        mapUniqueCards: mapUniqueCards,
+        authorized: function () { return Boolean(LampaYaniAuth.token()); }
     });
     var Catalog = catalogScreen.Component;
 

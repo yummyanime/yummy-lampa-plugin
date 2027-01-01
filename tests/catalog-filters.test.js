@@ -14,6 +14,18 @@ assert.strictEqual(definitions.length, 5);
 assert.deepStrictEqual(Array.from(definitions, field => field.key), ['type', 'status', 'year', 'season', 'age']);
 
 let params = {limit: 30, sort: 'top', offset: 90};
+
+// 0.65.15: the viewer's own lists can be left out, once signed in.
+const lists = filters.definitions(t, 2026, true)[5];
+assert.strictEqual(lists.key, 'lists');
+const without = filters.apply({types: 'tv', offset: 60}, lists, '0,2,3');
+assert.strictEqual(without.exclude_list, '0,2,3');
+assert.strictEqual(without.offset, 0);
+assert.strictEqual(filters.selected(lists, without).key, 'started');
+assert.strictEqual(filters.activeCount(without), 2);
+assert.notStrictEqual(filters.signature(without), filters.signature({types: 'tv'}));
+assert.strictEqual('exclude_list' in filters.apply(without, lists, ''), false);
+assert.strictEqual('exclude_list' in filters.clear(without), false);
 params = filters.apply(params, definitions[0], 'tv');
 assert.strictEqual(params.types, 'tv');
 assert.strictEqual(params.offset, 0);

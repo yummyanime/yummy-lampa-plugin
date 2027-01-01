@@ -16,12 +16,15 @@
         var genreDescription = deps.genreDescription;
         var copyParams = deps.copyParams;
         var mapUniqueCards = deps.mapUniqueCards;
+        var authorized = deps.authorized || function () { return false; };
 
         function Catalog(object) {
             var requestedParams = copyParams(object.catalog_params || object.params || {limit: 30, sort: 'top', sort_forward: true});
             var comp = new Lampa.InteractionCategory(object);
             var topMode = Boolean(object.topMode);
             var baseParams = requestedParams;
+            // A page kept from before signing out.
+            if (!authorized()) delete baseParams.exclude_list;
             var limit = Number(baseParams.limit || 30);
             var maxPages = Math.ceil(20000 / limit) + 1;
             var seen = {};
@@ -170,7 +173,8 @@
                 copyParams: copyParams,
                 showSelect: showYummySelect,
                 navigationSnapshot: transientNavigationSnapshot,
-                filterModel: LampaYaniCatalogFilters
+                filterModel: LampaYaniCatalogFilters,
+                authorized: authorized
             });
 
             comp.create = function () {

@@ -85,6 +85,9 @@ function start(lampa, options) {
     await assert.rejects(app.api.profile());
     await assert.rejects(app.api.watchHistory(10, 0));
     assert.strictEqual(app.bases(), 'main,mirror,mirror,main,main');
+    // The filter by lists is for accounts only, so the mirror does not get it.
+    await app.api.catalog({limit: 2, exclude_list: '0,2,3', types: 'tv'});
+    assert.strictEqual(app.state.calls.pop().path, '/anime?limit=2&types=tv');
     // A quiet check finds out that the main address is back.
     app.state.main = 'ok';
     app.state.now += 3 * 60 * 1000;

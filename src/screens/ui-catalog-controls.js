@@ -165,7 +165,7 @@
 
         function openFilterMenu(navigation) {
             navigation = navigation || navigationSnapshot();
-            var fields = filterModel.definitions(t, new Date().getFullYear());
+            var fields = filterModel.definitions(t, new Date().getFullYear(), Boolean(options.authorized && options.authorized()));
             var items = fields.map(function (field) {
                 var current = filterModel.selected(field, baseParams);
                 return {title: field.title, subtitle: current.title, field: field};

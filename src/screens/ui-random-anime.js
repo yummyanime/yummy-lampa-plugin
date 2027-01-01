@@ -7,7 +7,7 @@
     // The same choice as "Random" in the website's menu: any title that at
     // least twenty people have rated.
     var CATALOG_QUERY = {limit: 50, sort: 'random', min_rating_counters: 20};
-    // {types, from_year, to_year, genres, genre_title}, kept between starts.
+    // {types, from_year, to_year, genres, genre_title, exclude_list}, kept between starts.
     var FILTER_KEY = 'yani_random_filter';
     var MAIN_GENRES = -2;
 
@@ -58,20 +58,27 @@
             Lampa.Storage.set(FILTER_KEY, JSON.stringify(filter), true);
         }
 
+        // A guest has no lists, but the choice is kept for the next sign-in.
+        function applied() {
+            var result = Object.assign({}, filter);
+            if (!deps.authorized()) delete result.exclude_list;
+            return result;
+        }
+
         function filtered() {
-            return Boolean(filterModel.activeCount(filter) || filter.genres);
+            return Boolean(filterModel.activeCount(applied()) || filter.genres);
         }
 
         function summary() {
             var parts = fields.filter(function (field) {
-                return filterModel.activeCount(filter) && filterModel.selected(field, filter).key !== 'all';
+                return filterModel.selected(field, filter).key !== 'all';
             }).map(function (field) { return filterModel.selected(field, filter).title; });
             if (filter.genres) parts.push(filter.genre_title);
             return parts.join(' · ');
         }
 
         function catalogQuery() {
-            var query = Object.assign({}, CATALOG_QUERY, filter);
+            var query = Object.assign({}, CATALOG_QUERY, applied());
             delete query.genre_title;
             return query;
         }
@@ -211,7 +218,7 @@
             // Every list on the way gives the focus back to the page itself.
             snapshot = deps.snapshot ? deps.snapshot() : undefined;
             // Here and not at the start: the language may have changed since.
-            fields = filterModel.definitions(t).filter(function (field) { return field.key === 'type' || field.key === 'year'; });
+            fields = filterModel.definitions(t, 0, deps.authorized()).filter(function (field) { return ['type', 'year', 'lists'].indexOf(field.key) >= 0; });
             openMenu();
         }
 

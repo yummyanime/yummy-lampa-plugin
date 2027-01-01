@@ -2138,6 +2138,20 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.open_on_phone = 'Open on your phone';
     messages.uk.open_on_phone = 'Відкрити на телефоні';
 
+    // The catalog filter that leaves out the viewer's own lists.
+    messages.ru.catalog_filter_lists = 'Мои списки';
+    messages.ru.catalog_filter_lists_show = 'Показывать всё';
+    messages.ru.catalog_filter_lists_started = 'Скрыть начатое, просмотренное и брошенное';
+    messages.ru.catalog_filter_lists_any = 'Скрыть всё, что в списках';
+    messages.en.catalog_filter_lists = 'My lists';
+    messages.en.catalog_filter_lists_show = 'Show everything';
+    messages.en.catalog_filter_lists_started = 'Hide started, watched and dropped';
+    messages.en.catalog_filter_lists_any = 'Hide everything in my lists';
+    messages.uk.catalog_filter_lists = 'Мої списки';
+    messages.uk.catalog_filter_lists_show = 'Показувати все';
+    messages.uk.catalog_filter_lists_started = 'Приховати розпочате, переглянуте й покинуте';
+    messages.uk.catalog_filter_lists_any = 'Приховати все, що в списках';
+
     // Search history and the filters of "Random anime".
     messages.ru.search_new = 'Новый поиск';
     messages.ru.search_history_clear = 'Очистить историю поиска';
@@ -2148,7 +2162,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.ru.random_filter_genre = 'Жанр';
     messages.ru.random_filter_pick = 'Выбрать случайное';
     messages.ru.random_filter_reset = 'Сбросить фильтры';
-    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените тип, год или жанр';
+    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените фильтры';
     messages.en.search_new = 'New search';
     messages.en.search_history_clear = 'Clear search history';
     messages.en.search_history_cleared = 'Search history cleared';
@@ -2158,7 +2172,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.random_filter_genre = 'Genre';
     messages.en.random_filter_pick = 'Pick a random title';
     messages.en.random_filter_reset = 'Reset filters';
-    messages.en.random_filter_empty = 'Nothing matches these filters. Change the type, year or genre';
+    messages.en.random_filter_empty = 'Nothing matches these filters. Change the filters';
     messages.uk.search_new = 'Новий пошук';
     messages.uk.search_history_clear = 'Очистити історію пошуку';
     messages.uk.search_history_cleared = 'Історію пошуку очищено';
@@ -2168,7 +2182,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.uk.random_filter_genre = 'Жанр';
     messages.uk.random_filter_pick = 'Вибрати випадкове';
     messages.uk.random_filter_reset = 'Скинути фільтри';
-    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть тип, рік або жанр';
+    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть фільтри';
 
     messages.ru.random_anime = 'Случайное аниме';
     messages.ru.random_tile = 'Случайное';

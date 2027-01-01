@@ -9,6 +9,12 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+## [0.65.15] - 2027-01-01
+
+### Added
+
+- A My lists filter in the catalog and the Random tile: signed-in viewers can hide what they have started, watched or dropped, or everything in their lists
+
 ### Fixed
 
 - A single click now opens or closes the release order list once. The extras switch and title links also respond once per click.

@@ -14,9 +14,11 @@
         return result;
     }
 
-    function definitions(t, currentYear) {
+    // `account`: a viewer is signed in. The server refuses the filter by lists
+    // without an account.
+    function definitions(t, currentYear, account) {
         currentYear = Number(currentYear) || new Date().getFullYear();
-        return [
+        var fields = [
             {
                 key: 'type',
                 title: t('catalog_filter_type'),
@@ -76,6 +78,18 @@
                 ]
             }
         ];
+        // The lists left out: 0 watching, 1 planned, 2 watched, 3 dropped,
+        // 4 favourites, 5 postponed.
+        if (account) fields.push({
+            key: 'lists',
+            title: t('catalog_filter_lists'),
+            values: [
+                {key: 'all', title: t('catalog_filter_lists_show'), value: ''},
+                {key: 'started', title: t('catalog_filter_lists_started'), value: '0,2,3'},
+                {key: 'any', title: t('catalog_filter_lists_any'), value: '0,1,2,3,4,5'}
+            ]
+        });
+        return fields;
     }
 
     function isSet(value) {
@@ -88,6 +102,7 @@
         if (field.key === 'status') return String(params.status || '');
         if (field.key === 'season') return String(params.season || '');
         if (field.key === 'age') return String(params.min_age || '');
+        if (field.key === 'lists') return String(params.exclude_list || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -120,6 +135,9 @@
         } else if (field.key === 'age') {
             if (value) result.min_age = value;
             else delete result.min_age;
+        } else if (field.key === 'lists') {
+            if (value) result.exclude_list = value;
+            else delete result.exclude_list;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -135,12 +153,13 @@
             (isSet(params.status) ? 1 : 0) +
             (isSet(params.season) ? 1 : 0) +
             (isSet(params.min_age) ? 1 : 0) +
+            (isSet(params.exclude_list) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'season', 'min_age', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'min_age', 'from_year', 'to_year', 'exclude_list'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
@@ -148,7 +167,8 @@
     function signature(params) {
         params = params || {};
         return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-') +
-            (params.min_age ? '-age' + String(params.min_age).replace(/,/g, '') : '');
+            (params.min_age ? '-age' + String(params.min_age).replace(/,/g, '') : '') +
+            (params.exclude_list ? '-without' + String(params.exclude_list).replace(/,/g, '') : '');
     }
 
     window.LampaYani = window.LampaYani || {};

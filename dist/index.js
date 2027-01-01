@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.14',
-        build: {hash: 'e221051673', date: '2027-01-01', type: 'test'},
+        version: '0.65.15',
+        build: {hash: 'a985a201e9', date: '2027-01-01', type: 'test'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2351,6 +2351,20 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.open_on_phone = 'Open on your phone';
     messages.uk.open_on_phone = 'Відкрити на телефоні';
 
+    // The catalog filter that leaves out the viewer's own lists.
+    messages.ru.catalog_filter_lists = 'Мои списки';
+    messages.ru.catalog_filter_lists_show = 'Показывать всё';
+    messages.ru.catalog_filter_lists_started = 'Скрыть начатое, просмотренное и брошенное';
+    messages.ru.catalog_filter_lists_any = 'Скрыть всё, что в списках';
+    messages.en.catalog_filter_lists = 'My lists';
+    messages.en.catalog_filter_lists_show = 'Show everything';
+    messages.en.catalog_filter_lists_started = 'Hide started, watched and dropped';
+    messages.en.catalog_filter_lists_any = 'Hide everything in my lists';
+    messages.uk.catalog_filter_lists = 'Мої списки';
+    messages.uk.catalog_filter_lists_show = 'Показувати все';
+    messages.uk.catalog_filter_lists_started = 'Приховати розпочате, переглянуте й покинуте';
+    messages.uk.catalog_filter_lists_any = 'Приховати все, що в списках';
+
     // Search history and the filters of "Random anime".
     messages.ru.search_new = 'Новый поиск';
     messages.ru.search_history_clear = 'Очистить историю поиска';
@@ -2361,7 +2375,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.ru.random_filter_genre = 'Жанр';
     messages.ru.random_filter_pick = 'Выбрать случайное';
     messages.ru.random_filter_reset = 'Сбросить фильтры';
-    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените тип, год или жанр';
+    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените фильтры';
     messages.en.search_new = 'New search';
     messages.en.search_history_clear = 'Clear search history';
     messages.en.search_history_cleared = 'Search history cleared';
@@ -2371,7 +2385,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.random_filter_genre = 'Genre';
     messages.en.random_filter_pick = 'Pick a random title';
     messages.en.random_filter_reset = 'Reset filters';
-    messages.en.random_filter_empty = 'Nothing matches these filters. Change the type, year or genre';
+    messages.en.random_filter_empty = 'Nothing matches these filters. Change the filters';
     messages.uk.search_new = 'Новий пошук';
     messages.uk.search_history_clear = 'Очистити історію пошуку';
     messages.uk.search_history_cleared = 'Історію пошуку очищено';
@@ -2381,7 +2395,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.uk.random_filter_genre = 'Жанр';
     messages.uk.random_filter_pick = 'Вибрати випадкове';
     messages.uk.random_filter_reset = 'Скинути фільтри';
-    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть тип, рік або жанр';
+    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть фільтри';
 
     messages.ru.random_anime = 'Случайное аниме';
     messages.ru.random_tile = 'Случайное';
@@ -2923,6 +2937,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return /^\/(profile|users|video)([\/?]|$)/.test(path);
     }
 
+    // The mirror answers as for a guest and refuses the filter by lists.
+    function guestPath(path) {
+        return path.replace(/([?&])exclude_list=[^&]*(&|$)/, function (match, before, after) { return after ? before : ''; });
+    }
+
     function create(deps) {
         var config = deps.config;
         var send = deps.send; // (url, options, canRetry, timeout)
@@ -2966,7 +2985,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }
 
         function askMirror(path, options, timeout) {
-            return send(mirrorBase() + path, {
+            return send(mirrorBase() + guestPath(path), {
                 method: 'GET',
                 headers: {
                     Accept: 'application/json',
@@ -11599,9 +11618,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return result;
     }
 
-    function definitions(t, currentYear) {
+    // `account`: a viewer is signed in. The server refuses the filter by lists
+    // without an account.
+    function definitions(t, currentYear, account) {
         currentYear = Number(currentYear) || new Date().getFullYear();
-        return [
+        var fields = [
             {
                 key: 'type',
                 title: t('catalog_filter_type'),
@@ -11661,6 +11682,18 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 ]
             }
         ];
+        // The lists left out: 0 watching, 1 planned, 2 watched, 3 dropped,
+        // 4 favourites, 5 postponed.
+        if (account) fields.push({
+            key: 'lists',
+            title: t('catalog_filter_lists'),
+            values: [
+                {key: 'all', title: t('catalog_filter_lists_show'), value: ''},
+                {key: 'started', title: t('catalog_filter_lists_started'), value: '0,2,3'},
+                {key: 'any', title: t('catalog_filter_lists_any'), value: '0,1,2,3,4,5'}
+            ]
+        });
+        return fields;
     }
 
     function isSet(value) {
@@ -11673,6 +11706,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (field.key === 'status') return String(params.status || '');
         if (field.key === 'season') return String(params.season || '');
         if (field.key === 'age') return String(params.min_age || '');
+        if (field.key === 'lists') return String(params.exclude_list || '');
         if (field.key === 'year') {
             var from = isSet(params.from_year) ? Number(params.from_year) : null;
             var to = isSet(params.to_year) ? Number(params.to_year) : null;
@@ -11705,6 +11739,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         } else if (field.key === 'age') {
             if (value) result.min_age = value;
             else delete result.min_age;
+        } else if (field.key === 'lists') {
+            if (value) result.exclude_list = value;
+            else delete result.exclude_list;
         } else if (field.key === 'year') {
             delete result.from_year;
             delete result.to_year;
@@ -11720,12 +11757,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             (isSet(params.status) ? 1 : 0) +
             (isSet(params.season) ? 1 : 0) +
             (isSet(params.min_age) ? 1 : 0) +
+            (isSet(params.exclude_list) ? 1 : 0) +
             (isSet(params.from_year) || isSet(params.to_year) ? 1 : 0);
     }
 
     function clear(params) {
         var result = Object.assign({}, params || {});
-        ['types', 'status', 'season', 'min_age', 'from_year', 'to_year'].forEach(function (key) { delete result[key]; });
+        ['types', 'status', 'season', 'min_age', 'from_year', 'to_year', 'exclude_list'].forEach(function (key) { delete result[key]; });
         result.offset = 0;
         return result;
     }
@@ -11733,7 +11771,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     function signature(params) {
         params = params || {};
         return [params.types || 'all', params.status || 'all', params.from_year || 'any', params.to_year || 'any', params.season || 'all'].join('-') +
-            (params.min_age ? '-age' + String(params.min_age).replace(/,/g, '') : '');
+            (params.min_age ? '-age' + String(params.min_age).replace(/,/g, '') : '') +
+            (params.exclude_list ? '-without' + String(params.exclude_list).replace(/,/g, '') : '');
     }
 
     window.LampaYani = window.LampaYani || {};
@@ -11914,7 +11953,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 
         function openFilterMenu(navigation) {
             navigation = navigation || navigationSnapshot();
-            var fields = filterModel.definitions(t, new Date().getFullYear());
+            var fields = filterModel.definitions(t, new Date().getFullYear(), Boolean(options.authorized && options.authorized()));
             var items = fields.map(function (field) {
                 var current = filterModel.selected(field, baseParams);
                 return {title: field.title, subtitle: current.title, field: field};
@@ -30679,12 +30718,15 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var genreDescription = deps.genreDescription;
         var copyParams = deps.copyParams;
         var mapUniqueCards = deps.mapUniqueCards;
+        var authorized = deps.authorized || function () { return false; };
 
         function Catalog(object) {
             var requestedParams = copyParams(object.catalog_params || object.params || {limit: 30, sort: 'top', sort_forward: true});
             var comp = new Lampa.InteractionCategory(object);
             var topMode = Boolean(object.topMode);
             var baseParams = requestedParams;
+            // A page kept from before signing out.
+            if (!authorized()) delete baseParams.exclude_list;
             var limit = Number(baseParams.limit || 30);
             var maxPages = Math.ceil(20000 / limit) + 1;
             var seen = {};
@@ -30833,7 +30875,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 copyParams: copyParams,
                 showSelect: showYummySelect,
                 navigationSnapshot: transientNavigationSnapshot,
-                filterModel: LampaYaniCatalogFilters
+                filterModel: LampaYaniCatalogFilters,
+                authorized: authorized
             });
 
             comp.create = function () {
@@ -31802,7 +31845,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     // The same choice as "Random" in the website's menu: any title that at
     // least twenty people have rated.
     var CATALOG_QUERY = {limit: 50, sort: 'random', min_rating_counters: 20};
-    // {types, from_year, to_year, genres, genre_title}, kept between starts.
+    // {types, from_year, to_year, genres, genre_title, exclude_list}, kept between starts.
     var FILTER_KEY = 'yani_random_filter';
     var MAIN_GENRES = -2;
 
@@ -31853,20 +31896,27 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             Lampa.Storage.set(FILTER_KEY, JSON.stringify(filter), true);
         }
 
+        // A guest has no lists, but the choice is kept for the next sign-in.
+        function applied() {
+            var result = Object.assign({}, filter);
+            if (!deps.authorized()) delete result.exclude_list;
+            return result;
+        }
+
         function filtered() {
-            return Boolean(filterModel.activeCount(filter) || filter.genres);
+            return Boolean(filterModel.activeCount(applied()) || filter.genres);
         }
 
         function summary() {
             var parts = fields.filter(function (field) {
-                return filterModel.activeCount(filter) && filterModel.selected(field, filter).key !== 'all';
+                return filterModel.selected(field, filter).key !== 'all';
             }).map(function (field) { return filterModel.selected(field, filter).title; });
             if (filter.genres) parts.push(filter.genre_title);
             return parts.join(' · ');
         }
 
         function catalogQuery() {
-            var query = Object.assign({}, CATALOG_QUERY, filter);
+            var query = Object.assign({}, CATALOG_QUERY, applied());
             delete query.genre_title;
             return query;
         }
@@ -32006,7 +32056,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             // Every list on the way gives the focus back to the page itself.
             snapshot = deps.snapshot ? deps.snapshot() : undefined;
             // Here and not at the start: the language may have changed since.
-            fields = filterModel.definitions(t).filter(function (field) { return field.key === 'type' || field.key === 'year'; });
+            fields = filterModel.definitions(t, 0, deps.authorized()).filter(function (field) { return ['type', 'year', 'lists'].indexOf(field.key) >= 0; });
             openMenu();
         }
 
@@ -35113,7 +35163,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         genreTitle: genreTitle,
         genreDescription: genreDescription,
         copyParams: copyParams,
-        mapUniqueCards: mapUniqueCards
+        mapUniqueCards: mapUniqueCards,
+        authorized: function () { return Boolean(LampaYaniAuth.token()); }
     });
     var Catalog = catalogScreen.Component;
 
