@@ -9,6 +9,10 @@ Entries use [Keep a Changelog](https://keepachangelog.com/) categories: **Added*
 
 ## [Unreleased]
 
+### Fixed
+
+- A single click now opens or closes the release order list once. The extras switch and title links also respond once per click.
+
 ## [0.65.14] - 2027-01-01
 
 ### Fixed

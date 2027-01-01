@@ -1253,20 +1253,6 @@ body.yani-player-open .head--simple {
     display: none !important;
 }
 
-.yani-player__probe {
-    position: absolute;
-    top: 4vh;
-    left: 3vw;
-    z-index: 10;
-    pointer-events: none;
-    white-space: pre;
-    font: 1.95vh/1.35 monospace;
-    padding: .65em;
-    color: #fff;
-    background: rgba(12, 15, 24, .9);
-    border-left: .24em solid #ef6470;
-}
-
 .yani-player__iframe {
     display: block;
     width: 100%;

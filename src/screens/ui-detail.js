@@ -179,6 +179,22 @@
         var list = $('<div class="yani-detail__order-list"></div>');
         var rows = [];
 
+        // Lampa can dispatch hover:enter and click for the same mouse press.
+        // Pair them per control, keeping consecutive remote presses independent.
+        function bindOrderAction(control, events, action) {
+            var previous = '', at = 0;
+            control.on(events, function (event) {
+                var now = Date.now();
+                if (previous && previous !== event.type && now - at < 250) {
+                    previous = '';
+                    return;
+                }
+                previous = event.type;
+                at = now;
+                action();
+            });
+        }
+
         function isExtra(entry) {
             return Boolean(entry.type && extraTypes[String(entry.type.alias || '').toLowerCase()]);
         }
@@ -223,7 +239,7 @@
             row.on('hover:blur', function () { row.removeClass('focus'); });
             // Viewing-order entries already contain YummyAnime identifiers.
             // Open them directly without a misleading native-Lampa fallback.
-            row.on('hover:enter click.yaniOrder', function () { openYummyDetail(related, false); });
+            bindOrderAction(row, 'hover:enter click.yaniOrder', function () { openYummyDetail(related, false); });
             rows.push({row: row, extra: isExtra(entry)});
             list.append(row);
         });
@@ -241,7 +257,7 @@
                 rows.forEach(function (item) { item.row.toggleClass('yani-detail__order-item--hidden', hidden && item.extra); });
                 toggle.toggleClass('active', hidden).attr('aria-checked', hidden ? 'true' : 'false');
             };
-            toggle.on('hover:enter click.yaniOrderSwitch', function () {
+            bindOrderAction(toggle, 'hover:enter click.yaniOrderSwitch', function () {
                 hidden = !hidden;
                 if (window.Lampa && Lampa.Storage) Lampa.Storage.set('yani_order_hide_extras', hidden ? 'true' : 'false');
                 apply();
@@ -266,7 +282,7 @@
                 if (extras && extras.bind) extras.bind(body);
             } else body.detach();
         }
-        bar.on('hover:enter click.yaniOrderToggle', function () {
+        bindOrderAction(bar, 'hover:enter click.yaniOrderToggle', function () {
             open = !open;
             if (window.Lampa && Lampa.Storage) Lampa.Storage.set('yani_order_open', open ? 'true' : 'false');
             paint();

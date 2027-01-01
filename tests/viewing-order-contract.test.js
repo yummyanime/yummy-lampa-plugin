@@ -30,4 +30,17 @@ assert.match(css, /\.yani-detail__order-item--current \.yani-detail__order-name 
 assert.match(css, /\.yani-detail__order-rating\.yani-rating--high \{ background: #3cce7b;/);
 assert.match(css, /\.yani-detail__order \{[^}]*border-radius: \.6em;/);
 
+const bind = require('vm').runInNewContext('(' + detail.match(/function bindOrderAction[\s\S]*?\n        }/)[0] + ')');
+let activate, calls = 0;
+bind({on(events, fn) { activate = type => fn({type}); }}, 'order', () => calls++);
+activate('click');
+activate('hover:enter');
+assert.strictEqual(calls, 1);
+activate('hover:enter');
+activate('click');
+assert.strictEqual(calls, 2);
+activate('hover:enter');
+activate('hover:enter');
+assert.strictEqual(calls, 4);
+
 console.log('viewing order contract checks passed');
