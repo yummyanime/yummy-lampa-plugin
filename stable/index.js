@@ -15,8 +15,8 @@ function pluginYummyAnime() {
 
     window.LampaYani = window.LampaYani || {};
     window.LampaYani.Config = window.LampaYaniConfig = {
-        version: '0.65.11',
-        build: {hash: '0a61ffa090', date: '2026-12-30', type: 'production'},
+        version: '0.65.14',
+        build: {hash: '4f41002c1f', date: '2027-01-01', type: 'production'},
         apiBase: 'https://api.yani.tv',
         // Read-only stand-in for a blocked apiBase, see api-mirror.js.
         apiMirrors: ['https://old.yummy-ani.me/api'],
@@ -2088,6 +2088,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.en.api_limit_reached = 'YummyAnime is not taking new requests from the extension for now: the limit is exceeded. Try again later';
     messages.uk.api_limit_reached = 'YummyAnime тимчасово не приймає нові запити від розширення: перевищено ліміт. Спробуйте пізніше';
 
+    // Neither the API nor its mirror answers, see reachability.js.
+    messages.ru.api_unreachable_network = 'YummyAnime не отвечает из вашей сети, хотя по данным YummyStatus на {time} он работал. Попробуйте мобильный интернет; если через него всё открывается, напишите в поддержку YummyAnime';
+    messages.en.api_unreachable_network = 'YummyAnime does not answer from your network, although it was working at {time} according to YummyStatus. Try mobile internet; if everything opens there, write to YummyAnime support';
+    messages.uk.api_unreachable_network = 'YummyAnime не відповідає з вашої мережі, хоча за даними YummyStatus на {time} він працював. Спробуйте мобільний інтернет; якщо через нього все відкривається, напишіть у підтримку YummyAnime';
+    messages.ru.api_unreachable_outage = 'Сбой на стороне YummyAnime: по данным YummyStatus на {time} он не работал. Попробуйте позже';
+    messages.en.api_unreachable_outage = 'YummyAnime itself has a problem: it was not working at {time} according to YummyStatus. Try again later';
+    messages.uk.api_unreachable_outage = 'Збій на боці YummyAnime: за даними YummyStatus на {time} він не працював. Спробуйте пізніше';
+
     // 0.62.1: sign-in captcha.
     messages.ru.api_mirror_used = 'Основной адрес YummyAnime недоступен, данные идут через зеркало. Списки, оценки и прогресс обновятся, когда он снова откроется';
     messages.ru.self_check_mirror = 'основной адрес недоступен, работает зеркало: без входа и списков';
@@ -2342,6 +2350,38 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     messages.ru.open_on_phone = 'Открыть на телефоне';
     messages.en.open_on_phone = 'Open on your phone';
     messages.uk.open_on_phone = 'Відкрити на телефоні';
+
+    // Search history and the filters of "Random anime".
+    messages.ru.search_new = 'Новый поиск';
+    messages.ru.search_history_clear = 'Очистить историю поиска';
+    messages.ru.search_history_cleared = 'История поиска очищена';
+    messages.ru.random_from_filtered = 'По вашим фильтрам';
+    messages.ru.random_filters = 'Фильтры';
+    messages.ru.random_filters_hint = 'Тип, год и жанр: расширение их запомнит';
+    messages.ru.random_filter_genre = 'Жанр';
+    messages.ru.random_filter_pick = 'Выбрать случайное';
+    messages.ru.random_filter_reset = 'Сбросить фильтры';
+    messages.ru.random_filter_empty = 'По этим фильтрам ничего не нашлось. Измените тип, год или жанр';
+    messages.en.search_new = 'New search';
+    messages.en.search_history_clear = 'Clear search history';
+    messages.en.search_history_cleared = 'Search history cleared';
+    messages.en.random_from_filtered = 'With your filters';
+    messages.en.random_filters = 'Filters';
+    messages.en.random_filters_hint = 'Type, year and genre: the extension remembers them';
+    messages.en.random_filter_genre = 'Genre';
+    messages.en.random_filter_pick = 'Pick a random title';
+    messages.en.random_filter_reset = 'Reset filters';
+    messages.en.random_filter_empty = 'Nothing matches these filters. Change the type, year or genre';
+    messages.uk.search_new = 'Новий пошук';
+    messages.uk.search_history_clear = 'Очистити історію пошуку';
+    messages.uk.search_history_cleared = 'Історію пошуку очищено';
+    messages.uk.random_from_filtered = 'За вашими фільтрами';
+    messages.uk.random_filters = 'Фільтри';
+    messages.uk.random_filters_hint = 'Тип, рік і жанр: розширення їх запам’ятає';
+    messages.uk.random_filter_genre = 'Жанр';
+    messages.uk.random_filter_pick = 'Вибрати випадкове';
+    messages.uk.random_filter_reset = 'Скинути фільтри';
+    messages.uk.random_filter_empty = 'За цими фільтрами нічого не знайдено. Змініть тип, рік або жанр';
 
     messages.ru.random_anime = 'Случайное аниме';
     messages.ru.random_tile = 'Случайное';
@@ -3051,6 +3091,68 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
 (function (window) {
     'use strict';
 
+    // Neither api.yani.tv nor its mirror answers. The hourly copy of
+    // YummyStatus tells whether the site itself is down or only this network
+    // cannot reach it (YummyAnime's protection drops some addresses without an
+    // answer). The copy comes from GitHub, so reading it also proves that the
+    // internet works; without it nothing is claimed.
+    var ASK_EVERY = 10 * 60 * 1000;
+    var RECENT_POINTS = 3;
+
+    function clock(time) {
+        var date = new Date(time);
+        return ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2);
+    }
+
+    // {reason: 'network' | 'outage', time: 'HH:MM'} or null when unclear.
+    function judge(data, host) {
+        var period = data && data.periods && data.periods[data.default_period];
+        var domain = (period && period.domains || []).filter(function (item) { return item && item.domain === host; })[0];
+        var points = (domain && domain.history || []).filter(function (point) { return point && point.checks > 0; }).slice(-RECENT_POINTS);
+        if (!points.length) return null;
+        var last = points[points.length - 1];
+        var time = Date.parse(last.time);
+        if (!isFinite(time)) return null;
+        if (last.failed >= last.checks) return {reason: 'outage', time: clock(time)};
+        if (points.some(function (point) { return point.failed > 0; })) return null;
+        return {reason: 'network', time: clock(time)};
+    }
+
+    function create(deps) {
+        var now = deps.now || function () { return Date.now(); };
+        var host = String(deps.apiBase || '').replace(/^https?:\/\//, '').split('/')[0];
+        var pending = null;
+        var askedAt = 0;
+
+        // Called with every request that got no answer from either address.
+        function failed() {
+            if (pending && now() - askedAt < ASK_EVERY) return pending;
+            askedAt = now();
+            var current = pending = deps.status().then(function (data) {
+                return judge(data, host);
+            }, function () { return null; }).then(function (verdict) {
+                // The API answered in the meantime: nothing to explain.
+                if (pending !== current) return null;
+                if (verdict && deps.onVerdict) deps.onVerdict(verdict);
+                return verdict;
+            });
+            return current;
+        }
+
+        return {
+            failed: failed,
+            answered: function () { pending = null; },
+            verdict: function () { return pending || Promise.resolve(null); }
+        };
+    }
+
+    window.LampaYani = window.LampaYani || {};
+    window.LampaYani.Reachability = window.LampaYaniReachability = {create: create, judge: judge};
+}(window));
+
+(function (window) {
+    'use strict';
+
     var config = window.LampaYaniConfig;
     var pendingRequests = {};
     var pendingRefreshes = {};
@@ -3281,6 +3383,23 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         setTimeout(function () { Lampa.Noty.show(LampaYaniI18n.t('api_limit_reached')); }, 500);
     }
 
+    // Neither address answered, see reachability.js.
+    function unreachableText(verdict) {
+        return verdict && window.LampaYaniI18n ? LampaYaniI18n.t('api_unreachable_' + verdict.reason).replace('{time}', verdict.time) : '';
+    }
+
+    var reachability = window.LampaYaniReachability ? LampaYaniReachability.create({
+        apiBase: config.apiBase,
+        status: function () { return window.LampaYaniApi.status(); },
+        onVerdict: function (verdict) {
+            if (!window.Lampa || !Lampa.Noty || !Lampa.Noty.show || !window.LampaYaniI18n) return;
+            var active = Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+            if (!active || String(active.component || '').indexOf('yani_') !== 0) return;
+            // After the screen's own "could not load", which it explains.
+            setTimeout(function () { Lampa.Noty.show(unreachableText(verdict)); }, 500);
+        }
+    }) : null;
+
     function markFromCache(payload) {
         if (!payload || typeof payload !== 'object') return payload;
         try {
@@ -3438,6 +3557,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         if (pendingKey && pendingRequests[pendingKey]) return pendingRequests[pendingKey];
 
         var fromMirror = false;
+        var answered = false;
         var operation = send(path, {
             method: method,
             headers: headers,
@@ -3446,6 +3566,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }, method === 'GET' && options.retry !== false, options.timeout).then(function (result) {
             var response = result.response;
             fromMirror = result.mirror;
+            answered = true;
+            if (reachability) reachability.answered();
             if (!response.ok) {
                 var responseError = new Error('YummyAnime API: ' + response.status);
                 responseError.status = response.status;
@@ -3471,6 +3593,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             }
             // A closed screen gets its abort, not a saved answer.
             var cancelled = options.signal && options.signal.aborted;
+            // Personal requests never go to the mirror, which may still work.
+            if (reachability && mirror && method === 'GET' && !answered && !cancelled && !LampaYaniApiMirror.personal(path)) reachability.failed();
             if (method === 'GET' && options.cache !== false && !cancelled) {
                 cached = cached || readCache(cacheKey);
                 if (cached && (options.staleFallback || config.isFresh(cached.time, cacheTtl))) return markFromCache(cached.data);
@@ -4109,6 +4233,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         },
         health: function () {
             return request('/anime?limit=1');
+        },
+        // Why nothing loads, as a text for the viewer; '' when it is not known.
+        unreachableReason: function () {
+            return reachability ? reachability.verdict().then(unreachableText) : Promise.resolve('');
         },
         // Rejects for a copy that is missing, broken or too old to be shown.
         status: function () {
@@ -7877,10 +8005,27 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return params;
     }
 
+    // Release dates as the API gives them, without the placeholder: when only
+    // the year is known, YummyAnime writes exactly 1 January 00:00 UTC, and on
+    // that day a hundred announced titles would look released. A title with
+    // episodes out keeps its dates; a real premiere that day without a known
+    // time cannot be told apart and waits for its first episode.
+    function releaseDates(episodes) {
+        episodes = episodes || {};
+        function known(value) {
+            var timestamp = Number(value || 0);
+            if (!(timestamp > 0) || Number(episodes.aired || 0) > 0) return timestamp;
+            var date = new Date(timestamp < 100000000000 ? timestamp * 1000 : timestamp);
+            return date.getTime() === Date.UTC(date.getUTCFullYear(), 0, 1) ? 0 : timestamp;
+        }
+        return {previous: known(episodes.prev_date), next: known(episodes.next_date)};
+    }
+
     // Episodes of one title from the schedule, by the rule of the YummyAnime
     // site, so that every screen counts the same: [{timestamp (ms), episode,
     // aired, late}]. The answer has the date of the last episode (prev_date),
     // of the next one (next_date) and the number of episodes out (aired).
+    // Unlike the site, titles with a placeholder date are left out.
     function scheduleEntries(item, now) {
         var episodes = item && item.episodes || {};
         now = Number(now || Date.now());
@@ -7892,12 +8037,13 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return timestamp < 100000000000 ? timestamp * 1000 : timestamp;
         }
         // A premiere that has aired but is not counted yet is episode 1 for
-        // two weeks; older dates are placeholders (often 1 January).
+        // two weeks; older dates prove nothing.
         function airedNumber(timestamp) {
             return number || (now - timestamp < 14 * 86400000 ? 1 : 0);
         }
-        var previous = milliseconds(episodes.prev_date);
-        var next = milliseconds(episodes.next_date);
+        var dates = releaseDates(episodes);
+        var previous = milliseconds(dates.previous);
+        var next = milliseconds(dates.next);
         var entries = [];
         if (previous && previous < now) {
             entries.push({timestamp: previous, episode: airedNumber(previous), aired: true, late: false});
@@ -7926,6 +8072,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         posterSources: posterSources,
         utcOffsetLabel: utcOffsetLabel,
         timeZoneCode: timeZoneCode,
+        releaseDates: releaseDates,
         scheduleEntries: scheduleEntries,
         titleValues: titleValues,
         normalizeMatchTitle: normalizeMatchTitle,
@@ -10091,7 +10238,14 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             panel.append($('<span class="yani-section-state__icon"></span>').html(icon(state === 'error' ? 'error' : state)));
             var text = $('<div class="yani-section-state__copy"></div>');
             text.append($('<strong></strong>').text(title));
-            if (hint) text.append($('<span></span>').text(hint));
+            if (hint) {
+                var hintLine = $('<span></span>').text(hint);
+                text.append(hintLine);
+                // "Check the connection" gives way to the real reason once it is known.
+                if (state === 'offline' && options.hint === undefined && window.LampaYaniApi && LampaYaniApi.unreachableReason) {
+                    LampaYaniApi.unreachableReason().then(function (reason) { if (reason) hintLine.text(reason); });
+                }
+            }
             panel.append(text);
 
             if (typeof options.onRetry === 'function' && state !== 'loading') {
@@ -11205,6 +11359,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     var DEFAULT_DELAY = 400;
     var CACHE_TTL = 2 * 60 * 1000;
     var CACHE_LIMIT = 20;
+    var HISTORY_KEY = 'yani_search_history';
+    var HISTORY_LIMIT = 10;
 
     function safeQuery(params) {
         var value = params && params.query !== undefined ? params.query : params;
@@ -11244,8 +11400,21 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         }).map(function (entry) { return entry.card; });
     }
 
+    // The last searches, newest first. They stay on this device.
+    function readHistory() {
+        var saved = LampaYaniStorage.read(HISTORY_KEY, []);
+        return (Array.isArray(saved) ? saved : []).filter(function (item) { return item && typeof item === 'string'; }).slice(0, HISTORY_LIMIT);
+    }
+
+    function remember(query) {
+        var same = query.toLowerCase();
+        var list = [query].concat(readHistory().filter(function (item) { return item.toLowerCase() !== same; }));
+        Lampa.Storage.set(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_LIMIT)), true);
+    }
+
     function create(options) {
         options = options || {};
+        var t = options.t || function (name) { return name; };
         var api = options.api;
         var lampa = options.lampa;
         var utils = options.utils || {};
@@ -11357,12 +11526,41 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return true;
         }
 
-        function open() {
-            if (!options.showInput) return;
+        function showResults(query) {
+            remember(query);
+            if (options.openResults) options.openResults(query);
+        }
+
+        function ask() {
             options.showInput({title: options.searchTitle || 'Search', value: ''}, function (value) {
                 var query = safeQuery(value);
                 if (!query) return;
-                if (options.openResults) options.openResults(query);
+                showResults(query);
+            });
+        }
+
+        // Earlier searches are offered first, so they need no typing.
+        function open() {
+            if (!options.showInput) return;
+            var history = options.select ? readHistory() : [];
+            if (!history.length) return ask();
+            options.select({
+                title: options.searchTitle || 'Search',
+                items: [{title: t('search_new'), action: 'new'}].concat(history.map(function (query) {
+                    return {title: query, query: query};
+                }), [{title: t('search_history_clear'), action: 'clear'}]),
+                onSelect: function (item) {
+                    if (item.action === 'clear') {
+                        LampaYaniStorage.drop(HISTORY_KEY);
+                        Lampa.Noty.show(t('search_history_cleared'));
+                        return;
+                    }
+                    // The list gives the focus back to the page first.
+                    setTimeout(function () {
+                        if (item.action === 'new') ask();
+                        else showResults(item.query);
+                    }, 50);
+                }
             });
         }
 
@@ -29965,7 +30163,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var episodes = scheduled.episodes || {};
             var videoDate = timestamp(video && (video.date || video.updated_at));
             var notificationDate = timestamp(notification && notification.item && (notification.item.date || notification.item.updated_at));
-            var scheduleDate = timestamp(episodes.prev_date || episodes.next_date || scheduled.updated_at);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            var scheduleDate = timestamp(dates.previous || dates.next || scheduled.updated_at);
             var source = Object.assign({}, trackedSource.source || {}, scheduled, video || {});
             var card = deps.toCard(source);
             if (!card.yani_id) card.yani_id = trackedSource.id;
@@ -29979,7 +30178,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 card.yani_update_date = videoDate;
                 card.yani_personal_event = videoKind;
             } else if (scheduleDate) {
-                card.yani_update_label = Number(episodes.next_date || 0) && !Number(episodes.prev_date || 0)
+                card.yani_update_label = dates.next && !dates.previous
                     ? deps.t('upcoming_release')
                     : deps.t('personal_new_episode') + (episodes.aired ? ' ' + episodes.aired : '');
                 card.yani_update_date = scheduleDate;
@@ -30295,7 +30494,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             var source = Object.assign({}, relevant[id], scheduled, event || {});
             var card = deps.toCard(source);
             var episodes = scheduled.episodes || source.episodes || {};
-            card.yani_update_date = Number(event && event.date || episodes.prev_date || episodes.next_date || 0);
+            var dates = LampaYaniUiUtils.releaseDates(episodes);
+            card.yani_update_date = Number(event && event.date || dates.previous || dates.next || 0);
             card.yani_update_label = updateLabel(event, episodes, deps.t);
             return card;
         }).filter(function (card) { return Boolean(card.yani_id && card.yani_update_date); });
@@ -31602,6 +31802,9 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
     // The same choice as "Random" in the website's menu: any title that at
     // least twenty people have rated.
     var CATALOG_QUERY = {limit: 50, sort: 'random', min_rating_counters: 20};
+    // {types, from_year, to_year, genres, genre_title}, kept between starts.
+    var FILTER_KEY = 'yani_random_filter';
+    var MAIN_GENRES = -2;
 
     function create(deps) {
         var t = deps.t || function (name) { return name; };
@@ -31609,6 +31812,11 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         var pool = [];
         var shown = {};
         var busy = false;
+        var snapshot = null;
+        var filterModel = window.LampaYaniCatalogFilters;
+        var fields = [];
+        var saved = LampaYaniStorage.read(FILTER_KEY, {});
+        var filter = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
 
         function idOf(item) {
             return String(item && (item.yani_id || item.anime_id || item.id) || '');
@@ -31638,6 +31846,31 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             return chosen;
         }
 
+        function setFilter(value) {
+            filter = value;
+            delete filter.offset;
+            pool = [];
+            Lampa.Storage.set(FILTER_KEY, JSON.stringify(filter), true);
+        }
+
+        function filtered() {
+            return Boolean(filterModel.activeCount(filter) || filter.genres);
+        }
+
+        function summary() {
+            var parts = fields.filter(function (field) {
+                return filterModel.activeCount(filter) && filterModel.selected(field, filter).key !== 'all';
+            }).map(function (field) { return filterModel.selected(field, filter).title; });
+            if (filter.genres) parts.push(filter.genre_title);
+            return parts.join(' · ');
+        }
+
+        function catalogQuery() {
+            var query = Object.assign({}, CATALOG_QUERY, filter);
+            delete query.genre_title;
+            return query;
+        }
+
         // One request brings fifty titles, enough for many presses.
         function fromCatalog() {
             function next() {
@@ -31646,7 +31879,7 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 return chosen;
             }
             if (pool.length) return Promise.resolve(next());
-            return deps.loadCatalog(CATALOG_QUERY).then(function (items) {
+            return deps.loadCatalog(catalogQuery()).then(function (items) {
                 pool = (items || []).slice();
                 return next();
             });
@@ -31678,20 +31911,103 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
             });
         }
 
-        function open() {
-            if (!deps.authorized()) return run(fromCatalog, 'random_error');
+        function pickFromCatalog() {
+            return run(fromCatalog, filtered() ? 'random_filter_empty' : 'random_error');
+        }
+
+        // The best known genres first, the other hundred by name.
+        function genreItems(genres) {
+            function main(genre) { return Number(genre.group_id) === MAIN_GENRES ? 0 : 1; }
+            return [{title: t('catalog_filter_all'), value: '', selected: !filter.genres}].concat((genres || []).filter(function (genre) {
+                return genre && genre.title && genre.value;
+            }).sort(function (left, right) {
+                return main(left) - main(right) || String(left.title).localeCompare(String(right.title));
+            }).map(function (genre) {
+                var chosen = String(genre.value) === String(filter.genres || '');
+                return {title: genre.title, value: String(genre.value), subtitle: chosen ? '✓' : '', selected: chosen};
+            }));
+        }
+
+        function chooseGenre() {
+            return deps.loadGenres().then(function (genres) {
+                deps.select({
+                    title: t('random_filter_genre'),
+                    items: genreItems(genres),
+                    onSelect: function (item) {
+                        var next = Object.assign({}, filter);
+                        delete next.genres;
+                        delete next.genre_title;
+                        if (item.value) Object.assign(next, {genres: item.value, genre_title: item.title});
+                        setFilter(next);
+                        openFilters();
+                    },
+                    onBack: openFilters
+                }, snapshot);
+            }, function (error) {
+                console.warn('[YummyAnime Random] Could not load genres', error);
+                Lampa.Noty.show(t('genres_load_error'));
+            });
+        }
+
+        function chooseValue(field) {
+            var current = filterModel.selected(field, filter).key;
+            deps.select({
+                title: field.title,
+                items: field.values.map(function (item) {
+                    return {title: item.title, value: item.value, subtitle: item.key === current ? '✓' : '', selected: item.key === current};
+                }),
+                onSelect: function (item) {
+                    setFilter(filterModel.apply(filter, field, item.value));
+                    openFilters();
+                },
+                onBack: openFilters
+            }, snapshot);
+        }
+
+        function openFilters() {
+            var items = fields.map(function (field) {
+                return {title: field.title, subtitle: filterModel.selected(field, filter).title, field: field};
+            });
+            items.push({title: t('random_filter_genre'), subtitle: filter.genre_title || t('catalog_filter_all'), action: 'genre'});
+            items.push({title: t('random_filter_pick'), action: 'pick'});
+            if (filtered()) items.push({title: t('random_filter_reset'), action: 'reset'});
+            deps.select({
+                title: t('random_filters'),
+                items: items,
+                onSelect: function (item) {
+                    if (item.field) return chooseValue(item.field);
+                    if (item.action === 'genre') return chooseGenre();
+                    if (item.action === 'pick') return pickFromCatalog();
+                    setFilter({});
+                    openFilters();
+                },
+                onBack: openMenu
+            }, snapshot);
+        }
+
+        function openMenu() {
+            var items = [
+                {title: t(filtered() ? 'random_from_filtered' : 'random_from_catalog'), subtitle: summary() || t('random_from_catalog_hint'), source: 'catalog'},
+                {title: t('random_filters'), subtitle: t('random_filters_hint'), source: 'filters'}
+            ];
+            if (deps.authorized()) items.unshift({title: t('random_from_planned'), subtitle: t('random_from_planned_hint'), source: 'planned'});
             deps.select({
                 title: t('random_anime'),
-                items: [
-                    {title: t('random_from_planned'), subtitle: t('random_from_planned_hint'), source: 'planned'},
-                    {title: t('random_from_catalog'), subtitle: t('random_from_catalog_hint'), source: 'catalog'}
-                ],
+                items: items,
                 onSelect: function (item) {
                     if (item.source === 'planned') run(fromPlanned, 'random_planned_empty');
-                    else run(fromCatalog, 'random_error');
+                    else if (item.source === 'filters') openFilters();
+                    else pickFromCatalog();
                 }
-            });
-            return Promise.resolve();
+            }, snapshot);
+        }
+
+        function open() {
+            // Every list on the way gives the focus back to the page itself.
+            snapshot = deps.snapshot ? deps.snapshot() : undefined;
+            // Here and not at the start: the language may have changed since.
+            fields = filterModel.definitions(t).filter(function (field) { return field.key === 'type' || field.key === 'year'; });
+            openMenu();
         }
 
         return {open: open, pick: pick};
@@ -35725,6 +36041,8 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
                 toCard: toCard,
                 sourceTitle: 'YummyAnime',
                 searchTitle: t('search_title'),
+                t: t,
+                select: showYummySelect,
                 showInput: showYummyInput,
                 openDetail: function (card) { openYummyDetail(card, false); },
                 openResults: function (query) {
@@ -36470,8 +36788,10 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         t: t,
         authorized: function () { return Boolean(LampaYaniAuth.token()); },
         select: showYummySelect,
+        snapshot: transientNavigationSnapshot,
         toCard: toCard,
         openDetail: function (card) { openYummyDetail(card, false); },
+        loadGenres: function () { return LampaYaniApi.genres().then(LampaYaniApi.normalizeGenres); },
         loadPlanned: function () {
             return loadUserListShortcutItems(accountListDefinitions().filter(function (item) { return item.key === 'planned'; })[0]);
         },
