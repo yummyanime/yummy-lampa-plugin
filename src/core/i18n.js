@@ -2262,6 +2262,31 @@ messages.uk.cvh_page_silent = 'Плеєр CVH не запустився. Виб�
         return value === 'en' || value === 'uk' ? value : 'ru';
     }
 
+    messages.ru.yp_probe = 'Диагностика YummyPlayer';
+    messages.ru.yp_hint = 'Включите YummyPlayer и откройте серию. В режимах B и C прогресс не сохраняется. Для выхода нажмите «Назад».';
+    messages.ru.yp_off = 'Выключена';
+    messages.ru.yp_normal = 'Штатный запуск';
+    messages.ru.yp_once = 'Одна команда Play';
+    messages.ru.yp_silent = 'Без команд';
+    messages.ru.yp_report = 'Последний журнал YummyPlayer';
+    messages.ru.yp_empty = 'Запусков пока нет';
+    messages.en.yp_probe = 'YummyPlayer diagnostics';
+    messages.en.yp_hint = 'Enable YummyPlayer and open an episode. B and C do not save progress. Press Back to exit.';
+    messages.en.yp_off = 'Off';
+    messages.en.yp_normal = 'Normal start';
+    messages.en.yp_once = 'Single Play command';
+    messages.en.yp_silent = 'No commands';
+    messages.en.yp_report = 'Last YummyPlayer log';
+    messages.en.yp_empty = 'No runs yet';
+    messages.uk.yp_probe = 'Діагностика YummyPlayer';
+    messages.uk.yp_hint = 'Увімкніть YummyPlayer і відкрийте серію. У режимах B і C прогрес не зберігається. Для виходу натисніть «Назад».';
+    messages.uk.yp_off = 'Вимкнено';
+    messages.uk.yp_normal = 'Звичайний запуск';
+    messages.uk.yp_once = 'Одна команда Play';
+    messages.uk.yp_silent = 'Без команд';
+    messages.uk.yp_report = 'Останній журнал YummyPlayer';
+    messages.uk.yp_empty = 'Запусків ще немає';
+
     function websiteUrl() {
         var value = language();
         return value === 'en' || value === 'uk' ? 'https://en.yummyani.me/' : 'https://ru.yummyani.me/';

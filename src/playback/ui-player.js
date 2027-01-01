@@ -1,5 +1,72 @@
 (function (window) {
     'use strict';
+    // Latest test only, in memory. No URLs, message bodies or error text.
+    var lastRun = [];
+    function startProbe(html, iframe, send) {
+        var mode = Lampa.Storage && Lampa.Storage.get('yani_yummy_probe', 'off');
+        if (['normal', 'once', 'silent'].indexOf(mode) < 0) return null;
+        var panel = $('<div class="yani-player__probe"></div>');
+        html.append(panel);
+        var since = Date.now(), lines = [], sent = 0, received = 0, position = '-';
+        var loaded = false, stopped = false, playTimer, last = '', repeats = 0;
+        var ua = (window.navigator || {}).userAgent || '';
+        var device = (ua.match(/Android [0-9.]+/) || [''])[0] + ' ' + (ua.match(/Chrome\/\d+/) || [''])[0];
+        var label = {normal: 'A', once: 'B', silent: 'C'}[mode];
+        var protocol = (window.location || {}).protocol || '?';
+        function seconds() { return Math.floor((Date.now() - since) / 1000); }
+        function draw() {
+            var head = 'YP ' + label + '  ' + seconds() + 's  TX ' + sent + '  RX ' + received + '  t=' + position;
+            var info = device + ' ' + protocol + ' ' + (window.document.activeElement === iframe[0] ? 'iframe' : 'Lampa') + (loaded ? ' load+' : ' load-');
+            lastRun = [head, info].concat(lines.slice().reverse());
+            panel.text(lastRun.slice(0, 10).join('\n'));
+        }
+        function log(name) {
+            if (stopped) return;
+            if (last === name) {
+                repeats++;
+                lines[lines.length - 1] = seconds() + 's ' + name + ' ×' + repeats;
+                return;
+            }
+            last = name;
+            repeats = 1;
+            lines.push(seconds() + 's ' + name);
+            if (lines.length > 60) lines.shift();
+            draw();
+        }
+        function message(raw, outgoing) {
+            if (outgoing) sent++;
+            else received++;
+            if (typeof raw === 'string' && raw.length < 65536) {
+                try { raw = JSON.parse(raw); } catch (ignore) {}
+            }
+            var type = raw && raw.type;
+            var data = raw && raw.data || {};
+            if (typeof type !== 'string' || !/^[a-z][a-z0-9_.:-]{0,39}$/i.test(type)) type = '?';
+            if (type === 'time' && typeof data.time === 'number') position = Math.floor(data.time);
+            if (type === 'error' && typeof data.code === 'number') type += ' ' + data.code;
+            log((outgoing ? '→ ' : '← ') + type);
+        }
+        iframe.on('load', function () {
+            if (stopped) return;
+            if (!loaded && mode === 'once') {
+                playTimer = setTimeout(function () { if (!stopped) send({type: 'playback.play'}); }, 1000);
+            }
+            loaded = true;
+            log('iframe.load');
+        }).on('error', function () { log('iframe.error'); });
+        log('open');
+        var clock = setInterval(draw, 1000);
+        return {
+            normal: mode === 'normal', message: message, log: log,
+            stop: function () {
+                clearInterval(clock);
+                clearTimeout(playTimer);
+                log('close');
+                stopped = true;
+            }
+        };
+    }
+
     function create(object, deps) {
         deps = deps || {};
         // A missing dependency used to throw while the component was being
@@ -187,12 +254,14 @@
         var session = deps.session && deps.session(object) || null;
         var remote = null;
         var remoteKind = '';
+        var probe = null;
         var panel = null;
 
         function postToPage(message) {
             try {
                 if (iframe[0] && iframe[0].contentWindow) iframe[0].contentWindow.postMessage(message, '*');
-            } catch (error) {}
+                if (probe) probe.message(message, true);
+            } catch (error) { if (probe) probe.log('postMessage.error'); }
         }
 
         // A page that never says a word - its script failed on an old TV
@@ -216,9 +285,10 @@
         }
 
         function onPageMessage(event) {
-            if (!remote || !iframe[0] || !event || !event.source || event.source !== iframe[0].contentWindow) return;
+            if (!iframe[0] || !event || !event.source || event.source !== iframe[0].contentWindow) return;
             stopSilenceWatch();
-            remote.receive(event.data);
+            if (probe) probe.message(event.data, false);
+            if (remote) remote.receive(event.data);
         }
 
         function buildPanel() {
@@ -277,6 +347,13 @@
             var kind = api.kindOf(url);
             if (!reclaimFocus && kind !== 'yummyplayer') return;
             remoteKind = kind;
+            if (kind === 'yummyplayer') {
+                probe = startProbe(html, iframe, postToPage);
+                if (probe && !probe.normal) {
+                    window.addEventListener('message', onPageMessage);
+                    return;
+                }
+            }
             var yummy = session && session.yummy || {};
             remote = api.create({
                 kind: remoteKind,
@@ -294,6 +371,7 @@
                 qualityChosen: yummy.qualityChosen,
                 failed: function () {
                     if (closing) return;
+                    if (probe) probe.log('remote.failed');
                     var failed = session && session.failed;
                     close();
                     if (failed) failed('embedded_page_failed');
@@ -311,6 +389,8 @@
         // Saves the position, so it runs before the previous screen is back.
         function stopRemote() {
             stopSilenceWatch();
+            if (probe) probe.stop();
+            probe = null;
             if (remote) remote.destroy();
             remote = null;
             if (window.removeEventListener) window.removeEventListener('message', onPageMessage);
@@ -404,5 +484,5 @@
         };
     }
     window.LampaYani = window.LampaYani || {};
-    window.LampaYani.Player = window.LampaYaniPlayer = {create: create};
+    window.LampaYani.Player = window.LampaYaniPlayer = {create: create, probeReport: function () { return lastRun.slice(); }};
 }(window));

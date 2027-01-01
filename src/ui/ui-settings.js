@@ -426,6 +426,28 @@
                 });
             });
 
+            addParam({
+                component: 'yani_options',
+                param: {name: 'yani_yummy_probe', type: 'select', default: 'off', values: {
+                    off: t('yp_off'), normal: 'A · ' + t('yp_normal'), once: 'B · ' + t('yp_once'), silent: 'C · ' + t('yp_silent')
+                }},
+                field: {name: t('yp_probe'), description: t('yp_hint')}
+            });
+            addParam({
+                component: 'yani_options',
+                param: {name: 'yani_yummy_report', type: 'button'},
+                field: {name: t('yp_report')},
+                onChange: function () {
+                    var lines = window.LampaYaniPlayer.probeReport();
+                    if (!lines.length) return Lampa.Noty.show(t('yp_empty'));
+                    Lampa.Select.show({
+                        title: t('yp_report'),
+                        items: lines.map(function (line) { return {title: line}; }),
+                        onSelect: backToSettings, onBack: backToSettings
+                    });
+                }
+            });
+
             addParam(settingsSectionParam('yani_playback_services_title', t('settings_integrations_section'), 'integrations'));
 
             var resolverUrl = window.LampaYaniResolver ? LampaYaniResolver.baseUrl() : '';
